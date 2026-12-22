@@ -54,6 +54,20 @@ def get(app, path):
     return data
 
 
+def changes(current, version, fetch=get):
+    """What changed after `current`, up to `version`, newest first. The installed copy cannot
+    know this, so it comes from GitHub. An update never fails over it: [] if it is not there."""
+    try:
+        found = [
+            {"version": v["version"], "changes": [str(c)[:400] for c in v["changes"]][:40]}
+            for v in json.loads(fetch(OURS, "changes.json"))
+            if newer(v["version"], current) and not newer(v["version"], version)
+        ]
+    except (UpdateError, ValueError, KeyError, TypeError):
+        return []
+    return sorted(found, key=lambda v: parse(v["version"]), reverse=True)
+
+
 def latest(app=OURS, fetch=get):
     try:
         version = json.loads(fetch(app, "package.json"))["version"]

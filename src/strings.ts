@@ -195,7 +195,7 @@ export const T = {
   },
 
   update: {
-    check: "Check for updates", busy: "One moment ...", install: (v: string) => `Update to ${v}`, none: "You have the newest version.",
+    check: "Check for updates", install: (v: string) => `Update to ${v}`,
     failed: "That did not work. Try again later.",
     errors: {
       offline: "GitHub cannot be reached. Is Wi-Fi on?", not_found: "It was not found on GitHub.", bad_file: "The download was damaged. Nothing was changed.",

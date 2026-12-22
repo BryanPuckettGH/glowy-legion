@@ -43,6 +43,20 @@ def test_good_update(tmp_path):
     assert r["version"] == VERSION and r["name"] == "Glowy Legion" and open(r["path"], "rb").read() == ZIP
 
 
+def test_what_changed_is_only_what_is_new():
+    text = (ROOT / "changes.json").read_bytes()
+    entries = json.loads(text)
+    assert entries[0]["version"] == VERSION and all(v["changes"] for v in entries)      # no version without its list
+    got = update.changes("1.0.0", "1.1.0", lambda app, path: text)
+    assert [v["version"] for v in got] == ["1.1.0"]
+    for bad in (b"<html>", b"[1]", b"{}"):
+        assert update.changes("1.0.0", "1.1.0", lambda app, path: bad) == []
+
+    def gone(app, path):
+        raise update.UpdateError("not_found")
+    assert update.changes("1.0.0", "1.1.0", gone) == []
+
+
 def test_the_sister_app(tmp_path):
     good = rebuilt(sister)
     r = update.download(str(tmp_path), None, update.SISTER, server(data=good))

@@ -8,7 +8,7 @@ A [Decky Loader](https://decky.xyz/) plugin for the **original Lenovo Legion Go 
 
 *Screenshots come from a simulated Legion Go, not a real one.*
 
-> **Status:** version 1.1 passes its tests on a simulated Legion Go. It has not been tried on a real one yet. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status:** version 1.2 passes its tests on a simulated Legion Go. It has not been tried on a real one yet. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## Install
 
@@ -28,7 +28,7 @@ You need Decky Loader. Turn off LegionGoRemapper and HueSync in Decky first, or 
 curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/install.sh | bash
 ```
 
-Updates show up at the top of the panel as an **Update** button.
+Updates show up at the top of the panel as an **Update** button. It opens a window with your version, the new one and what changed.
 
 ## What it does
 
@@ -95,7 +95,7 @@ pnpm run typecheck
 pnpm run package   # download/GlowyLegion.zip
 ```
 
-The zip is built by hand and committed. Raise the version in `package.json` with each new one: once it is on `main`, every installed copy offers it as an update. GitHub runs the tests on every push, and one of them fails if the zip was not rebuilt.
+The zip is built by hand and committed. Raise the version in `package.json` with each new one, and say in `changes.json` what changed, in plain words: once it is on `main`, every installed copy offers it as an update. GitHub runs the tests on every push, and one of them fails if the zip was not rebuilt.
 
 | File | Holds |
 |---|---|

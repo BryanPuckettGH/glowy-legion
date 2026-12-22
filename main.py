@@ -545,7 +545,9 @@ class Plugin:
             except update.UpdateError as e:
                 error = str(e)
         latest = self.update["latest"]
-        return {"latest": latest, "available": update.newer(latest, VERSION), "error": error}
+        available = update.newer(latest, VERSION)
+        news = await asyncio.to_thread(update.changes, VERSION, latest) if now and available else []
+        return {"latest": latest, "available": available, "error": error, "changes": news}
 
     @parents_only({"error": "locked"})
     async def download_app(self, sister: bool = False):

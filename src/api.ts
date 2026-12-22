@@ -1,4 +1,5 @@
 import { callable } from "@decky/api";
+import type { Found } from "./updatewindow";
 
 export type Scope = "all" | "game";
 export type Mode = "look" | "react" | "dark" | null;
@@ -60,7 +61,6 @@ export type State = {
   frame: Frame;
   kid: Kid;
 };
-export type UpdateCheck = { latest: string | null; available: boolean; error: string | null };
 export type Download = { error: string } | { error?: undefined; name: string; path: string; version: string; hash: string };
 export type Phone = { state: "closed" | "waiting" | "receiving" | "working" | "done" | "failed"; percent: number; url: string | null; kind: string | null };
 export type Place = { id: string; name: string; path: string };
@@ -93,7 +93,7 @@ export const api = {
   setCover: callable<[appid: number, two: [string, string]], boolean>("set_cover"),
   putBack: callable<[], boolean>("put_back"),
   onResume: callable<[], void>("on_resume"),
-  checkUpdate: callable<[now: boolean], UpdateCheck>("check_update"),
+  checkUpdate: callable<[now: boolean], Found>("check_update"),
   downloadApp: callable<[sister: boolean], Download>("download_app"),
   getBackups: callable<[], { places: Place[]; list: Backup[] }>("get_backups"),
   saveBackup: callable<[place: string, name: string], string | null>("save_backup"),
