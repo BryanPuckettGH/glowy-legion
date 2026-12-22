@@ -136,14 +136,15 @@ def test_stopping_in_the_middle(on):
     go(job, stop=False)
 
 
-def test_kid_mode_locks_it(on):
-    from glowy.kidmode import KidMode
+def test_kid_mode_locks_it(on, tmp_path, monkeypatch):
+    from glowy import kidmode
+    monkeypatch.setattr(kidmode, "RUN", str(tmp_path))
     k, s, go = on("RC72LA")
 
     async def job(p):
         import decky
         p.plugins = {"Steamy Legion": True}
-        kid = KidMode(decky.DECKY_HOME + "/settings")
+        kid = kidmode.KidMode(decky.DECKY_HOME + "/settings")
         kid.setup("2468")
         kid.lock()
         assert not await p.pick_handheld("go2") and p.device["id"] == "ally_x"

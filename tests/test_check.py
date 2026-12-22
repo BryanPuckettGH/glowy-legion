@@ -242,13 +242,14 @@ def test_without_inputplumber_steam_has_to_shake_it(on):
     go(job)
 
 
-def test_kid_mode_locks_the_check(on):
-    from glowy.kidmode import KidMode
+def test_kid_mode_locks_the_check(on, tmp_path, monkeypatch):
+    from glowy import kidmode
+    monkeypatch.setattr(kidmode, "RUN", str(tmp_path))
     k, s, go = on("RC72LA")
 
     async def job(p):
         p.plugins = {"Steamy Legion": True}
-        kid = KidMode(decky.DECKY_HOME + "/settings")
+        kid = kidmode.KidMode(decky.DECKY_HOME + "/settings")
         kid.setup("2468")
         kid.lock()
         assert not await p.check_lights("#ff0000", "direct") and not await p.check_buttons("plumber") and not await p.check_shake()
