@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.11.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Fixed on the Legion Go: when the lights follow the buttons, each button has its own color now. A is green, B red, X blue and Y yellow. Before, the wrong buttons had them."
+    ]
+  },
+  {
     "version": "1.11.0",
     "date": "2026-12-22",
     "changes": [

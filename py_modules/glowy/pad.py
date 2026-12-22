@@ -22,6 +22,7 @@ JOBS = {
 }
 NORMAL = 0x00
 
+# Each byte from its highest bit to its lowest, as in InputPlumber's recordings of a real Legion Go.
 BITS = {18: ("legion_l", "legion_r", "l3", "r3", "up", "down", "left", "right"),
         19: ("a", "b", "x", "y", "lb", "lt", "rb", "rt"),
         20: ("Y1", "Y2", "Y3", "M1", "M2", "M3", "view", "menu")}
@@ -36,7 +37,7 @@ def job_command(button, job):
 
 
 def pressed(report):
-    return {name for byte, names in BITS.items() for bit, name in enumerate(names) if report[byte] >> bit & 1}
+    return {name for byte, names in BITS.items() for bit, name in enumerate(names) if report[byte] >> (7 - bit) & 1}
 
 
 class Pad:

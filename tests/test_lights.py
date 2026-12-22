@@ -10,7 +10,7 @@ import pytest
 from fakes import LED, commands, legion_go, put
 from glowy import colors as C, hw, looks, rings, rumble, settings as cfg
 from glowy.engine import Engine
-from glowy.pad import Pad
+from glowy.pad import BITS, Pad, pressed
 from glowy.rings import Rings
 
 
@@ -285,6 +285,16 @@ def test_out_when_idle_and_back_with_a_button(go):
         f.write(report(["a"]))
     go.run(1)
     assert go.s.light()["enabled"] == "true" and go.e.shown["why"] == "on"
+
+
+def test_the_buttons_are_the_ones_a_real_legion_go_reports():
+    """Recorded on a real one, see hid_report.rs in InputPlumber."""
+    for byte, value, name in ((18, 0x80, "legion_l"), (18, 0x10, "r3"), (19, 0x80, "a"), (19, 0x40, "b"), (19, 0x04, "lt"), (19, 0x01, "rt"),
+                              (20, 0x80, "Y1"), (20, 0x40, "Y2"), (20, 0x20, "Y3"), (20, 0x08, "M2"), (20, 0x04, "M3"), (20, 0x01, "menu")):
+        r = bytearray(64)
+        r[byte] = value
+        assert pressed(r) == {name}
+    assert sum(len(names) for names in BITS.values()) == 24
 
 
 def test_button_flash_uses_the_button_s_color(go):
