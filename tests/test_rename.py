@@ -7,7 +7,7 @@ import os
 import decky
 import pytest
 
-from glowy import rename
+from glowy import kidmode, rename
 from test_plugin import app, run          # noqa: F401  (app is a fixture)
 
 NEW, OLD = "Glowy Lights", "Glowy Legion"
@@ -38,7 +38,7 @@ def test_settings_are_copied_and_data_is_moved(home):
         (home / root / OLD / "a.json").write_text("1")
         os.chmod(home / root / OLD / "a.json", 0o600)
         (home / root / OLD / "deeper/b.json").write_text("2")
-        (home / root / OLD / "link").symlink_to("/etc/hostname")
+        (home / root / OLD / "link").symlink_to(home / "plugins")
     assert rename.folder(str(home / "settings" / OLD), NEW, OLD) == str(home / "settings" / NEW)
     assert rename.folder(str(home / "data" / OLD), NEW, OLD, move=True) == str(home / "data" / NEW)
     for root in ("settings", "data"):
@@ -234,6 +234,7 @@ def test_the_app_after_the_update(app, monkeypatch):
 @pytest.mark.parametrize("me", [NEW, OLD])
 def test_beside_its_other_copy_the_app_does_nothing(app, monkeypatch, me):
     main, s = app
+    monkeypatch.setattr(kidmode, "RUN", str(s.home))
     for name in (NEW, OLD):
         install(name)
     called(monkeypatch, me, me)
