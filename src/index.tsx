@@ -63,7 +63,7 @@ function Content() {
     return api.setLight(change, state.scope);
   };
   const locked = kid.locked ? "gl-locked" : undefined;
-  const count = Object.keys(state.buttons).length;
+  const count = Object.values(can.back).flat().filter((b) => state.buttons[b]).length;
   const messages = T.extras.list.filter(([id]) => state.extras[id] && can.extras.includes(id)).length;
   const vibration = vibrates(can);
   const about = () => openAbout(state);

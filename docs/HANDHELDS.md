@@ -9,13 +9,14 @@ The app looks up which handheld it is on, and shows only what that one can do. O
 | | Looks | Reactions | Left and right in different colors | Vibration | Touchpad | Back buttons |
 |---|---|---|---|---|---|---|
 | Legion Go | 12 | 9 | After a test | 3 strengths or off, 5 styles | Yes | Y1 Y2 Y3 M2 M3 |
-| Legion Go 2 | 12 | 9 | | 3 strengths or off, 5 styles | Yes | |
-| Legion Go S | 12 | 9 | | | On or off | |
-| ROG Ally, Ally X, Xbox Ally | 12 | 9 | Yes | 4 strengths | | |
-| ROG Xbox Ally X | 12, the newest 11 | 9 | Yes, not on the newest | 4 strengths | | |
-| MSI Claw | 4 | 3 | | 4 strengths | | |
-| OneXPlayer | 11 | 9 | | 4 strengths | | |
-| Steam Deck, Zotac Zone, GPD, AYANEO, AYN Loki | | | | | | |
+| Legion Go 2 | 12 | 9 | | 3 strengths or off, 5 styles | Yes | Y1 Y2 Y3 M1 M2 M3 |
+| Legion Go S | 12 | 9 | | | On or off | Y1 Y2 |
+| ROG Ally, Ally X, Xbox Ally | 12 | 9 | Yes | 4 strengths | | Both |
+| ROG Xbox Ally X | 12, the newest 11 | 9 | Yes, not on the newest | 4 strengths | | Both |
+| MSI Claw | 4 | 3 | | 4 strengths | | Both |
+| OneXPlayer | 11 | 9 | | 4 strengths | | Some models |
+| Zotac Zone, GPD, AYANEO | | | | | | Some models |
+| Steam Deck, AYN Loki | | | | | | |
 
 Startup movies, the choice of microphone, backups and the report are there on every handheld, also on those that are not in this list.
 
@@ -23,11 +24,13 @@ Startup movies, the choice of microphone, backups and the report are there on ev
 
 **Legion Go.** Lenovo's newer controller software keeps both rings the same. When you choose **Different** for the first time, the app shows red on the left and blue on the right and asks what you see. Only then does it offer two colors. Single lights inside a ring cannot be set; there is no known command for that. So a ring cannot fill up like a gauge; the battery can blink its level instead.
 
+**Back buttons.** The app gives them their jobs through [InputPlumber](https://github.com/ShadowBlip/InputPlumber), the part of SteamOS that turns the controllers into the gamepad a game sees. It keeps a list of what each button does. The app adds one line per button, leaves all other lines as they are, and takes its own out again when you switch it off. Nothing is written to a file or into the controllers. Which buttons there are, InputPlumber says itself, so the app offers no others. Only on an original Legion Go without InputPlumber are the jobs stored in the controllers, as [LegionGoRemapper](https://github.com/aarron-lee/LegionGoRemapper) does it. On a Steam Deck, Steam's own controller settings do all this. Outside of the Legion family the app calls the buttons L4, L5, R4 and R5, as Steam does.
+
 **Controllers that come off** (Legion Go and Legion Go 2). Each one has a battery of its own, and tells its level in the same messages that carry the buttons. The app only listens. The minutes until a detached one turns itself off are a setting of the Linux driver, which needs the controller software of 2025 or newer. If the driver says "never" before your first change, **Put everything back** leaves the minutes you chose: it says the same when a controller did not answer, and one that never turns off runs empty.
 
-**Legion Go 2.** It uses the same Linux driver as the first one. The direct commands for the back buttons and for two different sides were only ever seen working on the first one, so they are left out until somebody reports that they work.
+**Legion Go 2.** It uses the same Linux driver as the first one. The direct command for two different sides was only ever seen working on the first one, so it is left out until somebody reports that it works.
 
-**Legion Go S.** Steam can already use its two back buttons, in the controller settings of each game. If its lights followed Lenovo's Windows app before, that one setting is not put back: the Linux driver never answers when it is told so.
+**Legion Go S.** If its lights followed Lenovo's Windows app before, that one setting is not put back: the Linux driver never answers when it is told so.
 
 **ROG Ally family.** Each stick has two lights, and the app sends the colors straight to the controllers. That is on purpose: several versions of SteamOS cut the colors, and then only blue is left. Spin is drawn by the app, so nothing is stored in the controllers. On the newest Xbox Ally X (RC74XA) both sticks always have the same color, because its right stick goes dark otherwise. **Lights off while it sleeps** is under Advanced, if the driver offers it. SteamOS before 3.9.8 refuses a vibration of more than 64 of 100; there the app tells the controllers directly.
 
@@ -45,7 +48,7 @@ Startup movies, the choice of microphone, backups and the report are there on ev
 
 - Everything on any handheld other than the original Legion Go
 - The battery of each controller and their turning off, in this app. Other makers read both on real devices
-- The back buttons on the newest SteamOS. An owner reports that their jobs no longer reach games there. Steam's own controller settings can give them jobs too
+- The back buttons, on every handheld. The lines the app writes were read by InputPlumber itself, but no real button was pressed yet. Holding a stick in one direction is the least certain job, because the real stick can interfere
 - Two different sides on the Legion Go, which depends on the controllers' software
 - Hearing the game, and feeling the vibration, on SteamOS
 - The choice of microphone. The faults are reported on the Steam Deck; whether others have them too is not known

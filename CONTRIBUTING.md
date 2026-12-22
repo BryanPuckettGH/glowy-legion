@@ -52,6 +52,7 @@ Every word on the handheld is in `src/strings/`, one file for each language, and
 | **The rest** | |
 | `py_modules/glowy/controls.py` | Vibration and touchpad settings |
 | `py_modules/glowy/headset.py` | Which microphone games hear |
+| `py_modules/glowy/plumber.py`, `src/buttons.tsx` | Jobs for the back buttons, through InputPlumber |
 | `py_modules/glowy/reconnect.py`, `src/reconnect.tsx` | Controllers that SteamOS has lost |
 | `py_modules/glowy/movies.py`, `phone.py`, `pages.py`, `phrases.py` | Startup movies, and the pages a phone can open with their words |
 | `py_modules/glowy/goodbye.py` | Makes sure that everything is put back when Decky stops the app |

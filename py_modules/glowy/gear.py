@@ -8,6 +8,7 @@ Only the original Legion Go was ever in anybody's hands while this was written.
 from dataclasses import dataclass, replace
 
 from .controls import CONTROLS
+from .pad import BACK
 from .looks import LOOKS, REACTS
 from .rings import NoLights, Rings
 from .rings_ally import AllyRings
@@ -19,6 +20,13 @@ CLAW = ("0db0", ("1901", "1902", "1903"))
 ALLY = ("0b05", ("1abe", "1b4c"))
 OXP = ("1a86", ("fe00",))
 XBOX = ("045e", ("028e",))               # how the first ROG Ally's buttons call themselves
+
+# The back buttons: what they are called here, and what InputPlumber calls them (see plumber.py).
+# Which of them there really are, InputPlumber says itself.
+GO_BACK = {"left": {"Y1": "LeftPaddle1", "Y2": "LeftPaddle2"},
+           "right": {"Y3": "RightPaddle1", "M1": "LeftStickTouch", "M2": "RightStickTouch", "M3": "RightPaddle2"}}
+GO_S_BACK = {"left": {"Y1": "LeftPaddle1"}, "right": {"Y2": "RightPaddle1"}}
+STEAM_BACK = {"left": {"L4": "LeftPaddle1", "L5": "LeftPaddle2"}, "right": {"R4": "RightPaddle1", "R5": "RightPaddle2"}}     # as Steam calls them
 
 # On a device that writes every change into its permanent memory, lights must not be
 # animated by us. These need no more than a few changes a day.
@@ -32,7 +40,8 @@ class Gear:
     led: tuple = ()             # names of the lights in /sys/class/leds
     sides: object = False       # two colors at once? None: ask the person to look
     calm: bool = False          # only changes now and then
-    remap: bool = False         # the back buttons take Lenovo's commands
+    back: dict = None           # the back buttons, which get their jobs through InputPlumber
+    remap: bool = False         # where that is not used: the controllers take Lenovo's commands
     reads: str = None           # where button presses come from: the controllers, or SteamOS's own gamepad
     rumble: tuple = None        # (kind of message, USB ids)
     usb: tuple = None           # to notice controllers that come and go
@@ -45,26 +54,27 @@ class Gear:
         return self.rings is not None
 
 
-GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, controls="lenovo", detach=True)
-# Same driver and same messages, but nobody has seen it take the direct commands (back
-# buttons, two sides). So those stay with the original until a report says they work.
+GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, back=GO_BACK, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, controls="lenovo", detach=True)
+# Same driver and same messages, but nobody has seen it take the direct commands (jobs
+# stored in the controllers, two sides). So those stay with the original until a report says they work.
 GO_2 = replace(GO, sides=False, remap=False)
 NONE = Gear()
+OTHER = Gear(back=STEAM_BACK)
 FAMILIES = {
-    "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", GO_S), usb=GO_S, controls="go_s"),
-    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus"),
+    "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), back=GO_S_BACK, reads="gamepad", rumble=("xbox", GO_S), usb=GO_S, controls="go_s"),
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, back=STEAM_BACK, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus"),
     # Bazzite gives the lights of these two the name that a Legion Go has on SteamOS.
-    "claw": Gear("plain", ("msi_claw:rgb:joystick_rings", "go:rgb:joystick_rings"), calm=True, usb=CLAW, controls="msi"),
-    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings", "go:rgb:joystick_rings"), reads="gamepad", rumble=("xbox", XBOX), usb=OXP, controls="oxp"),
-    "ayaneo": Gear("plain", ("ayaneo:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), rare=True),
-    "deck": NONE, "zotac": NONE, "gpd": NONE, "ayn": NONE,
+    "claw": Gear("plain", ("msi_claw:rgb:joystick_rings", "go:rgb:joystick_rings"), calm=True, back=STEAM_BACK, usb=CLAW, controls="msi"),
+    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings", "go:rgb:joystick_rings"), back=STEAM_BACK, reads="gamepad", rumble=("xbox", XBOX), usb=OXP, controls="oxp"),
+    "ayaneo": Gear("plain", ("ayaneo:rgb:joystick_rings",), back=STEAM_BACK, reads="gamepad", rumble=("xbox", XBOX), rare=True),
+    "deck": NONE, "zotac": OTHER, "gpd": OTHER, "ayn": OTHER,       # Steam itself has the back buttons of a Steam Deck
 }
 MODELS = {
     "go1": GO, "go2": GO_2,
-    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY, controls="asus"),
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, back=STEAM_BACK, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY, controls="asus"),
 }
 # The newest Xbox Ally X: its right stick goes dark when the two sides are named.
-CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus")}
+CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), back=STEAM_BACK, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus")}
 
 
 def of(device):
@@ -105,15 +115,19 @@ def extras(gear):
         "charge_glow", "also_battery", "also_charger", "also_hot", "save_battery"]
 
 
-def can(gear, effects, found=True):
+def can(gear, effects, found=True, back=None):
     """For the panel: what to show, and what to leave out. `found`: were the lights ever there?
-    Controllers that come off may only be away, so then it does not matter."""
+    Controllers that come off may only be away, so then it does not matter. `back`: the back
+    buttons that InputPlumber offers, by side."""
     lights = bool(gear and gear.lights)
     if lights and not found and not gear.detach:
-        return {**can(replace(gear, rings=None), effects), "missing": not gear.rare}
+        return {**can(replace(gear, rings=None), effects, back=back), "missing": not gear.rare}
+    more = any((back or {}).values())
+    if not more:
+        back = {side: [b for b in BACK if BACK[b][0] == side] for side in ("left", "right")} if gear and gear.remap else {}
     return {"lights": lights, "missing": False, "looks": looks(gear, effects), "reacts": reacts(gear), "extras": extras(gear),
             "drawn": lights and not gear.calm, "sides": gear.sides if gear else False,
-            "remap": bool(gear and gear.remap), "controls": list(CONTROLS.get(gear.controls, ())) if gear else [], "detach": bool(gear and gear.detach)}
+            "remap": bool(back), "back": back, "more_jobs": more, "controls": list(CONTROLS.get(gear.controls, ())) if gear else [], "detach": bool(gear and gear.detach)}
 
 
 def fit(lights, can):

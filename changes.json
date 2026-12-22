@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Better: the back buttons get their jobs through SteamOS itself now. On a newer SteamOS the old way most likely never reached your games. Jobs you had picked stay.",
+      "New: back buttons on the Legion Go 2, Legion Go S, ROG Ally family, MSI Claw and some OneXPlayer. Nobody has tried it on a real one yet, so tell us how it goes.",
+      "New: a back button can open Steam's menus, take a screenshot, or do nothing. \"Nothing\" helps when you keep pressing one by accident.",
+      "Better: while SteamOS updates the controllers' own software, the app never starts anything again.",
+      "Fixed: in other languages some jobs of the back buttons lost half their name.",
+      "Better: French reads more like French."
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-12-22",
     "changes": [

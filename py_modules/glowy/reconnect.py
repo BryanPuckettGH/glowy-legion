@@ -20,6 +20,10 @@ HOLDS = re.compile(r"^\s*/org/shadowblip/InputPlumber/CompositeDevice\d+\s*$", r
 SETTLE_S = 12         # how long InputPlumber may take by itself after a start, sleep, or a controller that comes back
 SURE_S = 5            # lost is only what is still lost so much later
 SPACING_S, MOST = 600, 3
+# Programs that write the controllers' own software. While one runs the controllers may drop off
+# USB, and nobody may disturb them then. (fwupd itself is often just waiting, so it does not count.)
+WRITERS = ("fwupdtool", "fwupdmgr", "steamos-firmwar")      # the system cuts names after 15 letters
+WRITING_S = 60
 
 
 class Reconnect:
@@ -49,9 +53,12 @@ class Reconnect:
         version = hw.ask(*BUS, "get-property", NAME, "/org/shadowblip/InputPlumber/Manager", "org.shadowblip.InputManager", "Version")
         return {"running": self.running(), "version": version and version.strip(), "has the controllers": self.holds(), "started again": len(self.times)}
 
+    def writing(self):
+        return any((self.s.read(path) or "").strip() in WRITERS for path in self.s.glob("/proc/[0-9]*/comm"))
+
     def start_again(self):
         """Returns at once. A service that somebody stopped meanwhile stays stopped."""
-        return self.running() and hw.run("systemctl", "--no-block", "try-restart", SERVICE)
+        return not self.writing() and self.running() and hw.run("systemctl", "--no-block", "try-restart", SERVICE)
 
     def stir(self, now):
         """Something happened to the controllers, so look at them when that has settled."""
@@ -76,6 +83,9 @@ class Reconnect:
             self.doubt, self.due = True, now + SURE_S
             return None
         self.doubt = False
+        if self.writing():
+            self.due = now + WRITING_S
+            return None
         if len(self.times) >= MOST or self.times and now - self.times[-1] < SPACING_S:
             return "lost"
         self.log("InputPlumber has lost the controllers, so it is started again")

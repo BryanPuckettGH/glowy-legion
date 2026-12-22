@@ -25,6 +25,7 @@ from glowy.kidmode import KidMode
 from glowy.movies import KEEP, MINE, Movies, kind, title
 from glowy.pad import BACK, JOBS, Pad, job_command
 from glowy.phone import Phone
+from glowy.plumber import MORE, Plumber
 from glowy.reconnect import Reconnect
 from glowy.rumble import Rumble
 from glowy.sound import Listener
@@ -37,6 +38,7 @@ HOME = decky.DECKY_USER_HOME
 VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
 UPDATE_EVERY_S = 6 * 3600
 WATCH_S = 5
+LOOK_AGAIN = 12         # times that, until the back buttons are looked at again
 CELLS_S, PANEL_S = 60, 10      # how often the controllers' batteries are read while the panel is closed; how long it counts as open
 AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
 ASK_S = 1               # after InputPlumber was started again
@@ -89,11 +91,12 @@ class Plugin:
         self.engine.cells_low = self.cells.low
         self.cells_at = self.seen_at = -1e9
         self.reconnect = Reconnect(self.s, "/sys/bus/hid/devices/*:17EF:61E*/rumble_intensity" if self.gear.detach else None, decky.logger.info)
+        self.plumber = Plumber(self.gear.back, self.reconnect.running, decky.logger.info)
         self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
         self.ears_until = 0.0
         self.pad = {}                 # the controllers' own settings, as last read
-        self.applied = {}             # back button jobs as last sent
+        self.applied = {}             # back button jobs as last stored in the controllers
         self.buttons_ok = True
         self.stopping = False
         self.buttons_lock, self.pad_lock = asyncio.Lock(), asyncio.Lock()
@@ -126,7 +129,8 @@ class Plugin:
         self.ears.listen(None)
         await self._microphone("steam")
         done = await asyncio.to_thread(self.engine.stop)
-        await self._apply_buttons({})
+        if self.settings["touched"] or not self.plumber.clean:
+            await self._apply_buttons({})
         if self.engine.pad:
             self.engine.pad.close()
         self.sender.close()
@@ -192,7 +196,7 @@ class Plugin:
         return g[what]
 
     def _can(self):
-        return gear.can(self.gear, self.rings.effects, self.rings.met)
+        return gear.can(self.gear, self.rings.effects, self.rings.met, self.plumber.sides())
 
     def _sides(self):
         """Can the two sticks differ? The original has to be asked, see side_test."""
@@ -229,6 +233,8 @@ class Plugin:
                 await self._look_for_controllers()
                 if self._can() != self.fitted:       # the lights turned up later, and now we know what they can do
                     self._configure()
+                if n % (LOOK_AGAIN if self.buttons_ok else 4) == 1:
+                    await self._look_after_buttons()
                 if n % 6 == 0:
                     self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
                     self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
@@ -280,7 +286,7 @@ class Plugin:
 
     async def _remind_controllers(self):
         self.engine.woke()
-        self.applied = {}
+        self.applied, self.plumber.path = {}, None
         for pause in (*AGAIN_S, LATE_S) if self.controls.forgetful else AGAIN_S:      # only what is still missing is sent again
             await asyncio.sleep(pause)
             if self.stopping:
@@ -288,30 +294,49 @@ class Plugin:
             await self._apply_buttons()
             await self._pad_again()
 
+    async def _look_after_buttons(self):
+        """InputPlumber may have been started again, and then it knows nothing of our jobs."""
+        if self.gear.back and (self._in_use("buttons") or not self.plumber.offers):
+            self.plumber.path = None
+            await self._apply_buttons()
+
     async def _apply_buttons(self, wanted=None):
-        """Sends only what changed. A button we never touched is never written to."""
-        if not self.gear.remap:
+        """The jobs of the back buttons, through InputPlumber or, where that is not used, stored
+        in the controllers. A button that never had a job is never touched."""
+        if not self.gear.back:
             return
         async with self.buttons_lock:
             wanted = self._in_use("buttons") if wanted is None else wanted
-            touched = set(self.settings["touched"])
-            ok = True
-            for b in BACK:
-                job = wanted.get(b)
-                if not job and b not in touched or b in self.applied and self.applied[b] == job:
-                    continue
-                if job and b not in touched:
-                    touched.add(b)
-                    self.settings["touched"] = [x for x in BACK if x in touched]
+            there = self.plumber.path is not None or await asyncio.to_thread(self.plumber.look)
+            if there:
+                self.buttons_ok = await asyncio.to_thread(self.plumber.give, wanted)
+                if self.settings["touched"] and await self._store_jobs({}):       # from an older version
+                    self.settings["touched"] = []
                     self._save()
-                # Twice, because a sleeping controller can miss the first one.
-                sent = [await asyncio.to_thread(self.sender.send, job_command(b, job)) for _ in range(2)]
-                if all(sent):
-                    self.applied[b] = job
-                else:
-                    ok = False
-                await asyncio.sleep(0.02)
-            self.buttons_ok = ok
+            elif there is False and self.gear.remap:
+                self.buttons_ok = await self._store_jobs(wanted)
+            else:
+                self.buttons_ok = not wanted
+
+    async def _store_jobs(self, wanted):
+        """In the controllers of a Legion Go. Sends only what changed."""
+        touched, ok = set(self.settings["touched"]), True
+        for b in BACK:
+            job = wanted.get(b)
+            if not job and b not in touched or b in self.applied and self.applied[b] == job:
+                continue
+            if job and b not in touched:
+                touched.add(b)
+                self.settings["touched"] = [x for x in BACK if x in touched]
+                self._save()
+            # Twice, because a sleeping controller can miss the first one.
+            sent = [await asyncio.to_thread(self.sender.send, job_command(b, job)) for _ in range(2)]
+            if all(sent):
+                self.applied[b] = job
+            else:
+                ok = False
+            await asyncio.sleep(0.02)
+        return ok
 
     async def _control(self, name, value):
         """One controller setting. How it was before the first change is kept."""
@@ -435,7 +460,8 @@ class Plugin:
 
     @parents_only(False)
     async def set_button(self, button: str, job=None, scope="all"):
-        if not self._can()["remap"] or button not in BACK or job is not None and job not in JOBS:
+        can = self._can()
+        if not any(button in some for some in can["back"].values()) or job is not None and job not in JOBS and not (can["more_jobs"] and job in MORE):
             return False
         own = self._edit("buttons", scope)
         own.pop(button, None)
@@ -740,7 +766,7 @@ class Plugin:
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
                 "microphone level": self.engine.listener.levels or self.ears.levels or {},
-                "InputPlumber": await asyncio.to_thread(self.reconnect.describe),
+                "InputPlumber": {**await asyncio.to_thread(self.reconnect.describe), **await asyncio.to_thread(self.plumber.describe)},
                 "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
         text = await asyncio.to_thread(report.write, self.s, data, list(self.events), self.gear.usb)
         folder = os.path.join(HOME, "Desktop")

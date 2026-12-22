@@ -40,6 +40,10 @@ const CSS = `
 .lu-versions .new b { color: var(--lu); }
 .lu-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.62); margin-bottom: 6px; }
 .lu-list { max-height: 34vh; overflow-y: auto; padding: 4px 8px; border-radius: 10px; background: rgba(0,0,0,.22); }
+/* While there is more to scroll to, the bottom fades out. Without scrolling there is no animation, so no fade. */
+@property --lu-more { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes lu-more { from { --lu-more: 40px; } to { --lu-more: 0px; } }
+.lu-list { mask-image: linear-gradient(#000 calc(100% - var(--lu-more)), #0002); animation: lu-more linear both; animation-timeline: scroll(self); animation-range: calc(100% - 40px) 100%; }
 .lu-version { display: inline-block; font-size: 13px; font-weight: 700; color: var(--lu); padding: 8px 8px 2px; }
 .lu-line { display: flex; gap: 10px; font-size: 14px; line-height: 1.4; padding: 5px 8px; border-radius: 6px; }
 .lu-line::before { content: "•"; color: var(--lu); }

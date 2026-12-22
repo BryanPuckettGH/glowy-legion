@@ -1,6 +1,9 @@
 /** French. Translated by a computer, corrections are welcome. */
 import type { Strings } from "./en";
 
+/** One says "le Steam Deck", but "la Legion Go" and "la ROG Ally". */
+const la = (d: string) => (/^Steam Deck/.test(d) ? `console ${d}` : d);
+
 export const fr: Strings = {
   name: "Glowy Legion",
   done: "OK",
@@ -22,11 +25,11 @@ export const fr: Strings = {
     missing: ["SteamOS n'a pas encore accès aux lumières de cette console. Une mise à jour de SteamOS peut l'apporter.", ""],
   },
   controller: {
-    level: (side, pct, charging) => `Manette ${side === "left" ? "gauche" : "droite"} ${pct} %${charging ? ", en charge" : ""}`,
-    low: (side, pct) => `La manette ${side === "left" ? "gauche" : "droite"} est à ${pct} %. Remets-la en place pour la charger.`,
+    level: (side, pct, charging) => `Manette ${side === "left" ? "gauche" : "droite"} ${pct} %${charging ? ", en charge" : ""}`,
+    low: (side, pct) => `La manette ${side === "left" ? "gauche" : "droite"} est à ${pct} %. Remets-la en place pour la charger.`,
   },
   problems: {
-    detached: "Les lumières des sticks ne répondent pas. Les manettes sont-elles en place ?",
+    detached: "Les lumières des sticks ne répondent pas. Les manettes sont-elles en place ?",
     no_lights: "Les lumières des sticks ne répondent pas. Les essais continuent.",
     only_blue: "Seul le bleu marcherait en ce moment, alors les lumières restent comme elles étaient. Les essais continuent.",
     contested: "Un autre programme change sans cesse les lumières.",
@@ -53,10 +56,10 @@ export const fr: Strings = {
   },
 
   main: {
-    title: "Que doivent faire les lumières ?",
+    title: "Que doivent faire les lumières ?",
     list: [["look", "Un style"], ["react", "Réagir"], ["dark", "Éteindre"]],
     leave: "Laisser les lumières tranquilles",
-    leaveHelp: (d) => `Les rend à ta ${d}`,
+    leaveHelp: (d) => `Les rend à ta ${la(d)}`,
     leaveLater: "Leurs couleurs reviennent après un redémarrage",
     calm: "Les lumières de cette console retiennent chaque changement pour toujours. Pour les ménager, il n'y a ici que des styles calmes.",
   },
@@ -75,7 +78,7 @@ export const fr: Strings = {
     ["cover", "Du jeu", "Les sticks prennent les couleurs de l'image du jeu auquel tu joues."],
     ["battery", "Batterie", "La couleur montre le niveau de la batterie. Elle palpite pendant la charge et reste fixe quand c'est plein."],
     ["temperature", "Chaleur", "La couleur montre s'il fait chaud dans la console."],
-    ["daytime", "Jour et nuit", "La couleur suit l'heure : vive le jour, douce la nuit."],
+    ["daytime", "Jour et nuit", "La couleur suit l'heure : vive le jour, douce la nuit."],
   ],
   music: {
     title: "Comment ça bouge",
@@ -90,7 +93,7 @@ export const fr: Strings = {
     headset: "Avec un casque Bluetooth, le son du jeu peut être moins bon tant que son micro est activé.",
   },
   demo: {
-    music: ["Calme", "Musique", "Explosion !"], mic: ["Silence", "Tu parles", "Tu tapes des mains"], vibration: ["Calme", "Un choc", "Un crash !"],
+    music: ["Calme", "Musique", "Explosion !"], mic: ["Silence", "Tu parles", "Tu tapes des mains"], vibration: ["Calme", "Un choc", "Un crash !"],
     press: (b) => `Tu appuies sur ${b}`, release: "Tu relâches",
     sticks: ["Haut", "Droite", "Bas", "Gauche", "Au milieu", "Poussé"],
     cover: [["Un jeu en forêt", "#3ce06a"], ["Un jeu dans l'espace", "#6a4cff"], ["Un jeu de course", "#ff4a2a"]],
@@ -98,7 +101,7 @@ export const fr: Strings = {
     from: (v) => `Dès ${v}`, below: (v) => `Sous ${v}`,
   },
   options: {
-    title: (name) => `Réglages : ${name}`,
+    title: (name) => `Réglages : ${name}`,
     hint: "Les sticks montrent chaque changement tout de suite.",
     reset: "Revenir aux réglages d'origine", color: "Couleur", from: "dès", add: "Ajouter une étape",
     painted: "Les couleurs changent toutes seules. Tu peux reprendre les tiennes dans les réglages plus bas.",
@@ -116,7 +119,7 @@ export const fr: Strings = {
     },
     help: {
       low: "À zéro, les lumières s'éteignent complètement", mine: "À la place des couleurs naturelles", letters: "A vert, B rouge, X bleu, Y jaune",
-      blend: "Désactivé : chaque couleur reste jusqu'à la suivante",
+      blend: "Désactivé : chaque couleur reste jusqu'à la suivante",
       "music.low": "À zéro, les lumières s'éteignent quand c'est calme", "mic.low": "À zéro, les lumières s'éteignent quand c'est calme",
     },
     picks: {
@@ -124,7 +127,7 @@ export const fr: Strings = {
       fade: [["short", "Court", "Disparaît aussitôt"], ["normal", "Plus long", "S'éteint en douceur"], ["long", "Très long", "S'éteint lentement"]],
       style: [["wheel", "Toutes les couleurs", "Chaque direction a sa couleur"], ["tilt", "Une couleur", "Plus tu pousses, plus ça brille"]],
       show: [["color", "Couleur", "La couleur dit le niveau"], ["dim", "Luminosité", "Baisse aussi quand la batterie se vide"],
-        ["count", "Clignoter", "Un clignotement par quart : trois, c'est environ 75 %"]],
+        ["count", "Clignoter", "Un clignotement par quart : trois, c'est environ 75 %"]],
       charge: [["pulse", "Palpiter", "Monte et descend. Reste fixe quand c'est plein"], ["fill", "Se remplir", "Monte encore et encore, comme un verre qu'on remplit. Reste fixe quand c'est plein"],
         ["steady", "Fixe", "Aucun mouvement, juste la couleur"]],
     },
@@ -151,9 +154,9 @@ export const fr: Strings = {
   sides: {
     title: "Gauche et droite", same: "Pareil", different: "Différent",
     cannot: "Tes manettes montrent toujours la même chose des deux côtés. Ce sont elles qui décident, pas cette application.",
-    testTitle: "Tes sticks peuvent-ils avoir deux couleurs ?",
+    testTitle: "Tes sticks peuvent-ils avoir deux couleurs ?",
     test: "Regarde les deux sticks. Certaines manettes peuvent montrer deux couleurs, d'autres non.",
-    question: "Le gauche est-il rouge et le droit bleu ?",
+    question: "Le gauche est-il rouge et le droit bleu ?",
     yes: "Oui, rouge et bleu", no: "Non, les deux pareils",
   },
 
@@ -172,29 +175,34 @@ export const fr: Strings = {
     list: [
       ["also_vibration", "Briller avec la vibration", "Plus vif quand le jeu secoue"],
       ["charge_glow", "Montrer la charge", "La couleur montre le niveau, même quand les lumières sont éteintes"],
-      ["also_battery", "Batterie presque vide", "Deux lentes pulsations rouges dès 15 %, toutes les 20 secondes"],
-      ["also_cells", "Manette presque vide", "Deux lentes pulsations rouges et un message à l'écran, dès 15 %"],
+      ["also_battery", "Batterie presque vide", "Deux lentes pulsations rouges dès 15 %, toutes les 20 secondes"],
+      ["also_cells", "Manette presque vide", "Deux lentes pulsations rouges et un message à l'écran, dès 15 %"],
       ["also_charger", "Chargeur branché", "Deux pulsations vertes"],
       ["also_hot", "Très chaud", "Deux pulsations orange dès 90 °C"],
     ],
-    needsLights: "Pour cela, les lumières doivent être allumées. « Montrer la charge » marche aussi quand elles sont éteintes.",
+    needsLights: "Pour cela, les lumières doivent être allumées. « Montrer la charge » marche aussi quand elles sont éteintes.",
   },
 
   buttons: {
     title: "Boutons arrière",
     about: "Donne un autre rôle aux boutons du dos. Ça marche dans tous les jeux.",
-    groups: [["Manette gauche", ["Y1", "Y2"]], ["Manette droite", ["Y3", "M2", "M3"]]],
+    sides: { left: "Manette gauche", right: "Manette droite" },
+    plain: { left: "Gauche", right: "Droite" },
     normal: "Normal",
-    pick: (b) => `Que doit faire ${b} ?`,
+    pick: (b) => `Que doit faire ${b} ?`,
     normalHelp: "Comme avant",
+    nothing: "Rien",
     failed: "Les manettes n'ont pas répondu. Remets-les en place et réessaie.",
-    m1: "M1 ne peut pas être changé. Lenovo l'a verrouillé.",
+    again: "Ça n'a pas marché. Réessaie dans un instant.",
+    steam: "Les paramètres de manette de Steam peuvent aussi donner un rôle à ces boutons. Si tu les utilises, laisse-les ici sur Normal.",
+    m1: "M1 ne peut pas être changé.",
     jobs: [
       ["Boutons", [["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["view", "Vue"], ["menu", "Menu"]]],
       ["Gâchettes", [["lb", "LB"], ["lt", "LT"], ["rb", "RB"], ["rt", "RT"]]],
       ["Croix", [["up", "Haut"], ["down", "Bas"], ["left", "Gauche"], ["right", "Droite"]]],
       ["Stick gauche", [["l3", "Clic"], ["ls_up", "Haut"], ["ls_down", "Bas"], ["ls_left", "Gauche"], ["ls_right", "Droite"]]],
       ["Stick droit", [["r3", "Clic"], ["rs_up", "Haut"], ["rs_down", "Bas"], ["rs_left", "Gauche"], ["rs_right", "Droite"]]],
+      ["Steam", [["steam", "Menu Steam"], ["quick", "Menu rapide"], ["picture", "Capture"]]],
     ],
     own: (game) => `Seulement pour ${game}.`,
   },
@@ -213,13 +221,13 @@ export const fr: Strings = {
     missing: "Ton SteamOS ne propose pas encore ces réglages.",
     failed: "Les manettes n'ont pas accepté ce réglage.",
     failedWhy: {
-      auto_off: "Sont-elles toutes les deux en place et réveillées ?",
+      auto_off: "Sont-elles toutes les deux en place et réveillées ?",
     },
   },
 
   movies: {
     title: "Vidéo de démarrage",
-    about: (d) => `Passe quand ta ${d} démarre.`,
+    about: (d) => `Passe quand ta ${la(d)} démarre.`,
     steam: "Celle de Steam", shuffle: "Surprends-moi", shuffleHelp: "Une autre à chaque démarrage",
     inUse: "Utilisée", mine: "Tes vidéos", add: "Ajoute la tienne",
     addHelp: "Un GIF, une image ou une courte vidéo",
@@ -230,17 +238,17 @@ export const fr: Strings = {
     how: "GIF, JPG, PNG, WebP, MP4, MOV ou WebM. Les GIF courts se répètent.",
     longest: "Durée maximale", second: (n) => `${n} secondes`, longestHelp: "Les vidéos plus longues sont coupées là.",
     steps: (d) => [
-      `Scanne le code. Le téléphone ouvre une petite page qui se trouve sur ta ${d}, pas sur internet.`,
+      `Scanne le code. Le téléphone ouvre une petite page qui se trouve sur ta ${la(d)}, pas sur internet.`,
       "Choisis un GIF, une image ou une vidéo sur le téléphone. Ça arrive droit ici par ton Wi-Fi.",
-      `Ta ${d} en fait toute seule une vidéo de démarrage. Le téléphone a alors fini.`,
+      `Ta ${la(d)} en fait toute seule une vidéo de démarrage. Le téléphone a alors fini.`,
     ],
     scan: "Vise le code avec l'appareil photo du téléphone. Il doit être sur le même Wi-Fi.",
-    orType: "Ou tape cette adresse sur le téléphone :",
+    orType: "Ou tape cette adresse sur le téléphone :",
     noNetwork: "Il n'y a pas de Wi-Fi en ce moment. Connecte-toi d'abord, ou prends un fichier de cette console.",
     closed: "Le code a expiré. Ferme cette fenêtre et rouvre-la.",
-    receiving: (p) => `Réception ... ${p} %`,
+    receiving: (p) => `Réception ... ${p} %`,
     reading: "Lecture du fichier ...",
-    making: (d, p) => `Ta ${d} fabrique ta vidéo ... ${p} %`,
+    making: (d, p) => `Ta ${la(d)} fabrique ta vidéo ... ${p} %`,
     stay: "Garde cette fenêtre ouverte.",
     ready: "Ta vidéo est prête. Elle passera au prochain démarrage.",
     another: "En ajouter une autre",
@@ -254,8 +262,8 @@ export const fr: Strings = {
       failed: "Impossible de faire une vidéo avec ce fichier. Essaies-en un autre.",
     },
     other: "Steam passe une autre vidéo",
-    otherPicked: (place) => `Elle est choisie dans les paramètres de Steam. Appuie pour les ouvrir et prends la première sous « ${place} ».`,
-    otherShuffle: (shuffle) => `Il en choisit une au hasard. Appuie pour ouvrir ses paramètres et désactive « ${shuffle} ».`,
+    otherPicked: (place) => `Elle est choisie dans les paramètres de Steam. Appuie pour les ouvrir et prends la première sous « ${place} ».`,
+    otherShuffle: (shuffle) => `Il en choisit une au hasard. Appuie pour ouvrir ses paramètres et désactive « ${shuffle} ».`,
     steamShuffle: "Vidéo de démarrage aléatoire",
   },
 
@@ -269,7 +277,7 @@ export const fr: Strings = {
     sides: { yes: "Tes sticks peuvent avoir deux couleurs.", no: "Tes sticks ont toujours la même couleur.", unknown: "Pas encore testé." },
     test: "Tester les deux côtés",
     mics: [
-      ["steam", "Automatique", "SteamOS choisit le micro. On ne t'entend pas avec un casque ou des écouteurs ? Choisis-en un autre ici."],
+      ["steam", "Automatique", "SteamOS choisit le micro. On ne t'entend pas avec un casque ou des écouteurs ? Choisis-en un autre ici."],
       ["headset", "Casque", "Passe au micro du casque dès que tu en branches un."],
       ["built_in", "Intégré", "Toujours celui de la console, même avec un casque."],
     ],
@@ -281,16 +289,16 @@ export const fr: Strings = {
     },
     mic: "Tester le micro", micHelp: "Parle et vois s'il t'entend",
     micTitle: "Dis quelque chose", micText: "La barre bouge quand le micro t'entend. Tapote le micro du casque pour être sûr que c'est bien lui.",
-    micSafe: "Rien n'est enregistré ni envoyé.", micQuiet: "En attente d'un son ...", micHears: "Il t'entend !", micFailed: "Le micro n'est pas accessible.",
+    micSafe: "Rien n'est enregistré ni envoyé.", micQuiet: "En attente d'un son ...", micHears: "Il t'entend !", micFailed: "Le micro n'est pas accessible.",
     putBack: "Tout remettre comme avant", putBackSure: "Appuie encore pour tout remettre comme avant",
-    putBackHelp: (list) => `${list} : comme avant cette application`, comma: ", ",
+    putBackHelp: (list) => `${list} : comme avant cette application`, comma: ", ",
     parts: { lights: "lumières", buttons: "boutons", vibration: "vibration", touchpad: "pavé tactile", movie: "vidéo de démarrage", mic: "micro" },
     sleepDark: "Éteindre pendant la veille", sleepDarkHelp: "Aucun clignotement dans le sac ni la nuit",
     putBackDone: "Tout est de nouveau comme avant.",
   },
 
   reconnect: {
-    open: "Les boutons ne font rien ?", openHelp: "Reconnecte les manettes",
+    open: "Les boutons ne font rien ?", openHelp: "Reconnecte les manettes",
     text: "Parfois SteamOS perd les manettes, surtout après la veille. Les lumières marchent, mais aucun bouton. Ceci les reconnecte. Si un jeu est ouvert, il faudra peut-être le relancer.",
     press: "Les reconnecter", working: "Connexion ...", back: "Connectées. Essaie un bouton.",
     still: "Ça n'a pas aidé. Éteins la console et rallume-la.",
@@ -301,19 +309,19 @@ export const fr: Strings = {
 
   help: {
     open: "Aide et retours", openHelp: "Quelque chose ne va pas, ou marche bien",
-    title: "Dis-nous comment ça se passe", working: "Écriture d'un rapport ...", failed: "Impossible d'enregistrer le rapport. Reste-t-il de la place sur la console ?",
+    title: "Dis-nous comment ça se passe", working: "Écriture d'un rapport ...", failed: "Impossible d'enregistrer le rapport. Reste-t-il de la place sur la console ?",
     scan: "Vise le code avec l'appareil photo de ton téléphone.", saved: "Ton rapport est sur le bureau.",
     steps: ["Ton téléphone affiche le rapport. Appuie là-bas sur le bouton pour le copier.", "Un formulaire s'ouvre sur GitHub. Colle le rapport et dis ce qui a marché.", "Envoie-le. C'est tout."],
-    file: "Le rapport est aussi sur le bureau :", noNetwork: "Il n'y a pas de Wi-Fi en ce moment. En mode Bureau, tu peux envoyer ce fichier sur GitHub :",
+    file: "Le rapport est aussi sur le bureau :", noNetwork: "Il n'y a pas de Wi-Fi en ce moment. En mode Bureau, tu peux envoyer ce fichier sur GitHub :",
     inside: "Il dit quelle console c'est, ce que ses lumières et ses boutons savent faire, et ce que cette application a fait. Ni noms, ni numéros de série, ni adresses.",
-    first: (d) => `Ta ${d} est nouvelle ici`,
+    first: (d) => `Ta ${la(d)} est nouvelle ici`,
     firstText: "Jusqu'ici, tout n'a été testé que sur une console simulée. Essaie, tout peut être annulé. Puis dis-nous ce qui marche.",
     tell: "Raconter", ok: "Compris",
   },
   unknown: {
     nameless: "Une nouvelle console", safe: "Rien n'a encore été changé.",
     title: "Celle-ci est nouvelle pour nous",
-    text: "Glowy Legion ne connaît pas encore ses lumières ni ses boutons, alors elle n'y touche pas. Les vidéos de démarrage et le micro ci-dessous marchent quand même. Tu peux aider : un rapport nous montre ce qu'elle sait faire.",
+    text: "Glowy Legion ne connaît pas encore ses lumières ni ses boutons, alors elle n'y touche pas. Les vidéos de démarrage et le micro ci-dessous marchent quand même. Tu peux aider : un rapport nous montre ce qu'elle sait faire.",
     press: "Envoyer un rapport",
   },
 
@@ -326,7 +334,7 @@ export const fr: Strings = {
     check: "Chercher des mises à jour", install: (v) => `Passer à ${v}`,
     failed: "Ça n'a pas marché. Réessaie plus tard.",
     errors: {
-      offline: "GitHub n'est pas joignable. Le Wi-Fi est-il activé ?", not_found: "Introuvable sur GitHub.", bad_file: "Le téléchargement était abîmé. Rien n'a été changé.",
+      offline: "GitHub n'est pas joignable. Le Wi-Fi est-il activé ?", not_found: "Introuvable sur GitHub.", bad_file: "Le téléchargement était abîmé. Rien n'a été changé.",
       too_soon: "GitHub la prépare encore. Réessaie dans cinq minutes.", up_to_date: "Tu as la version la plus récente.", locked: "Le mode enfant est activé.",
     },
     done: (v) => `Mise à jour vers ${v} faite`,
@@ -357,7 +365,7 @@ export const fr: Strings = {
       mic: ["Entendu dans chaque jeu", "Choisis le micro du casque, ou toujours celui de la console."],
     },
     sister: "Faites pour aller ensemble",
-    translated: "Traduit par un ordinateur. Quelque chose sonne bizarre ? Dis-le-nous sur GitHub.",
+    translated: "Traduit par un ordinateur. Quelque chose sonne bizarre ? Dis-le-nous sur GitHub.",
     thanks: "Gratuit et open source, licence BSD à 3 clauses. S'appuie sur des idées et du code de LegionGoRemapper d'Aarron Lee et de Legion of Fans de marcodifatta. N'est pas faite par Valve ni par le fabricant de ta console.",
   },
   credit: { by: "Créé par Bryan Puckett", link: "github.com/BryanPuckettGH" },
@@ -374,7 +382,7 @@ export const fr: Strings = {
     title: "Entre le code PIN", text: "Cela ouvre les réglages pendant 5 minutes, aussi dans Steamy Legion.",
     wrong: "Ce n'était pas le bon. Réessaie.", wait: (left) => `Trop d'essais. Attends ${left}.`,
     failed: "Ça n'a pas marché. Réessaie.",
-    forgot: "Code PIN oublié ? Demande à un adulte de désinstaller Steamy Legion dans les réglages de Decky, puis de la réinstaller. Les réglages enregistrés pourront être repris ensuite.",
+    forgot: "Code PIN oublié ? Demande à un adulte de désinstaller Steamy Legion dans les réglages de Decky, puis de la réinstaller. Les réglages enregistrés pourront être repris ensuite.",
   },
 
   backup: {
@@ -383,14 +391,14 @@ export const fr: Strings = {
     save: "Enregistrer ce que tu as maintenant", name: "Nom", defaultName: "Mes réglages",
     device: "Cette console", deviceHelp: "Dans un dossier sur le bureau", driveHelp: "Carte SD ou clé USB",
     saveNow: "Enregistrer",
-    saved: (name, place) => `Enregistré sous « ${name} » sur ${place ?? "cette console"}.`,
-    saveFailed: "Impossible d'enregistrer là. Reste-t-il de la place, et la carte ou la clé est-elle encore en place ?",
+    saved: (name, place) => `Enregistré sous « ${name} » sur ${place ?? "cette console"}.`,
+    saveFailed: "Impossible d'enregistrer là. Reste-t-il de la place, et la carte ou la clé est-elle encore en place ?",
     list: "Tes réglages enregistrés", none: "Encore rien d'enregistré.",
     restoreHelp: "Choisis-en un pour le reprendre. Tes propres vidéos de démarrage ne sont pas dans le fichier.",
     locked: "Le mode enfant est activé. Entre d'abord le code PIN pour reprendre ou supprimer.",
     otherModel: "Fait sur un autre modèle, inutilisable ici",
-    restore: "Reprendre", restored: (name) => `C'est fait. « ${name} » est utilisé maintenant.`,
-    delete: "Supprimer", sure: "Appuie encore pour supprimer", deleted: (name) => `« ${name} » est supprimé.`,
+    restore: "Reprendre", restored: (name) => `C'est fait. « ${name} » est utilisé maintenant.`,
+    delete: "Supprimer", sure: "Appuie encore pour supprimer", deleted: (name) => `« ${name} » est supprimé.`,
     failed: "Ça n'a pas marché. Réessaie.",
   },
 };

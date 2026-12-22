@@ -8,14 +8,15 @@ import { Item, Note, Press, Row, Tabs, Toggle, type Act } from "./ui";
 const B = T.buttons;
 const jobName = (job: string | undefined) => {
   if (!job) return B.normal;
+  if (job === "nothing") return B.nothing;
   for (const [group, jobs] of B.jobs) {
     const name = jobs.find(([id]) => id === job)?.[1];
-    if (name) return group.endsWith("stick") || group === "Arrows" ? `${group === "Arrows" ? "Arrow" : group}: ${name.toLowerCase()}` : name;
+    if (name) return /^([lr]s_|[lr]3|up|down|left|right)/.test(job) ? `${group}: ${name}` : name;
   }
   return job;
 };
 
-function JobModal({ button, now, closeModal, close, use }: { button: string; now?: string; closeModal?: () => void; close: () => void; use: (job: string | null) => void }) {
+function JobModal({ button, now, more, closeModal, close, use }: { button: string; now?: string; more: boolean; closeModal?: () => void; close: () => void; use: (job: string | null) => void }) {
   const leave = closeModal ?? close;
   const pick = (job: string | null) => {
     leave();
@@ -25,13 +26,14 @@ function JobModal({ button, now, closeModal, close, use }: { button: string; now
     <ConfirmModal bAlertDialog strTitle={B.pick(button)} strOKButtonText={T.cancel} onOK={leave} onCancel={leave} closeModal={() => undefined}>
       <div className="gl gl-scroll">
         <Styles />
-        <Focusable className="gl-buttons">
+        <Focusable className="gl-buttons" flow-children="row">
           <Press on={!now} onPress={() => pick(null)}>{`${B.normal}: ${B.normalHelp.toLowerCase()}`}</Press>
+          {more && <Press on={now === "nothing"} onPress={() => pick("nothing")}>{B.nothing}</Press>}
         </Focusable>
-        {B.jobs.map(([group, jobs]) => (
+        {B.jobs.filter(([, jobs]) => more || jobs[0][0] !== "steam").map(([group, jobs]) => (
           <div key={group}>
             <div className="gl-metric-label">{group}</div>
-            <Focusable className="gl-jobs" flow-children="grid">
+            <Focusable className={jobs[0][0] === "steam" ? "gl-buttons" : "gl-jobs"} flow-children="grid">
               {jobs.map(([id, name]) => (
                 <Press key={id} on={now === id} onPress={() => pick(id)}>
                   {name}
@@ -46,35 +48,38 @@ function JobModal({ button, now, closeModal, close, use }: { button: string; now
 }
 
 export function BackButtons({ state, act }: { state: State; act: Act }) {
-  const game = state.scope === "game" ? state.game.name || "this game" : null;
+  const { can } = state;
+  const game = state.scope === "game" ? state.game.name || T.scope.nameless.toLowerCase() : null;
   const open = (button: string) =>
     void act(async () => {
       const use = (job: string | null) => void act(async () => {
         await api.setButton(button, job, state.scope);     // a missing answer is shown below, not here
       });
       const modal: { Close: () => void } = showModal(
-        <JobModal button={button} now={state.buttons[button]} close={() => modal.Close()} use={use} />, window, { strTitle: B.pick(button) });
+        <JobModal button={button} now={state.buttons[button]} more={can.more_jobs} close={() => modal.Close()} use={use} />, window, { strTitle: B.pick(button) });
     });
   return (
     <>
       <Note>
         {B.about} {game && B.own(game)}
       </Note>
-      {!state.buttons_ok && <Note warn>{B.failed}</Note>}
-      {B.groups.map(([title, buttons]) => (
-        <Row key={title}>
-          <div className="gl-metric-label" style={{ margin: "6px 0" }}>{title}</div>
-          {buttons.map((b) => (
+      {!state.buttons_ok && <Note warn>{can.detach ? B.failed : B.again}</Note>}
+      {(["left", "right"] as const).map((side) => can.back[side]?.length ? (
+        <Row key={side}>
+          <div className="gl-metric-label" style={{ margin: "6px 0" }}>{(can.detach ? B.sides : B.plain)[side]}</div>
+          {can.back[side].map((b) => (
             <Item key={b} opens icon={<span className={`gl-key${state.buttons[b] ? " set" : ""}`}>{b}</span>} title={jobName(state.buttons[b])} press={() => open(b)} />
           ))}
         </Row>
-      ))}
+      ) : null)}
       {game && state.own.buttons && (
         <Row>
           <Item title={T.scope.like} press={() => void act(() => api.likeEveryGame("buttons"))} />
         </Row>
       )}
-      <Note>{B.m1}</Note>
+      <Note>
+        {can.more_jobs && B.steam} {can.detach && !can.back.right?.includes("M1") && B.m1}
+      </Note>
     </>
   );
 }

@@ -80,6 +80,10 @@ export type Can = {
   /** Two colors at once? null: the person has to look. */
   sides: boolean | null;
   remap: boolean;
+  /** The back buttons that can get another job. */
+  back: Partial<Record<"left" | "right", string[]>>;
+  /** Also jobs that only InputPlumber can give: Steam's menus, a screenshot, nothing at all. */
+  more_jobs: boolean;
   controls: (keyof Pad)[];
   detach: boolean;
 };

@@ -57,6 +57,15 @@ def go(tmp_path, monkeypatch):
     return make
 
 
+def test_nothing_is_started_again_while_the_controllers_software_is_written(go, tmp_path):
+    r, p, wait, _ = go(has=False)
+    for pid, name in ((10, "bash"), (4711, "steamos-firmwar")):
+        put(tmp_path, f"/proc/{pid}/comm", name + "\n")
+    assert wait(120) == [] and p.started == 0 and not r.start_again()
+    (tmp_path / "proc/4711/comm").write_text("fwupd\n")            # it is only waiting
+    assert "started" in wait(80) and p.started == 1
+
+
 def test_lost_controllers_are_connected_again_once(go):
     r, p, wait, clock = go(has=False)
     assert wait(11) == [] and wait(5) == [] and p.started == 0       # InputPlumber gets time to do it itself

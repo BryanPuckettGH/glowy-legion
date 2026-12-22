@@ -17,12 +17,12 @@ Made for the Lenovo Legion Go. Its partner [Steamy Legion](https://github.com/Br
 | Handheld | Stick lights | Vibration, touchpad, buttons | Startup movies, microphone | Tried on a real one |
 |---|---|---|---|---|
 | **Legion Go** | 12 looks, 9 reactions | Vibration, touchpad, back buttons, battery of each controller | Yes | **Yes**, lights and microphone |
-| **Legion Go 2** | 12 looks, 9 reactions | Vibration, touchpad, battery of each controller | Yes | Not yet |
-| **Legion Go S** | 12 looks, 9 reactions | Touchpad | Yes | Not yet |
-| **ROG Ally, Ally X, Xbox Ally, Xbox Ally X** | 12 looks, 9 reactions, two colors at once | Vibration strength | Yes | Not yet |
-| **MSI Claw** (all models) | 4 calm looks, 3 reactions | Vibration strength | Yes | Not yet |
+| **Legion Go 2** | 12 looks, 9 reactions | Vibration, touchpad, back buttons, battery of each controller | Yes | Not yet |
+| **Legion Go S** | 12 looks, 9 reactions | Touchpad, back buttons | Yes | Not yet |
+| **ROG Ally, Ally X, Xbox Ally, Xbox Ally X** | 12 looks, 9 reactions, two colors at once | Vibration strength, back buttons | Yes | Not yet |
+| **MSI Claw** (all models) | 4 calm looks, 3 reactions | Vibration strength, back buttons | Yes | Not yet |
 | **Steam Deck** LCD and OLED | It has none | | Yes | Not yet |
-| **OneXPlayer** with lights that SteamOS knows | 11 looks, 9 reactions | Vibration strength | Yes | Not yet |
+| **OneXPlayer** with lights that SteamOS knows | 11 looks, 9 reactions | Vibration strength, back buttons on some | Yes | Not yet |
 | **Zotac Zone, GPD, AYANEO, AYN Loki** | Not yet | | Yes | Not yet |
 | Anything else | Left alone. You can send a report | | Yes | |
 
@@ -66,7 +66,7 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 **Startup movie.** Three come with it, or add your own from a GIF, a picture or a short video.
 
-**Back buttons** on the Legion Go: Y1, Y2, Y3, M2 and M3 can take over another button. M1 cannot; the controllers do not allow it.
+**Back buttons** can take over another button, open Steam's menu, take a screenshot, or do nothing at all when you keep pressing them by accident. On the original Legion Go that is Y1, Y2, Y3, M2 and M3; M1 cannot be changed. The jobs go through SteamOS itself, so nothing is stored in the controllers.
 
 **Battery of each controller** on the Legion Go and Legion Go 2: under the picture at the top. Steam itself does not show it, and a controller that runs empty just stops. Under **Advanced** you choose after how many minutes a detached one turns itself off.
 

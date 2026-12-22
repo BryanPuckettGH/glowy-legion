@@ -57,10 +57,10 @@ FR = {
     "movie": "Ta propre vidéo de démarrage",
     "about": "Choisis un GIF, une image ou une courte vidéo. Ça va droit à ta {d} par le Wi-Fi, pas sur internet, et ça passe à chaque démarrage.",
     "choose": "Choisir sur ce téléphone", "sending": "Envoi ...",
-    "working": "Bien reçu. Ta {d} en fait une vidéo de démarrage.", "done": "C'est fait ! Regarde ta {d}.",
+    "working": "Bien reçu. Ta {d} en fait une vidéo de démarrage.", "done": "C'est fait ! Regarde ta {d}.",
     "failed": "Celui-ci n'a pas marché. Essaie un autre fichier.", "big": "Ce fichier est trop gros. Essaies-en un plus court.",
     "closed": "La fenêtre sur ta {d} a été fermée. Rouvre-la et scanne le nouveau code.",
-    "thanks": "Merci pour ton aide !",
+    "thanks": "Merci pour ton aide !",
     "sees": "Voici ce que l'application voit sur ta {d}. Il n'y a ni nom, ni numéro de série, ni adresse. Jette un œil plus bas.",
     "step1": "Appuie sur le bouton. Il copie le rapport et ouvre un formulaire sur GitHub.",
     "step2": "Colle le rapport là-bas et dis ce qui a marché. Tu peux écrire en français.",
@@ -119,4 +119,6 @@ def pick(accept):
 
 def speak(language, device):
     words = LANGUAGES[language]
+    if language == "fr" and (device or "").startswith("Steam Deck"):       # it is "le Steam Deck", but "la Legion Go"
+        device = f"console {device}"
     return {k: v.replace("{d}", device or words["handheld"]) for k, v in words.items()}

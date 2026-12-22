@@ -8,7 +8,9 @@ from . import options
 from .colors import parse
 from .looks import LOOKS, MUSIC_STYLES, REACTS
 from .pad import BACK, JOBS
+from .plumber import MORE
 
+NAMES = (*BACK, "M1", "L4", "L5", "R4", "R5")
 MODES = (None, "look", "react", "dark")
 LIGHTS = {
     "mode": None,            # None: Glowy Legion leaves the lights alone
@@ -110,7 +112,8 @@ def favorites(raw):
 
 
 def buttons(raw):
-    return {b: j for b, j in raw.items() if b in BACK and isinstance(j, str) and j in JOBS} if isinstance(raw, dict) else {}
+    """Every name that a back button has on any handheld, see gear.py."""
+    return {b: j for b, j in raw.items() if b in NAMES and isinstance(j, str) and (j in JOBS or j in MORE)} if isinstance(raw, dict) else {}
 
 
 def clean(raw):
