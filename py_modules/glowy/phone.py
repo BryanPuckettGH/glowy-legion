@@ -11,7 +11,7 @@ import secrets
 import socket
 import time
 
-from . import hw, pages
+from . import hw, pages, phrases
 
 MAX_BYTES = pages.MAX_BYTES
 OPEN_S = 600
@@ -33,7 +33,7 @@ class Phone:
     def __init__(self, target, got, log=None, address=my_address):
         """`got(name)` is called once a whole file is in `target`. It returns the next state."""
         self.target, self.got, self.address = target, got, address
-        self.page, self.takes = "", False
+        self.page, self.takes = None, False
         self.log = log or (lambda msg: None)
         self.server = self.timer = None
         self.key = self.url = None
@@ -42,8 +42,8 @@ class Phone:
         self.busy = False
 
     async def open(self, page, takes=True):
-        """Returns the address for the QR code, or None without a network. `takes`: may the
-        phone send a file?"""
+        """Returns the address for the QR code, or None without a network. `page(language)` makes
+        what the phone shows. `takes`: may it send a file?"""
         await self.close()
         self.page, self.takes = page, takes
         host = self.address()
@@ -86,7 +86,7 @@ class Phone:
             if not self.key or not secrets.compare_digest(path[:len(start)].encode(), start.encode()):
                 await self._answer(w, 404, "closed")
             elif method == "GET" and path == start:
-                await self._answer(w, 200, self.page, "text/html")
+                await self._answer(w, 200, self.page(phrases.pick(headers.get("accept-language"))), "text/html")
             elif method == "GET" and path == start + "state":
                 await self._answer(w, 200, "working" if self.state == "receiving" else self.state)
             elif method == "PUT" and path == start + "file" and self.takes:

@@ -63,7 +63,7 @@ export function openSideTest(act: Act, then?: () => Promise<unknown>) {
 
 /** Every game, or only the one that runs. */
 export function ScopeChoice({ state, show, act }: { state: State; show: (game: boolean) => void; act: Act }) {
-  const name = state.game.name || "This game";
+  const name = state.game.name || T.scope.nameless;
   if (state.game.appid == null) return null;
   const game = state.scope === "game";
   return (

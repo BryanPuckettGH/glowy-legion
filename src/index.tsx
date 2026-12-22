@@ -5,7 +5,7 @@ import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaHandPointer, FaLightbulb, 
 import { version as BUILT } from "../package.json";
 import { openAbout, openWeb, SisterCard } from "./about";
 import { Advanced } from "./advanced";
-import { api, type Lights, type Scope, type State } from "./api";
+import { api, vibrates, type Lights, type Scope, type State } from "./api";
 import { BackButtons, PadSettings } from "./buttons";
 import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
@@ -65,7 +65,7 @@ function Content() {
   const locked = kid.locked ? "gl-locked" : undefined;
   const count = Object.keys(state.buttons).length;
   const messages = T.extras.list.filter(([id]) => state.extras[id] && can.extras.includes(id)).length;
-  const vibration = can.controls.includes("strength") || can.controls.includes("rumble");
+  const vibration = vibrates(can);
   const about = () => openAbout(state);
   const visit = () => openWeb(T.credit.link);
   return (
@@ -75,7 +75,7 @@ function Content() {
         <KidBanner kid={kid} refresh={again} />
         {update.available && !kid.locked && update.ui}
         {state.rivals.map((r) => (
-          <Note key={r.name} warn>{T.rival(r.name, r.controls)}</Note>
+          <Note key={r.name} warn>{T.rival(r.name, T.rivalWhat[r.controls] ?? r.controls)}</Note>
         ))}
         <Row>
           <Hero state={state} />

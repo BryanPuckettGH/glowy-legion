@@ -1,7 +1,7 @@
 import { DropdownItem } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { FaMicrophone, FaSave, FaUndo } from "react-icons/fa";
-import { api, type State } from "./api";
+import { api, vibrates, type State } from "./api";
 import { openBackups } from "./backup";
 import { usePad } from "./buttons";
 import { OwnGames } from "./games";
@@ -33,6 +33,9 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
     });
   };
   const mic = A.mics.find(([id]) => id === extras.mic);
+  const { parts } = A;
+  const touches = [can.lights && parts.lights, can.remap && parts.buttons, vibrates(can) && parts.vibration, can.controls.includes("touchpad") && parts.touchpad, parts.movie, parts.mic].filter(Boolean).join(A.comma);
+  const touched = touches[0].toUpperCase() + touches.slice(1);
   return (
     <>
       {can.lights && (
@@ -85,7 +88,7 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
         <OwnGames games={state.games} act={act} />
         <Row>
           <Item opens icon={<FaSave size={14} color={ACCENT} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, refresh)} />
-          <Item icon={<FaUndo size={13} color={ACCENT} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(can.lights, can.remap || can.controls.length > 0)} press={back} />
+          <Item icon={<FaUndo size={13} color={ACCENT} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(touched)} press={back} />
         </Row>
         {note && <Note>{note}</Note>}
       </Group>

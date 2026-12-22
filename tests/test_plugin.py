@@ -12,7 +12,7 @@ import decky
 import pytest
 
 from fakes import HID, LED, commands, legion_go
-from glowy import hw, pages, settings as cfg
+from glowy import hw, pages, phrases, settings as cfg
 from glowy.movies import NAME, kind, title
 from glowy.pad import job_command
 
@@ -369,11 +369,29 @@ def test_the_report_from_a_phone(app):
 def test_the_phone_pages():
     page = pages.report("Legion <Go>", '{"a": "</textarea><script>FORM DEVICE TEXT"}')
     assert page.count("</textarea>") == 1 and "Legion &lt;Go&gt;" in page and "&lt;script&gt;FORM DEVICE TEXT" in page
-    assert not [n for n in ("BODY", "LOGO", "MAX") if n in page]
+    assert not [n for n in ("BODY", "LOGO", "MAX", "SAY", "LANGUAGE", "[", "{d}") if n in page.split("<main>")[1].replace('["', "")]
     assert str(pages.MAX_BYTES) in pages.movie("x") and "http" not in pages.movie("x")         # nothing from the internet
     with open("src/logo.tsx") as f:
         glowy = f.read().split("export function SteamyLogo")[0]
     assert all(d in pages.LOGO for d in re.findall(r' d="([^"]+)"', glowy))                     # the logo is the same everywhere
+
+
+@pytest.mark.parametrize("wish,language", [
+    ("es-MX,es;q=0.9,en;q=0.8", "es"), ("nl,de-AT;q=0.9", "de"), ("pt-PT", "pt"), ("zh-CN,zh;q=0.9", "zh"), ("zh-Hans-SG", "zh"), ("zh-TW,zh-HK;q=0.8,en", "en"),
+    ("sv", "en"), ("", "en"), (None, "en"), (";;,,-", "en")])
+def test_the_phone_is_answered_in_its_language(wish, language):
+    assert phrases.pick(wish) == language
+
+
+def test_every_language_of_the_phone_pages_is_complete():
+    for name, words in phrases.LANGUAGES.items():
+        assert words.keys() == phrases.EN.keys(), name
+        assert all(("{d}" in words[k]) == ("{d}" in v) for k, v in phrases.EN.items()), name
+        for page in (pages.movie("Legion Go", name), pages.report(None, "TEXT", name)):
+            assert f'lang="{name}"' in page and not re.search(r"[>\"]\[[a-z_0-9]+\]", page) and "{d}" not in page, name
+            assert json.loads(re.search(r"words=({[^}]*});", page)[1])
+    with open("src/strings/index.ts") as f:
+        assert set(re.search(r"LANGUAGES[^{]*{([^}]*)}", f.read())[1].replace(" ", "").split(",")) == set(phrases.LANGUAGES)     # both sides know the same
 
 
 def test_no_network(app):

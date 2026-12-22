@@ -78,7 +78,7 @@ function AboutModal({ state, closeModal, close }: { state: State; closeModal?: (
             <small>{T.credit.link}</small>
           </div>
         </Tap>
-        <div className="gl-note" style={{ textAlign: "center", marginTop: 10 }}>{A.thanks}</div>
+        <div className="gl-note" style={{ textAlign: "center", marginTop: 10 }}>{A.thanks} {A.translated}</div>
       </div>
     </ConfirmModal>
   );

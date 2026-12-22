@@ -25,6 +25,15 @@ Once it is on `main`, every installed copy offers it as an update. GitHub runs t
 - Lights never flash more than three times a second.
 - Plain words. If a child would not understand it, it is not ready.
 
+## Words and languages
+
+Every word on the handheld is in `src/strings/`, one file for each language, and the few on the phone are in `py_modules/glowy/phrases.py`. All but English were translated by a computer. If something sounds odd in your language, change it there and open a pull request, or tell us in [an issue](https://github.com/BryanPuckettGH/glowy-legion/issues).
+
+- Short and plain, as you would say it to a child. Everybody is spoken to as a friend.
+- Names stay: Glowy Legion, Steamy Legion, SteamOS, Decky, Kid Mode's PIN, the letters on the buttons.
+- A new language needs a file like `es.ts`, a line in `src/strings/index.ts`, and its words in `phrases.py`.
+- `pnpm run typecheck` tells whether anything is missing.
+
 ## Where to find what
 
 | File | Holds |
@@ -43,12 +52,12 @@ Once it is on `main`, every installed copy offers it as an update. GitHub runs t
 | **The rest** | |
 | `py_modules/glowy/controls.py` | Vibration and touchpad settings |
 | `py_modules/glowy/headset.py` | Which microphone games hear |
-| `py_modules/glowy/movies.py`, `phone.py`, `pages.py` | Startup movies, and the pages a phone can open |
+| `py_modules/glowy/movies.py`, `phone.py`, `pages.py`, `phrases.py` | Startup movies, and the pages a phone can open with their words |
 | `py_modules/glowy/goodbye.py` | Makes sure that everything is put back when Decky stops the app |
 | **The panel** | |
 | `src/index.tsx` | The panel from top to bottom |
-| `src/favorites.tsx` | The lights somebody wants to come back to |
+| `src/favorites.tsx`, `games.tsx` | The lights somebody wants to come back to, and the games with their own settings |
 | `src/hero.tsx`, `shapes.tsx` | The drawing at the top, one for each kind of handheld |
 | `src/convert.ts`, `webm.ts` | Turning files into startup movies |
-| `src/strings.ts` | Every visible word, ready for translation |
+| `src/strings/` | Every visible word, one file for each language |
 | `scripts/movies/` | How the three movies were made |

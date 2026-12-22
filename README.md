@@ -6,11 +6,13 @@ Stick lights, back buttons and startup movies for gaming handhelds with SteamOS,
 
 Made for the Lenovo Legion Go. Its partner [Steamy Legion](https://github.com/BryanPuckettGH/steamy-legion) looks after the fan and the power, and each app can install and open the other one.
 
-![The app draws your own handheld: Legion Go, Legion Go 2, Legion Go S, ROG Ally family, MSI Claw and Steam Deck](docs/images/handhelds.webp)
+![Fire, Ocean, Spin and Heartbeat, then the lights following the sound of the game, the buttons and the battery](docs/images/glowy.webp)
 
 <a href="https://www.buymeacoffee.com/builtbyaveteran"><img src="docs/images/coffee-button.png" width="217" height="50" alt="Buy me a coffee"></a>
 
 ## Does it work on mine?
+
+![The app draws your own handheld: Legion Go, Legion Go 2, Legion Go S, ROG Ally family, MSI Claw and Steam Deck](docs/images/handhelds.webp)
 
 | Handheld | Stick lights | Vibration, touchpad, buttons | Startup movies, microphone | Tried on a real one |
 |---|---|---|---|---|
@@ -52,7 +54,7 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 ![Picking a look, letting the lights react, and startup movies](docs/images/panel.webp)
 
-*Pictures come from simulated handhelds, not real ones.*
+*All pictures here come from the app on simulated handhelds, not from real ones.*
 
 **Pick a look.** Solid, Breathe, Two colors, Rainbow, Spin, Heartbeat, Fire, Ocean, Aurora, Stars, Storm and Party, with any color, speed and brightness. Press **Keep as favorite** on the ones you like, and they are one press away.
 
@@ -70,7 +72,11 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 **Microphone in games:** pick the headset's microphone as soon as one is plugged in, or always the built-in one. People report both faults on the Steam Deck: [the headset is not heard](https://github.com/ValveSoftware/SteamOS/issues/2031), and [plain headphones switch the microphone off](https://github.com/ValveSoftware/SteamOS/issues/1346). A test shows whether you are heard. Bluetooth headsets are left alone.
 
-Lights and back buttons can be different for each game. Nothing changes until you pick something, and **Put everything back** undoes all of it.
+Lights and back buttons can be different for each game. **Advanced** lists the games that have their own, and one press takes a game back to the settings for all games. Nothing changes until you pick something, and **Put everything back** undoes all of it.
+
+## Languages
+
+English, Español, Deutsch, Français, Português (Brasil) and 简体中文. The app follows the language of Steam, and the pages on the phone follow the phone. Everything but English was translated by a computer, so some words may sound odd. Corrections are very welcome: [how to](CONTRIBUTING.md#words-and-languages).
 
 ## Your own startup movie
 
@@ -92,7 +98,7 @@ If another movie plays, pick this one in Steam under Settings, Customization, St
 - **Reports** hold no names, games, serial numbers or addresses. You see the text before you send it.
 - **Kid Mode** in Steamy Legion locks this app too, with the same PIN.
 
-It runs as root and talks to the controllers partly through commands that are not official. Use it at your own risk.
+It runs as root, because Linux lets nobody else change lights, vibration and buttons. It talks to the controllers partly through commands that are not official. Use it at your own risk.
 
 ## Something does not work?
 

@@ -82,6 +82,7 @@ export type Can = {
   controls: (keyof Pad)[];
   detach: boolean;
 };
+export const vibrates = (can: Can) => can.controls.includes("strength") || can.controls.includes("rumble");
 /** A game with lights or buttons of its own. */
 export type OwnGame = { appid: string; name: string; lights: Lights | null; buttons: boolean };
 export type State = {

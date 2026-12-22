@@ -1,14 +1,16 @@
-/** Every visible word. Plain enough for a child. `d` is the name of the handheld. */
+/** Every visible word, in English. Plain enough for a child. `d` is the name of the handheld.
+ *  The other languages have the same entries, see index.ts. */
 export type Option = [id: string, name: string, about: string];
 
-export const T = {
+export const en = {
   name: "Glowy Legion",
   done: "Done",
   cancel: "Cancel",
   close: "Close",
   loading: "One moment ...",
-  thisOne: "this handheld",
+  thisOne: "handheld",
   rival: (name: string, what: string) => `${name} is also on and controls ${what}. Turn it off in Decky, or the two will fight.`,
+  rivalWhat: { "lights": "lights", "lights and buttons": "lights and buttons", "startup movie": "the startup movie" } as Record<string, string>,
 
   status: {
     off: ["Nothing changed yet", "Pick what the lights should do."],
@@ -38,6 +40,7 @@ export const T = {
   scope: {
     all: "Every game",
     own: (game: string) => `${game} has its own lights.`,
+    nameless: "This game",
     follows: (game: string) => `${game} looks like every other game. Change something here and it gets its own lights.`,
     like: "Same as every game again",
   },
@@ -92,6 +95,7 @@ export const T = {
     press: (b: string) => `You press ${b}`, release: "You let go",
     sticks: ["Up", "Right", "Down", "Left", "In the middle", "Pushed"],
     cover: [["A forest game", "#3ce06a"], ["A space game", "#6a4cff"], ["A racing game", "#ff4a2a"]] as [string, string][],
+    hour: (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`,
     from: (v: string) => `From ${v}`, below: (v: string) => `Below ${v}`,
   },
   options: {
@@ -173,7 +177,7 @@ export const T = {
       ["also_cells", "Controller almost empty", "Two slow red pulses and a message on the screen, from 15%"],
       ["also_charger", "Charger plugged in", "Two green pulses"],
       ["also_hot", "Very hot", "Two orange pulses from 90°C"],
-    ] as [keyof import("./api").Extras, string, string][],
+    ] as [keyof import("../api").Extras, string, string][],
     needsLights: "These need the lights to be on. \"Show charging\" also works when they are off.",
   },
 
@@ -197,7 +201,7 @@ export const T = {
   },
 
   pad: {
-    title: (vibration: boolean, touchpad: boolean) => (vibration && touchpad ? "Vibration and touchpad" : vibration ? "Vibration" : "Touchpad"),
+    title: (vibration: boolean, touchpad: boolean): string => (vibration && touchpad ? "Vibration and touchpad" : vibration ? "Vibration" : "Touchpad"),
     rumble: "Vibration strength",
     strengths: { 25: "Weak", 50: "Medium", 75: "Strong", 100: "Full" } as Record<string, string>,
     other: "As it came",
@@ -277,7 +281,8 @@ export const T = {
     micTitle: "Say something", micText: "The bar moves when the microphone hears you. Tap the headset's microphone to be sure it is that one.",
     micSafe: "Nothing is recorded or sent.", micQuiet: "Waiting for sound ...", micHears: "It hears you!", micFailed: "The microphone cannot be reached.",
     putBack: "Put everything back", putBackSure: "Press again to put everything back",
-    putBackHelp: (lights: boolean, buttons: boolean) => `${lights ? `Lights, ${buttons ? "buttons, " : ""}startup` : "Startup"} movie and microphone as they were before this app`,
+    putBackHelp: (list: string) => `${list}: as before this app`, comma: ", ",
+    parts: { lights: "lights", buttons: "buttons", vibration: "vibration", touchpad: "touchpad", movie: "startup movie", mic: "microphone" },
     sleepDark: "Lights off while it sleeps", sleepDarkHelp: "No blinking in the bag or at night",
     putBackDone: "Everything is back the way it was.",
   },
@@ -318,6 +323,14 @@ export const T = {
     restart: "Restart Steam", restartHelp: "Takes a few seconds. Save your game first.",
   },
 
+  updateWindow: {
+    title: "Updates", looking: "Looking for a new version…", newest: "You have the newest version", found: "A new version is ready",
+    problem: "Could not check for updates", have: "You have", get: "You will get", changed: "What changed", before: "What changed so far",
+    noList: "The list of changes could not be loaded. You can still update.",
+    kept: "Your settings are kept. Decky asks you once more before it starts.",
+    update: (v: string) => `Update to ${v}`, updateKey: "Update", busy: "Downloading…", later: "Later", again: "Try again", close: "Close",
+  },
+
   about: {
     title: "About this app",
     version: (v: string) => `Version ${v}`,
@@ -332,6 +345,7 @@ export const T = {
       mic: ["Heard in every game", "Pick the headset's microphone, or always the built-in one."],
     } as Record<string, [string, string]>,
     sister: "Made to go together",
+    translated: "",
     thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Valve or by the maker of your handheld.",
   },
   credit: { by: "Created by Bryan Puckett", link: "github.com/BryanPuckettGH" },
@@ -357,7 +371,7 @@ export const T = {
     save: "Save what you have now", name: "Name", defaultName: "My settings",
     device: "This device", deviceHelp: "In a folder on the desktop", driveHelp: "SD card or USB drive",
     saveNow: "Save",
-    saved: (name: string, place: string) => `Saved as "${name}" on ${place === "This device" ? "this device" : place}.`,
+    saved: (name: string, place: string | null) => `Saved as "${name}" on ${place ?? "this device"}.`,
     saveFailed: "It could not be saved there. Is there room, and is the drive still in?",
     list: "Your saved settings", none: "Nothing saved yet.",
     restoreHelp: "Pick one to restore it. Your own startup movies are not in the file.",
@@ -368,3 +382,5 @@ export const T = {
     failed: "That did not work. Try again.",
   },
 };
+
+export type Strings = typeof en;

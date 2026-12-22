@@ -538,7 +538,7 @@ class Plugin:
     @parents_only(None)
     async def open_phone(self):
         """Returns the address of the page for the phone, or None without a network."""
-        return await self.phone.open(pages.movie(self._name()))
+        return await self.phone.open(functools.partial(pages.movie, self.device["name"]))
 
     async def close_phone(self):
         await self.phone.close()
@@ -688,10 +688,7 @@ class Plugin:
     async def share_report(self):
         """The file on the desktop, and an address where a phone can read it."""
         path, text = await self._report()
-        return {"path": path, "url": await self.phone.open(pages.report(self._name(), text), takes=False) if path else None}
-
-    def _name(self):
-        return self.device["name"] or "handheld"
+        return {"path": path, "url": await self.phone.open(functools.partial(pages.report, self.device["name"], text), takes=False) if path else None}
 
     async def _report(self):
         s = self.settings

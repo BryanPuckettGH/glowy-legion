@@ -4,7 +4,6 @@ import { useState } from "react";
 import { FaMinus, FaPlus, FaSlidersH, FaTrash } from "react-icons/fa";
 import type { Can, Lights, Options, State } from "./api";
 import { openColor, Swatches } from "./color";
-import { hour } from "./demo";
 import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 import { Item, Press, Row, Slide, Tabs, Toggle, type Act } from "./ui";
@@ -58,7 +57,7 @@ const plain = (color: string): Partial<Lights> => ({ mode: "look", look: "solid"
 
 function Steps({ item, list, set }: { item: string; list: Step[]; set: (v: Step[]) => void }) {
   const [least, most] = item === "temperature" ? [20, 105] : [0, 23];
-  const name = (v: number) => (item === "temperature" ? `${v}°C` : hour(v));
+  const name = (v: number) => (item === "temperature" ? `${v}°C` : T.demo.hour(v));
   const change = (i: number, s: Step) => set(list.map((old, n) => (n === i ? s : old)));
   const move = (i: number, by: number) => {
     const v = list[i][0] + by;

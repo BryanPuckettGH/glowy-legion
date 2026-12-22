@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.7.0",
+    "date": "2026-12-22",
+    "changes": [
+      "New: the app speaks Spanish, German, French, Portuguese and Chinese. It follows the language of Steam. A computer translated it, so tell us if something sounds odd.",
+      "New: a list of the games that have their own lights or buttons, under Advanced, Your settings. One press takes a game back to the settings for all games.",
+      "Better: a window fades at the bottom while there is more below.",
+      "Better: \"Put everything back\" names exactly what it puts back on your handheld.",
+      "Better: clearer words in Light messages."
+    ]
+  },
+  {
     "version": "1.6.0",
     "date": "2026-12-22",
     "changes": [

@@ -200,7 +200,7 @@ const CSS = `
 .gl-jobs .gl-press { flex: none; }
 .gl-poster { width: 54px; height: 34px; border-radius: 6px; flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #1b1226; color: ${TEXT_DIM}; }
 .gl-video { display: block; width: min(100%, 73vh); margin: 0 auto; aspect-ratio: 16 / 10; border-radius: 10px; background: #000; object-fit: contain; }
-.gl-phone { display: flex; align-items: center; gap: 22px; margin-top: 6px; }
+.gl-phone { display: flex; align-items: flex-start; gap: 22px; margin-top: 6px; }
 .gl-qr { flex: none; width: 190px; height: 190px; padding: 12px; box-sizing: border-box; border-radius: 12px; background: #fff; }
 .gl-qr svg { display: block; width: 100%; height: 100%; }
 .gl-address { margin-top: 4px; font-size: 15px; font-weight: 700; word-break: break-all; color: #fff; }

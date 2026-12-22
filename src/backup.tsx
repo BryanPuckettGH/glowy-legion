@@ -76,7 +76,7 @@ function BackupModal({ locked, closeModal, close, done }: { locked: boolean; clo
           ))}
         </Focusable>
         <Focusable className="gl-buttons">
-          <Press on onPress={() => void run(api.saveBackup(place, name), (n) => B.saved(String(n), placeName(place)), B.saveFailed)}>
+          <Press on onPress={() => void run(api.saveBackup(place, name), (n) => B.saved(String(n), place === "device" ? null : placeName(place)), B.saveFailed)}>
             {B.saveNow}
           </Press>
         </Focusable>

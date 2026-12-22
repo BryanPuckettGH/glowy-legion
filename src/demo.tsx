@@ -11,8 +11,6 @@ const STEP_MS = 1300;
 const OFF = "#26262c";
 type Scene = [what: string, color: string];
 
-export const hour = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
-
 function scenes(react: string, l: Lights, all: Options): Scene[] {
   const own = (o: { paint: string }, colors: string[]) =>
     o.paint === "own" ? colors : colors.map((_, i) => toHex((i * 137 + 280) % 360, 100));
@@ -40,7 +38,7 @@ function scenes(react: string, l: Lights, all: Options): Scene[] {
     return [["100%", o.full], [`${o.half_at}%`, o.half], [`${o.empty_at}%`, o.empty]];
   }
   if (react === "temperature") return all.temperature.steps.map(([t, c], i) => [i ? D.from(`${t}°C`) : D.below(`${all.temperature.steps[1][0]}°C`), c]);
-  return all.daytime.steps.map(([h, c]) => [hour(h), c]);
+  return all.daytime.steps.map(([h, c]) => [D.hour(h), c]);
 }
 
 export function Demo({ lights, options }: { lights: Lights; options: Options }) {
