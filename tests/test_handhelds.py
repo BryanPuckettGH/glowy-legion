@@ -2,6 +2,7 @@
 it is shared with Steamy Legion and copied here unchanged."""
 
 import asyncio
+import json
 import os
 import struct
 
@@ -187,10 +188,17 @@ def test_ally_shows_two_colors_with_the_driver_s_own_message(on, code):
         assert len(s.sent) == n            # said once
         await p.on_resume()                # after sleep it is said again
         assert await until(lambda: len(s.sent) > n)
+        await asyncio.sleep(0.2)
+        again = [m for _, m in s.sent[n:]]
+        assert again and all(m[4:7] == bytes(RED) for m in again if m[1] in (0xB3, 0xD1))       # and it does not blink
+        assert "spin" in (await p.get_state())["can"]["looks"]
+        n = len(s.sent)
         assert await p.set_light({"look": "spin", "speed": 100, "brightness": 30})
-        assert await until(lambda: s.sent[-1][1][:3] == b"\x5a\xb5\x00")
-        turning = [m for _, m in s.sent if m[1] == 0xB3][-1]
-        assert turning[3] == 3 and turning[7] == 0xF5
+        assert await until(lambda: len(s.sent) > n + 12)
+        turning = [zones(m) for _, m in s.sent[n:]]                # one small step after the other, nothing else
+        assert all(len(set(z)) == 4 and max(map(max, z)) <= round(255 * 0.3) for z in turning)
+        steps = [max(abs(a - b) for a, b in zip(old[0], new[0])) for old, new in zip(turning, turning[1:])]
+        assert 0 < max(steps) < 60
     go(job)
     assert {node for node, _ in s.sent} == {"hidraw3"}       # only the lights' own channel
     assert not [m for _, m in s.sent if m[1] == 0xB4]        # nothing is stored for good
@@ -202,9 +210,23 @@ def test_the_newest_xbox_ally_x_never_names_the_sides(on):
     async def job(p):
         await p.set_light({"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "brightness": 100})
         await asyncio.sleep(0.3)
+        assert "spin" not in (await p.get_state())["can"]["looks"]        # one color for both cannot go round
     go(job)
     assert not [m for _, m in s.sent if m[1] == 0xD1]
     assert bytes((0x5A, 0xB3, 0, 0, 255, 0, 0)) in [m[:7] for _, m in s.sent]
+
+
+def test_ally_remembers_the_old_colors_until_they_are_really_back(tmp_path):
+    k, s = handheld(tmp_path, "RC72LA", lights_cut=True)
+    memory = tmp_path / "before.json"
+    rings = AllyRings(s, str(memory), gear.ALLY, ("ally:rgb:joystick_rings",))
+    assert rings.find() and rings.borrow() and rings.color(RED)
+    was = json.loads(memory.read_text())
+    memory.write_text(json.dumps({**was, "multi_intensity": "16711680 16711680 255 255"}))      # more than the driver takes
+    s.deaf = True
+    assert not rings.give_back() and memory.exists()
+    s.deaf = False
+    assert rings.give_back() and not memory.exists()
 
 
 @pytest.mark.parametrize("cut", [True, False])

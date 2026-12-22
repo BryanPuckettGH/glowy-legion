@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { api, type Pad, type State } from "./api";
 import { T } from "./strings";
 import { Styles } from "./styles";
-import { Item, Note, Press, Row, Toggle, type Act } from "./ui";
+import { Item, Note, Press, Row, Tabs, Toggle, type Act } from "./ui";
 
 const B = T.buttons;
 const jobName = (job: string | undefined) => {
@@ -82,6 +82,7 @@ export function BackButtons({ state, act }: { state: State; act: Act }) {
 export function PadSettings({ state, act, refresh }: { state: State; act: Act; refresh: () => void }) {
   const P = T.pad;
   const { pad } = state;
+  const strength = pad.strength;
   useEffect(() => {
     void api.readPad().then(refresh, () => undefined);      // only looks, so Kid Mode does not mind
   }, []);
@@ -97,6 +98,13 @@ export function PadSettings({ state, act, refresh }: { state: State; act: Act; r
   if (!Object.keys(pad).length) return <Note>{P.missing}</Note>;
   return (
     <>
+      {strength !== undefined && (
+        <Row>
+          <div className="gl-metric-label" style={{ paddingTop: 6 }}>{P.rumble}</div>
+          <Tabs list={Object.entries(P.strengths)} now={strength} pick={(v) => set("strength", v)} />
+          <div className="gl-note" style={{ paddingBottom: 6 }}>{strength === "other" && `${P.other}. `}{P.strengthHelp}</div>
+        </Row>
+      )}
       {list("rumble", P.rumble, P.rumbles)}
       {pad.rumble !== "off" && list("rumble_style", P.style, P.styles)}
       {flip("touchpad", P.touchpad)}

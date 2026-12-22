@@ -1,9 +1,11 @@
-"""Using a headset's microphone as soon as it is plugged in.
+"""Which microphone games hear: a headset's as soon as it is plugged in, or always the
+built-in one.
 
 People report that SteamOS keeps listening to the built-in microphone until somebody
 switches the input away from the headset and back in Desktop Mode (ValveSoftware/SteamOS
-issue 2031, on the Steam Deck). This does the same by itself. It only chooses a
-microphone, it never listens to one. A choice made by hand afterward is left alone.
+issue 2031, on the Steam Deck). Others have headphones without a microphone, and SteamOS
+listens to those (issues 1046 and 1346). This does the switching by itself. It only
+chooses a microphone, it never listens to one. A choice made by hand afterward is left alone.
 """
 
 import json
@@ -14,6 +16,7 @@ import threading
 import time
 
 OURS = re.compile(r"headset|headphone|external mic|\bmic2\b|analog-input-mic\b", re.I)
+BUILT_IN = re.compile(r"internal|digital|built-?in|\bmic1\b|\bdmic\b", re.I)
 NOT_OURS = re.compile(r"internal|digital|built-?in|\bmic1\b|dock|camera", re.I)
 PLUGGED, UNKNOWN = "available", "availability unknown"
 PAUSE_S = 0.3
@@ -25,12 +28,18 @@ def is_headset_mic(name, port):
     return bool(OURS.search(text)) and not NOT_OURS.search(text)
 
 
+def is_built_in_mic(name, port):
+    text = f"{name} {port.get('description', '')} {port.get('type', '')}"
+    return bool(BUILT_IN.search(text)) and not re.search("headset|headphone|dock|camera", text, re.I)
+
+
 class Headset:
     def __init__(self, home, memory, log=None, pactl=None, sleep=time.sleep):
         self.home, self.memory = home, memory
         self.log, self.sleep = log or (lambda msg: None), sleep
         self.pactl = pactl or self._pactl
         self.lock = threading.Lock()
+        self.want = "headset"      # or "built_in"
         self.key = None            # what we switched to
         self.tries = 0
         self.now = {"state": "off", "name": None}
@@ -59,19 +68,19 @@ class Headset:
         cards = json.loads(self.pactl("-f", "json", "list", "cards"))
         return sources, cards, self.pactl("get-default-source")
 
-    @staticmethod
-    def _find(sources, cards):
-        """(source, port, card, profile) of the headset's microphone, or None. `source` is
+    def _find(self, sources, cards):
+        """(source, port, card, profile) of the microphone that is wanted, or None. `source` is
         None if the sound card first has to be switched to another profile."""
+        built_in = self.want == "built_in"
         for card in cards:
             ports = card.get("ports") or {}
             headphones = any(p.get("availability") == PLUGGED and re.search("headphone|headset", f"{n} {p.get('type')}", re.I)
                              and "input" not in n.lower() and "[in]" not in n.lower() for n, p in ports.items())
             for name, p in ports.items():
                 is_input = "input" in name.lower() or "[in]" in name.lower()
-                if not is_input or not is_headset_mic(name, p):
+                if not is_input or not (is_built_in_mic if built_in else is_headset_mic)(name, p):
                     continue
-                if p.get("availability") != PLUGGED and not (p.get("availability") == UNKNOWN and headphones):
+                if not built_in and p.get("availability") != PLUGGED and not (p.get("availability") == UNKNOWN and headphones):
                     continue
                 for s in sources:
                     if any(q["name"] == name for q in s.get("ports") or []) and \
@@ -84,16 +93,19 @@ class Headset:
                 fits.sort(key=lambda n: (n.startswith(old), known.get(n, {}).get("priority", 0)), reverse=True)
                 if fits:
                     return None, name, card["name"], fits[0]
-        for s in sources:
+        for s in sources if not built_in else ():
             info = s.get("properties", {})
             if info.get("device.bus") == "usb" and info.get("device.form_factor") not in ("webcam", "camera") and \
                     not re.search("camera|webcam", s.get("description", ""), re.I):
                 return s, None, None, None
         return None
 
-    def look(self):
-        """Called every few seconds while it is switched on."""
+    def look(self, want="headset"):
+        """Called every few seconds while one of the two is wanted."""
         with self.lock:
+            if want != self.want:
+                self._give_back()
+                self.want = want
             self._look()
 
     def _look(self):
@@ -112,11 +124,14 @@ class Headset:
             self.now = {"state": "none", "name": None}
             return
         source, port, card, profile = found
-        key = (card or source["name"], port)
+        # Something plugged in or pulled out makes SteamOS choose again.
+        plugged = sorted(n for c in cards for n, p in (c.get("ports") or {}).items() if p.get("availability") == PLUGGED)
+        key = (card or source["name"], port, *(plugged if self.want == "built_in" else ()))
         right = source is not None and default == source["name"] and (port is None or source.get("active_port") == port)
         if key != self.key:
             self.key, self.tries = key, 0
-        if self.tries < TRIES and not (self.tries and right):
+        # A headset that looks right may still be deaf until it was switched away and back once.
+        if self.tries < TRIES and not (right and (self.tries or self.want == "built_in")):
             self.tries += 1
             self._remember(sources, cards, default)
             source = self._switch(source, port, card, profile, sources)
@@ -159,7 +174,7 @@ class Headset:
         self.sleep(PAUSE_S)
         ok = self._try("set-source-port", name, port) if port else True
         ok = self._try("set-default-source", name) and ok
-        self.log(f"headset: now listening to {name} {port or ''}, worked: {ok}")
+        self.log(f"microphone: now listening to {name} {port or ''}, worked: {ok}")
         return source if ok else None
 
     def _remember(self, sources, cards, default):

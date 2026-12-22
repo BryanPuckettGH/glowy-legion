@@ -1,0 +1,45 @@
+name: Report from a handheld
+description: Something is wrong, or something works well. Both help.
+title: "Report: "
+labels: [report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping! A few words are enough.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Which handheld is it?
+      options:
+        - Legion Go
+        - Legion Go 2
+        - Legion Go S
+        - ROG Ally
+        - ROG Ally X
+        - ROG Xbox Ally
+        - ROG Xbox Ally X
+        - MSI Claw
+        - Steam Deck
+        - OneXPlayer
+        - AYANEO
+        - Another one
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What works, and what does not?
+      placeholder: "The colors are right, Spin works, but Vibration does nothing."
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The report from the app
+      description: |
+        In the app open Advanced, then "Help and feedback". Your phone can copy the report for you, or take the file from the desktop.
+        It has no names, serial numbers or addresses in it. It is public here, so have a look at it first.
+      render: text
+    validations:
+      required: true

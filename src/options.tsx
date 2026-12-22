@@ -2,7 +2,7 @@
 import { ConfirmModal, Focusable, showModal } from "@decky/ui";
 import { useState } from "react";
 import { FaMinus, FaPlus, FaSlidersH, FaTrash } from "react-icons/fa";
-import type { Lights, Options, State } from "./api";
+import type { Can, Lights, Options, State } from "./api";
 import { openColor, Swatches } from "./color";
 import { hour } from "./demo";
 import { T } from "./strings";
@@ -48,7 +48,10 @@ const FIELDS: Record<string, Field[]> = {
   ],
   temperature: steps, daytime: steps,
 };
-export const hasOptions = (item: string) => item in FIELDS;
+/** What needs a light that is drawn many times a second. */
+const DRAWN = ["breathe", "cover", "battery.count", "battery.fill", "blend"];
+const fields = (item: string, can: Can) => (DRAWN.includes(item) && !can.drawn ? [] : (FIELDS[item] ?? [])).filter((f) => can.drawn || !DRAWN.includes(f.key));
+export const hasOptions = (item: string, can: Can) => fields(item, can).length > 0;
 
 /** The sticks show a color while it is being chosen. */
 const plain = (color: string): Partial<Lights> => ({ mode: "look", look: "solid", color, color_right: null });
@@ -93,7 +96,7 @@ function Steps({ item, list, set }: { item: string; list: Step[]; set: (v: Step[
 
 type Set = (change: Partial<Lights>) => Promise<unknown>;
 
-function OptionsModal({ item, start, options, set, closeModal, close }: { item: string; start: Lights; options: Options; set: Set; closeModal?: () => void; close: () => void }) {
+function OptionsModal({ item, start, options, can, set, closeModal, close }: { item: string; start: Lights; options: Options; can: Can; set: Set; closeModal?: () => void; close: () => void }) {
   const [v, setV] = useState<Values>((options as unknown as Record<string, Values>)[item]);
   const [colors, setColors] = useState({ color: start.color, color2: start.color2 });
   const [touched, setTouched] = useState(false);
@@ -126,7 +129,7 @@ function OptionsModal({ item, start, options, set, closeModal, close }: { item: 
     if (f.kind === "switch") return <Toggle key={f.key} label={label} help={help} on={value as boolean} set={(on) => void save(f.key, on)} />;
     if (f.kind === "range")
       return <Slide key={f.key} label={f.unit ? `${label}: ${String(value)}${f.unit}` : label} help={help} value={value as number} min={f.min ?? 5} max={f.max ?? 100} step={f.step ?? 5} save={(n) => save(f.key, n)} />;
-    const list = (O.picks[f.key] ?? []).filter(([id]) => !(f.key === "paint" && item === "stars" && id === "beat"));
+    const list = (O.picks[f.key] ?? []).filter(([id]) => !(f.key === "paint" && item === "stars" && id === "beat") && (can.drawn || !DRAWN.includes(`${item}.${id}`)));
     return (
       <Row key={f.key}>
         <div className="gl-metric-label" style={{ paddingTop: 8 }}>{label}</div>
@@ -140,7 +143,7 @@ function OptionsModal({ item, start, options, set, closeModal, close }: { item: 
       <div className="gl gl-scroll">
         <Styles />
         <div className="gl-note">{O.hint}</div>
-        {FIELDS[item].map(show)}
+        {fields(item, can).map(show)}
         {v.mine === true && (<>{own("color")}{own("color2")}</>)}
         {(touched || item in start.opts) && (
           <Focusable className="gl-buttons"><Press onPress={reset}>{O.reset}</Press></Focusable>
@@ -169,7 +172,7 @@ export function MoreOptions({ item, state, act, set }: { item: string; state: St
   const open = () =>
     void act(async () => {
       const modal: { Close: () => void } = showModal(
-        <OptionsModal item={item} start={state.lights} options={state.options} set={(c) => act(() => set(c))} close={() => modal.Close()} />, window, { strTitle: O.title(name(item)) });
+        <OptionsModal item={item} start={state.lights} options={state.options} can={state.can} set={(c) => act(() => set(c))} close={() => modal.Close()} />, window, { strTitle: O.title(name(item)) });
     });
   return (
     <Row>

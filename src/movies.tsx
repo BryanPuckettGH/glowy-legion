@@ -1,10 +1,10 @@
 import { FileSelectionType, openFilePicker } from "@decky/api";
 import { ConfirmModal, Focusable, showModal } from "@decky/ui";
-import qrcode from "qrcode-generator";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FaDesktop, FaFilm, FaMobileAlt, FaPlus, FaRandom, FaSteamSymbol } from "react-icons/fa";
 import { api, type State } from "./api";
 import { canConvert, convert, isReady, LENGTHS } from "./convert";
+import { Code } from "./qr";
 import { T } from "./strings";
 import { Styles } from "./styles";
 import { Card, Item, Note, Press, Row, Tabs, type Act } from "./ui";
@@ -66,28 +66,9 @@ async function make(kind: string, longest: number, page: Document, progress: (p:
   }
 }
 
-function Code({ text }: { text: string }) {
-  const path = useMemo(() => {
-    const q = qrcode(0, "M");
-    q.addData(text);
-    q.make();
-    const n = q.getModuleCount();
-    let d = "";
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    return { d, n };
-  }, [text]);
-  return (
-    <div className="gl-qr">
-      <svg viewBox={`0 0 ${path.n} ${path.n}`} shapeRendering="crispEdges">
-        <path d={path.d} fill="#000" />
-      </svg>
-    </div>
-  );
-}
-
 type Step = { at: "start" } | { at: "phone"; url: string } | { at: "receiving"; percent: number } | { at: "making"; percent: number | null } | { at: "ready" } | { at: "closed" };
 
-function AddModal({ home, closeModal, close, done }: { home: string; closeModal?: () => void; close: () => void; done: () => void }) {
+function AddModal({ home, here, closeModal, close, done }: { home: string; here: string; closeModal?: () => void; close: () => void; done: () => void }) {
   const [step, setStep] = useState<Step>({ at: "start" });
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -166,7 +147,7 @@ function AddModal({ home, closeModal, close, done }: { home: string; closeModal?
             <Code text={step.url} />
             <div>
               <div className="gl-big">{M.scan}</div>
-              <ol className="gl-how">{M.steps.map((t) => <li key={t}><span>{t}</span></li>)}</ol>
+              <ol className="gl-how">{M.steps(here).map((t) => <li key={t}><span>{t}</span></li>)}</ol>
               <div style={{ height: 12 }} />
               <div className="gl-note">{M.orType}</div>
               <div className="gl-address">{step.url}</div>
@@ -175,7 +156,7 @@ function AddModal({ home, closeModal, close, done }: { home: string; closeModal?
         )}
         {(step.at === "receiving" || step.at === "making") && (
           <>
-            <div className="gl-big">{step.at === "receiving" ? M.receiving(step.percent) : step.percent === null ? M.reading : M.making(step.percent)}</div>
+            <div className="gl-big">{step.at === "receiving" ? M.receiving(step.percent) : step.percent === null ? M.reading : M.making(here, step.percent)}</div>
             <div className="gl-progress">
               <div style={{ width: `${step.percent ?? 2}%` }} />
             </div>
@@ -262,6 +243,8 @@ const POSTERS: Record<string, ReactNode> = {
   ),
 };
 
+/** For the drawn screen at the top. */
+export const poster = (choice: string) => POSTERS[choice] ?? null;
 export const movieName = (choice: string) => (choice === "steam" ? M.steam : choice === "shuffle" ? M.shuffle : choice.replace(MINE, ""));
 
 export function MovieList({ state, act }: { state: State; act: Act }) {
@@ -280,14 +263,14 @@ export function MovieList({ state, act }: { state: State; act: Act }) {
   const add = () =>
     void act(async () => {
       const modal: { Close: () => void } = showModal(
-        <AddModal home={state.home} close={() => modal.Close()} done={() => void act(() => Promise.resolve())} />, window, { strTitle: M.addTitle });
+        <AddModal home={state.home} here={state.device.name ?? T.thisOne} close={() => modal.Close()} done={() => void act(() => Promise.resolve())} />, window, { strTitle: M.addTitle });
     });
   const item = (choice: string, poster: ReactNode, press: () => void, text?: string) => (
     <Item key={choice} on={state.movie === choice} icon={<span className="gl-poster">{poster}</span>} title={movieName(choice)} text={text} press={press} />
   );
   return (
     <>
-      <Note>{M.about}</Note>
+      <Note>{M.about(state.device.name ?? T.thisOne)}</Note>
       <Row>
         <Item opens icon={<span className="gl-poster"><FaPlus /></span>} title={M.add} text={M.addHelp} press={add} />
         {state.my_movies.map((n) => item(MINE + n, <FaFilm />, () => watch(MINE + n), M.watch))}

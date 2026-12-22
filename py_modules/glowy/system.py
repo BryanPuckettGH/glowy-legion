@@ -9,7 +9,14 @@ RIVALS = {
     "LegionGoRemapper": "lights and buttons",
     "HueSync": "lights",
     "Ally Center": "lights",
+    "Ally Companion": "lights",
     "Ally LEDs": "lights",
+    "Panel de Control": "lights",
+    "Legion Go 2 Companion": "lights",
+    "Legion Go S Control": "lights",
+    "Claw RGB": "lights",
+    "A8Power": "lights",
+    "MSI Claw A8 Center": "lights",
     "Animation Changer": "startup movie",
 }
 

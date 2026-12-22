@@ -349,7 +349,7 @@ class Engine:
         rgb = tuple(round(v * 255) for v in C.linear(color))
         ok = self.rings.effect(effect, rgb, cfg["speed"], max(1, round(brightness * 100)))
         self._remember(pair, look == "spin", ok)
-        return self.rings.fast if vibration else 0.1
+        return self.rings.fast if vibration or self.rings.turned is not None else 0.1
 
     @staticmethod
     def _steps(o):

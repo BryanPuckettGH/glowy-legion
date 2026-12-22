@@ -1,7 +1,8 @@
-"""Sending a GIF, picture or video from a phone to the Legion Go.
+"""A tiny web page on the home network, for a phone: to send a GIF, picture or video to
+the handheld, or to take a report from it. See pages.py for what the phone shows.
 
-A tiny web page on the home network, open only while the window with the QR code is.
-The address holds a random key, takes one file at a time, and closes by itself.
+It is open only while the window with the QR code is. The address holds a random key,
+takes one file at a time, and closes by itself.
 """
 
 import asyncio
@@ -10,42 +11,12 @@ import secrets
 import socket
 import time
 
-from . import hw
+from . import hw, pages
 
-MAX_BYTES = 200_000_000
+MAX_BYTES = pages.MAX_BYTES
 OPEN_S = 600
 PORTS = range(8480, 8490)
 FIREWALL = "firewall-cmd"
-
-PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Glowy Legion</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0a16;color:#fff;
-font:17px/1.45 system-ui,sans-serif}main{width:min(420px,92vw);text-align:center;padding:28px 0}
-h1{font-size:26px;margin:18px 0 6px}p{color:#b9b2cc;margin:0 0 22px}
-.ring{width:84px;height:84px;margin:auto;border-radius:50%;padding:9px;background:linear-gradient(135deg,#a78bfa,#f472b6);
-box-shadow:0 0 40px #a78bfa88}.ring i{display:block;height:100%;border-radius:50%;background:#0d0a16}
-label{display:block;padding:18px;border-radius:14px;background:linear-gradient(90deg,#a78bfa,#f472b6);color:#160d22;
-font-weight:700;font-size:19px}input{position:absolute;opacity:0;width:1px;height:1px}
-input:focus-visible+label{outline:3px solid #fff}
-#bar{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:22px 0 10px;visibility:hidden}
-#bar i{display:block;height:100%;width:0;background:#f472b6;transition:width .2s}#say{min-height:3em;color:#fff}
-</style><main><div class="ring"><i></i></div><h1>Your own startup movie</h1>
-<p>Pick a GIF, a picture or a short video. It goes straight to your Legion Go over Wi-Fi, not to the internet, and plays each time it starts.</p>
-<input id="f" type="file" accept="image/gif,image/jpeg,image/png,image/webp,video/*"><label for="f" id="l">Choose from this phone</label>
-<div id="bar"><i></i></div><div id="say" role="status"></div></main><script>
-const $=i=>document.getElementById(i),bar=$("bar"),say=t=>$("say").textContent=t;
-const words={working:"Got it. The Legion Go is turning it into a startup movie.",done:"Done! Look at your Legion Go.",
-failed:"That one did not work. Try another file.",big:"That file is too big. Try a shorter one.",
-closed:"The window on the Legion Go was closed. Open it again and scan the new code."};
-async function wait(){try{const s=await(await fetch("state")).text();if(s==="waiting")return;say(words[s]||"");
-if(s==="working")setTimeout(wait,1000)}catch{say(words.closed)}}
-$("f").onchange=()=>{const f=$("f").files[0];if(!f)return;$("f").value="";if(f.size>MAX){say(words.big);return}
-const x=new XMLHttpRequest();x.open("PUT","file");x.upload.onprogress=e=>{bar.firstChild.style.width=100*e.loaded/e.total+"%"};
-x.onload=()=>x.status===200?wait():say(words[x.responseText]||words.failed);x.onerror=()=>say(words.closed);
-bar.style.visibility="visible";say("Sending ...");x.setRequestHeader("X-Name",encodeURIComponent(f.name.slice(0,80)));x.send(f)};
-</script></html>""".replace("MAX", str(MAX_BYTES))
-
 
 def my_address():
     """The address other devices at home can reach. Nothing is sent by this."""
@@ -62,6 +33,7 @@ class Phone:
     def __init__(self, target, got, log=None, address=my_address):
         """`got(name)` is called once a whole file is in `target`. It returns the next state."""
         self.target, self.got, self.address = target, got, address
+        self.page, self.takes = "", False
         self.log = log or (lambda msg: None)
         self.server = self.timer = None
         self.key = self.url = None
@@ -69,9 +41,11 @@ class Phone:
         self.percent = 0
         self.busy = False
 
-    async def open(self):
-        """Returns the address for the QR code, or None without a network."""
+    async def open(self, page, takes=True):
+        """Returns the address for the QR code, or None without a network. `takes`: may the
+        phone send a file?"""
         await self.close()
+        self.page, self.takes = page, takes
         host = self.address()
         if not host:
             return None
@@ -112,10 +86,10 @@ class Phone:
             if not self.key or not secrets.compare_digest(path[:len(start)].encode(), start.encode()):
                 await self._answer(w, 404, "closed")
             elif method == "GET" and path == start:
-                await self._answer(w, 200, PAGE, "text/html")
+                await self._answer(w, 200, self.page, "text/html")
             elif method == "GET" and path == start + "state":
                 await self._answer(w, 200, "working" if self.state == "receiving" else self.state)
-            elif method == "PUT" and path == start + "file":
+            elif method == "PUT" and path == start + "file" and self.takes:
                 await self._receive(r, w, headers)
             else:
                 await self._answer(w, 404, "closed")

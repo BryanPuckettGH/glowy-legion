@@ -45,7 +45,7 @@ export type Extras = {
   charge_glow: boolean;
   save_battery: boolean;
   idle_min: number;
-  headset_mic: boolean;
+  mic: "steam" | "headset" | "built_in";
 };
 export type Frame = {
   left: string;
@@ -60,11 +60,31 @@ export type Frame = {
   temp: number | null;
 };
 export type Kid = { on: boolean; locked: boolean; open_s: number; wait_s: number; forgot: boolean };
-export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble", string>>;
+/** The controllers' own settings. Which ones there are depends on the handheld. */
+export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble" | "strength" | "sleep_dark", string>>;
+export type Device = { id: string | null; name: string | null; family: string | null; code: string | null; tested: boolean };
+/** What this handheld can do. The panel shows nothing else. */
+export type Can = {
+  lights: boolean;
+  /** It has lights, but SteamOS does not offer them. */
+  missing: boolean;
+  looks: string[];
+  reacts: string[];
+  extras: (keyof Extras)[];
+  /** False: its lights remember every change, so they only get a few. */
+  drawn: boolean;
+  /** Two colors at once? null: the person has to look. */
+  sides: boolean | null;
+  remap: boolean;
+  controls: (keyof Pad)[];
+  detach: boolean;
+};
 export type State = {
   version: string;
   supported: boolean;
   model: string | null;
+  device: Device;
+  can: Can;
   game: { appid: number | null; name: string | null };
   scope: Scope;
   lights: Lights;
@@ -98,7 +118,7 @@ export const api = {
   tryLight: callable<[change: Partial<Lights> | null], boolean>("try_light"),
   setButton: callable<[button: string, job: string | null, scope: Scope], boolean>("set_button"),
   likeEveryGame: callable<[what: "lights" | "buttons"], boolean>("like_every_game"),
-  setExtra: callable<[name: keyof Extras, value: boolean | number], boolean>("set_extra"),
+  setExtra: callable<[name: keyof Extras, value: boolean | number | string], boolean>("set_extra"),
   testMic: callable<[on: boolean], boolean>("test_mic"),
   getMic: callable<[], { loud: number; on: boolean; heard: boolean; error: string | null }>("get_mic"),
   sideTest: callable<[answer: boolean | null], boolean>("side_test"),
@@ -126,5 +146,5 @@ export const api = {
   deleteBackup: callable<[place: string, name: string], boolean>("delete_backup"),
   kidUnlock: callable<[pin: string], Kid & { how: "open" | "wrong" | "wait" }>("unlock"),
   kidLock: callable<[], boolean>("lock"),
-  saveReport: callable<[], string | null>("save_report"),
+  shareReport: callable<[], { path: string | null; url: string | null }>("share_report"),
 };

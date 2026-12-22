@@ -21,7 +21,7 @@ LIGHTS = {
 RANGES = {"speed": (1, 100), "brightness": (5, 100), "sense": (0, 100)}
 EVERYWHERE = {
     "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "charge_glow": False,
-    "save_battery": False, "idle_min": 0, "headset_mic": False,
+    "save_battery": False, "idle_min": 0, "mic": "steam",
 }
 DEFAULTS = {
     "lights": LIGHTS, "buttons": {}, "games": {}, **EVERYWHERE,
@@ -30,6 +30,7 @@ DEFAULTS = {
     "covers": {}, "touched": [], "originals": {}, "pad": {}, "movie": "steam",
 }
 THIS_DEVICE = ("touched", "originals")      # never part of a backup
+MICS = ("steam", "headset", "built_in")     # who chooses the microphone, see headset.py
 IDLE = (0, 1, 3, 5, 10, 15, 30)
 KEEP_COVERS = 200
 
@@ -87,6 +88,10 @@ def clean(raw):
             s[k] = raw[k]
     if raw.get("idle_min") in IDLE and not isinstance(raw["idle_min"], bool):
         s["idle_min"] = raw["idle_min"]
+    if raw.get("mic") in MICS:
+        s["mic"] = raw["mic"]
+    elif raw.get("headset_mic") is True:          # how it was saved until version 1.4
+        s["mic"] = "headset"
     if raw.get("sides") in (True, False):
         s["sides"] = bool(raw["sides"])
     for appid, g in (raw.get("games") or {}).items() if isinstance(raw.get("games"), dict) else ():

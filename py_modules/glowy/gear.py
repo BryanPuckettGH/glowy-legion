@@ -108,7 +108,7 @@ def can(gear, effects, found=True):
         return {**can(replace(gear, rings=None), effects), "missing": not gear.rare}
     return {"lights": lights, "missing": False, "looks": looks(gear, effects), "reacts": reacts(gear), "extras": extras(gear),
             "drawn": lights and not gear.calm, "sides": gear.sides if gear else False,
-            "remap": bool(gear and gear.remap), "settings": bool(gear and gear.usb and gear.usb[0] in CONTROLS), "detach": bool(gear and gear.detach)}
+            "remap": bool(gear and gear.remap), "controls": list(CONTROLS.get(gear.usb[0], ())) if gear and gear.usb else [], "detach": bool(gear and gear.detach)}
 
 
 def fit(lights, can):

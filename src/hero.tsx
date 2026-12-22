@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Frame, type State } from "./api";
+import { movieName, poster } from "./movies";
+import { Shell, shapeOf } from "./shapes";
 import { T } from "./strings";
 
 const EVERY_MS = 130;
 const BARS = 15;
 const DARK = "#3b3b42";
+const RAINBOW = ["#ff3b4e", "#ffd23c", "#3ce06a", "#38c8ff", "#8b5cf6", "#f04fb0"];
 const NAMES: Record<string, string> = Object.fromEntries([...T.looks, ...T.reacts.map(([id, name]) => [id, name])]);
 
 /** What the lights do, in a few words, and what is worth knowing about it. */
@@ -18,9 +21,10 @@ function words(state: State, f: Frame): [string, string] {
   return [NAMES[id] ?? "", ""];
 }
 
-const lit = (c: string) => c !== "#000000";
+const OFF = "#000000";
+const lit = (c: string) => c !== OFF;
 
-function Stick({ x, y, color, spin }: { x: number; y: number; color: string; spin: boolean }) {
+function Stick({ at: [x, y], color, spin }: { at: [number, number]; color: string; spin: boolean }) {
   const on = lit(color);
   return (
     <g>
@@ -33,11 +37,14 @@ function Stick({ x, y, color, spin }: { x: number; y: number; color: string; spi
   );
 }
 
-/** A small Legion Go whose sticks shine like the real ones. */
+/** The handheld at the top. Without lights its screen shows the startup movie instead. */
 export function Hero({ state }: { state: State }) {
+  const { lights, can, device } = state;
+  const shape = shapeOf(device);
   const [frame, setFrame] = useState(state.frame);
   const heard = useRef<number[]>(Array(BARS).fill(0));
   useEffect(() => {
+    if (!can.lights) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const look = async () => {
@@ -56,15 +63,25 @@ export function Hero({ state }: { state: State }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, []);
-  const { lights } = state;
-  const [title, text] = words(state, frame);
-  // Battery and heat also say the number that the color stands for.
-  const shows = frame.why === "on" && lights.mode === "react" ? lights.react : "";
-  const value = title === T.status.charging[0] || shows === "battery" ? frame.pct !== null && `${frame.pct}%` : shows === "temperature" && frame.temp !== null && `${frame.temp}°C`;
-  const problem = frame.problem && (T.problems[frame.problem] ?? T.problems.error);
+  }, [can.lights]);
+
+  let title: string, text: string, value: string | false = false;
+  let problem: string | null = null;
+  if (!state.supported) [title, text] = [device.name ?? T.unknown.nameless, T.unknown.safe];
+  else if (!can.lights) {
+    title = state.movie === "steam" ? T.movies.title : movieName(state.movie);
+    text = can.missing ? T.status.missing[0] : state.movie === "steam" ? T.status.movie[0] : T.status.movie[1];
+  } else {
+    [title, text] = words(state, frame);
+    // Battery and heat also say the number that the color stands for.
+    const shows = frame.why === "on" && lights.mode === "react" ? lights.react : "";
+    value = title === T.status.charging[0] || shows === "battery" ? frame.pct !== null && `${frame.pct}%` : shows === "temperature" && frame.temp !== null && `${frame.temp}°C`;
+    problem = frame.problem && (frame.problem === "no_lights" && can.detach ? T.problems.detached : T.problems[frame.problem] ?? T.problems.error);
+  }
+  const picture = !can.lights && state.supported ? poster(state.movie) : null;
   // The newest sound is in the middle and runs outwards, like the music players of old.
   const bars = Array.from({ length: BARS }, (_, i) => heard.current[BARS - 1 - Math.abs(i - (BARS - 1) / 2)]);
+  const [x, y, w, h] = shape.screen;
   return (
     <div className="gl-hero">
       <div className="gl-go">
@@ -82,40 +99,22 @@ export function Hero({ state }: { state: State }) {
               <stop offset="1" stopColor="#232327" />
             </radialGradient>
             <linearGradient id="gl-rainbow" x1="0" y1="0" x2="1" y2="1">
-              {["#ff3b4e", "#ffd23c", "#3ce06a", "#38c8ff", "#8b5cf6", "#f04fb0"].map((c, i) => (
-                <stop key={c} offset={i / 5} stopColor={c} />
-              ))}
+              {RAINBOW.map((c, i) => <stop key={c} offset={i / 5} stopColor={c} />)}
             </linearGradient>
           </defs>
-          {/* Matte black, like the real one: only its edges catch some light. */}
-          <g fill="url(#gl-shell)" stroke="#4a4a52">
-            <path d="M60 10 H34 C20 10 13 18 13 32 V84 C13 98 20 106 34 106 H60 Z" />
-            <path d="M240 10 H266 C280 10 287 18 287 32 V84 C287 98 280 106 266 106 H240 Z" />
-            <rect x="62" y="8" width="176" height="100" rx="5" />
-          </g>
-          <rect x="68" y="14" width="164" height="88" rx="2" fill="#000" />
-          <g fill="#3b3b42">
-            <rect x="33.5" y="66" width="7" height="21" rx="2" />
-            <rect x="26.5" y="73" width="21" height="7" rx="2" />
-            <circle cx="263" cy="19" r="3.6" />
-            <circle cx="263" cy="35" r="3.6" />
-            <circle cx="255" cy="27" r="3.6" />
-            <circle cx="271" cy="27" r="3.6" />
-          </g>
-          <rect x="253" y="81" width="20" height="18" rx="3" fill="#0a0a0c" stroke="#3b3b42" />
-          <Stick x={37} y={37} color={frame.left} spin={frame.spin} />
-          <Stick x={263} y={59} color={frame.right} spin={frame.spin} />
+          <Shell shape={shape} />
+          <Stick at={shape.left} color={can.lights ? frame.left : OFF} spin={frame.spin} />
+          <Stick at={shape.right} color={can.lights ? frame.right : OFF} spin={frame.spin} />
         </svg>
-        <div className="gl-screen">
+        <div className="gl-screen" style={{ left: `${x / 3}%`, width: `${w / 3}%`, top: `${y / 1.16}%`, height: `${h / 1.16}%` }}>
+          {picture && <div className="gl-screen-movie">{picture}</div>}
           {frame.listening && (
             <div className="gl-bars">
-              {bars.map((v, i) => (
-                <i key={i} style={{ height: 3 + 21 * v }} />
-              ))}
+              {bars.map((v, i) => <i key={i} style={{ height: 3 + 21 * v }} />)}
             </div>
           )}
           <b>{title}</b>
-        {value && <span className="gl-value">{value}</span>}
+          {value && <span className="gl-value">{value}</span>}
         </div>
       </div>
       {(problem || text) && <div className={`gl-status${problem ? " warn" : ""}`}>{problem || text}</div>}

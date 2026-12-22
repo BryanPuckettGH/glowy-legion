@@ -332,13 +332,13 @@ def test_headset_microphone(app):
 
     async def job(p):
         p.headset.pactl, p.headset.sleep = pactl, lambda s: None
-        await p._headset()
+        await p._microphone()
         assert pactl.done == []                       # off until somebody chooses it
-        assert await p.set_extra("headset_mic", True) and pactl.port == JACK
+        assert await p.set_extra("mic", "headset") and pactl.port == JACK
         assert (await p.get_state())["headset"]["state"] == "ready"
-        await p.set_extra("headset_mic", False)
+        await p.set_extra("mic", "steam")
         assert pactl.port == INTERNAL
-        await p.set_extra("headset_mic", True)
+        await p.set_extra("mic", "headset")
     run(app, job)
     assert pactl.port == INTERNAL                     # also when the app is closed
 

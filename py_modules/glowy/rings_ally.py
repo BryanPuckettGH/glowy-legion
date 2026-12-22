@@ -5,20 +5,25 @@ driver offers them as one light with four whole colors in it, and newer versions
 cut those off, so that only blue is left. So the colors go to the controller directly,
 with the very same message the driver sends. The driver's own way is used if that fails.
 
+The controller has a rainbow of its own, but changing over to it means storing it in its
+permanent memory. So we turn the rainbow ourselves, over the four lights.
+
 Protocol: HueSync (honjow) and Ally LEDs (Arardeth), both BSD-3-Clause, Ally Companion
-(bassobr, MIT), whose author tried it on two of them, and the public hid-asus-ally driver. Nothing here is written into the controller's permanent memory.
+(bassobr, MIT), whose author tried it on two of them, and the public hid-asus-ally driver.
+Nothing here is written into the controller's permanent memory.
 """
 
 import os
 import time
 
-from . import hw
+from . import colors, hw
+from .looks import period
 from .rings import Lights
 
 ZONES = 4                                  # left, left, right, right
 APPLY = bytes((0x5A, 0xB5, 0, 0, 0))       # shows it; only 5A B4 would also store it, and we never send that
-STILL, TURNING = 0, 3
-SPEEDS = (0xE1, 0xEB, 0xF5)
+STILL = 0
+AROUND = (0, 0.5, 0.25, 0.75)              # where each light is on the rainbow: the two in one ring face each other
 TRY_AGAIN_S = 5
 
 
@@ -26,13 +31,9 @@ def four(colors):
     return bytes((0x5A, 0xD1, 0x08, 0x0C)) + bytes(v for c in colors for v in c)
 
 
-def whole(mode, rgb, speed=0):
-    """One message for all four lights at once."""
-    return bytes((0x5A, 0xB3, 0, mode, *rgb, speed, int(mode == TURNING), 0, 0, 0, 0))
-
-
-def level(percent):
-    return 1 if percent <= 33 else 2 if percent <= 66 else 3
+def whole(rgb):
+    """One still color for all four lights. This also ends an effect."""
+    return bytes((0x5A, 0xB3, 0, STILL, *rgb, 0, 0, 0, 0, 0, 0))
 
 
 def dimmer(step):
@@ -41,12 +42,13 @@ def dimmer(step):
 
 
 class AllyRings(Lights):
-    effects = ("rainbow",)                 # its other effects jump, ours are smoother
     keep = ("brightness", "multi_intensity")
 
     def __init__(self, sys_, memory, usb, names, apart=True, log=None, clock=None):
         super().__init__(sys_, memory, names, log)
         self.usb, self.apart, self.clock = usb, apart, clock or time.monotonic
+        self.effects = ("rainbow",) if apart else ()       # with one color for both rings nothing can go round
+        self.turned, self.turned_at = 0.0, None
         self.node = self.node_born = None
         self.direct = True
         self.wait_until = -1e9
@@ -72,14 +74,11 @@ class AllyRings(Lights):
     def _put_back(self, was):
         """What the driver had. An effect that was stored in the controller itself cannot be
         asked for; it comes back with the next start."""
-        if self.state and self.state[0] == "rainbow":
-            self._stop_turning()
         if self.path and not self._fits(was.get("multi_intensity")):
             # The driver would cut these to blue. So the same colors go the direct way.
             dim = int(was["brightness"]) / 255 if (was.get("brightness") or "").isdecimal() else 1
             colors = [tuple(round((int(v) >> shift & 255) * dim) for shift in (16, 8, 0)) for v in was["multi_intensity"].split()]
-            self._send(four(colors))
-            return True
+            return self._send(four(colors))
         return not self.path or super()._put_back(was)
 
     def _fits(self, text):
@@ -92,14 +91,11 @@ class AllyRings(Lights):
     def _send(self, *messages):
         return bool(self.node) and all([self.s.feature(self.node, m + bytes(64 - len(m))) for m in messages])
 
-    def _stop_turning(self):
-        return self._send(dimmer(3), whole(STILL, (0, 0, 0)), APPLY)
-
-    def _by_driver(self, left, right):
+    def _by_driver(self, lights):
         """Anything else than what was asked for would be a wrong color, so then it is taken back."""
         if not self.path:
             return False
-        text = " ".join(str(r << 16 | g << 8 | b) for r, g, b in (left, left, right, right))
+        text = " ".join(str(r << 16 | g << 8 | b) for r, g, b in lights)
         ok = self._set("brightness", 255) and self._set("multi_intensity", text)
         self.sent = self._get("multi_intensity")
         if ok and self.sent == text:
@@ -111,32 +107,33 @@ class AllyRings(Lights):
 
     def color(self, left, right=None):
         right = left if right is None or not self.apart else right
-        new = ("color", left, right)
-        if new == self.state:
+        return self._paint((left, left, right, right))
+
+    def _paint(self, lights):
+        if lights == self.state:
             return True
         if self.clock() < self.wait_until:
             return False
-        ok = self.direct and (bool(self.state) and self.state[0] == "color" or self._stop_turning())
+        ok = self.direct
+        if ok and not self.state:          # whatever it did before ends here
+            ok = self._send(dimmer(3), whole(lights[0]), APPLY)
         if ok:
-            ok = self._send(four((left, left, right, right))) if self.apart else self._send(whole(STILL, left), APPLY)
+            ok = self._send(four(lights)) if self.apart else self._send(whole(lights[0]), APPLY)
             self.sent = self._get("multi_intensity")       # does not change by this, only when somebody else uses it
         if not ok:
-            ok = self._by_driver(left, right)
+            ok = self._by_driver(lights)
             self.direct = not ok           # stay with what works
             if not ok:
                 self.wait_until = self.clock() + TRY_AGAIN_S
-        self.state = new if ok else None
+        self.state = lights if ok else None
         return ok
 
     def effect(self, name, rgb, speed, brightness):
-        new = (name, SPEEDS[min(2, speed // 34)], level(brightness))
-        if new == self.state:
-            return True
-        ok = self._send(dimmer(new[2]))
-        if ok and not (self.state and self.state[:2] == new[:2]):       # sending it again would start it over
-            ok = self._send(whole(TURNING, (0, 0, 0), new[1]), APPLY)
-        self.state = new if ok else None
-        return ok
+        """The rainbow, one step further. It goes on from where it was, also at a new speed."""
+        now = self.clock()
+        since = min(1, now - self.turned_at) if self.turned_at is not None else 0
+        self.turned, self.turned_at = (self.turned + since / period(speed, 16, 2)) % 1, now
+        return self._paint(tuple(tuple(round(v * 255) for v in colors.linear(colors.hsv(self.turned + a), brightness / 100)) for a in AROUND))
 
     def dark(self):
         return self.color((0, 0, 0))

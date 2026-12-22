@@ -1,4 +1,4 @@
-/** Every visible word. Plain enough for a child. */
+/** Every visible word. Plain enough for a child. `d` is the name of the handheld. */
 export type Option = [id: string, name: string, about: string];
 
 export const T = {
@@ -7,7 +7,7 @@ export const T = {
   cancel: "Cancel",
   close: "Close",
   loading: "One moment ...",
-  notSupported: (model: string | null) => `This app is made for the original Legion Go (83E1). This one is ${model ?? "unknown"}, so nothing is changed.`,
+  thisOne: "this handheld",
   rival: (name: string, what: string) => `${name} is also on and controls ${what}. Turn it off in Decky, or the two will fight.`,
 
   status: {
@@ -17,9 +17,13 @@ export const T = {
     charging: ["Charging", "The color shows how full the battery is."],
     music: ["Hearing the game", "The sound stays on this device. Nothing is recorded."],
     mic: ["Microphone is on", "It only moves the lights. Nothing is recorded or sent."],
+    movie: ["Pick what plays when it starts.", "Plays when it starts."],
+    missing: ["SteamOS cannot reach the lights of this handheld yet. An update of SteamOS may bring that.", ""],
   } as Record<string, [string, string]>,
   problems: {
-    no_lights: "The stick lights do not answer. Are the controllers attached?",
+    detached: "The stick lights do not answer. Are the controllers attached?",
+    no_lights: "The stick lights do not answer. It tries again by itself.",
+    only_blue: "Only blue would work right now, so the lights were left as they are. It tries again by itself.",
     contested: "Another program keeps changing the lights.",
     no_sound: "No sound can be heard right now. It tries again by itself.",
     no_vibration: "This device does not let us feel the vibration.",
@@ -38,7 +42,9 @@ export const T = {
     title: "What should the lights do?",
     list: [["look", "Pick a look"], ["react", "React"], ["dark", "Off"]] as ["look" | "react" | "dark", string][],
     leave: "Leave the lights alone",
-    leaveHelp: "Gives them back to the Legion Go",
+    leaveHelp: (d: string) => `Gives them back to the ${d}`,
+    leaveLater: "Their own colors are back after a restart",
+    calm: "The lights of this handheld remember every change for good. To go easy on them, there are only calm looks here.",
   },
   looks: [
     ["solid", "Solid"], ["breathe", "Breathe"], ["duo", "Two colors"],
@@ -49,7 +55,7 @@ export const T = {
   reacts: [
     ["music", "Game sound", "The sticks light up with what you hear in the game. Quiet game, dark sticks. Loud bang, bright sticks."],
     ["mic", "Microphone", "The sticks light up when you talk, clap or sing. A quiet room stays dark."],
-    ["vibration", "Vibration", "When a game makes the controllers shake, the sticks light up too."],
+    ["vibration", "Vibration", "When a game shakes your hands, the sticks light up too."],
     ["buttons", "Buttons", "Every time you press a button, the sticks flash once."],
     ["sticks", "Sticks", "Push a stick and it changes color. Every direction has its own."],
     ["cover", "Game colors", "The sticks take the colors from the picture of the game you play."],
@@ -140,7 +146,7 @@ export const T = {
     title: "Light messages",
     about: "Short signals on top of whatever the lights are doing.",
     list: [
-      ["also_vibration", "Glow with the vibration", "Brighter when the controllers shake"],
+      ["also_vibration", "Glow with the vibration", "Brighter when the game shakes"],
       ["charge_glow", "Show charging", "While it charges, the color shows how full it is. Also when the lights are off. Change how under React, Battery"],
       ["also_battery", "Battery almost empty", "Two slow red pulses from 15%, every 20 seconds"],
       ["also_charger", "Charger plugged in", "Two green pulses"],
@@ -169,8 +175,11 @@ export const T = {
   },
 
   pad: {
-    title: "Vibration and touchpad",
+    title: (vibration: boolean, touchpad: boolean) => (vibration && touchpad ? "Vibration and touchpad" : vibration ? "Vibration" : "Touchpad"),
     rumble: "Vibration strength",
+    strengths: { 25: "Weak", 50: "Medium", 75: "Strong", 100: "Full" } as Record<string, string>,
+    other: "As it came",
+    strengthHelp: "To switch it off completely, use Steam's own controller settings.",
     rumbles: { off: "Off", low: "Low", medium: "Medium", high: "High" } as Record<string, string>,
     style: "Vibration feel",
     styles: { standard: "Standard", fps: "Shooter", racing: "Racing", spg: "Sports", rpg: "Adventure" } as Record<string, string>,
@@ -182,7 +191,7 @@ export const T = {
 
   movies: {
     title: "Startup movie",
-    about: "Plays when the Legion Go starts.",
+    about: (d: string) => `Plays when the ${d} starts.`,
     steam: "Steam's own", shuffle: "Surprise me", shuffleHelp: "Another one at every start",
     inUse: "In use", mine: "Your movies", add: "Add your own",
     addHelp: "A GIF, a picture or a short video",
@@ -192,10 +201,10 @@ export const T = {
     device: "From this device", deviceHelp: "For example from Downloads",
     how: "GIF, JPG, PNG, WebP, MP4, MOV or WebM. Short GIFs repeat.",
     longest: "Longest length", second: (n: number) => `${n} seconds`, longestHelp: "Longer videos are cut there.",
-    steps: [
-      "Scan the code. The phone opens a small page that lives on this Legion Go, not on the internet.",
+    steps: (d: string) => [
+      `Scan the code. The phone opens a small page that lives on this ${d}, not on the internet.`,
       "Pick a GIF, a picture or a video on the phone. It comes straight here over your Wi-Fi.",
-      "The Legion Go turns it into a startup movie by itself. The phone is done then.",
+      `The ${d} turns it into a startup movie by itself. The phone is done then.`,
     ],
     scan: "Point the phone's camera at the code. The phone has to be on the same Wi-Fi.",
     orType: "Or type this address on the phone:",
@@ -203,7 +212,7 @@ export const T = {
     closed: "The code has expired. Close this window and open it again.",
     receiving: (p: number) => `Receiving ... ${p}%`,
     reading: "Reading the file ...",
-    making: (p: number) => `The Legion Go is making your movie ... ${p}%`,
+    making: (d: string, p: number) => `The ${d} is making your movie ... ${p}%`,
     stay: "Keep this window open.",
     ready: "Your movie is ready. It plays at the next start.",
     another: "Add another",
@@ -221,26 +230,47 @@ export const T = {
 
   advanced: {
     title: "Advanced",
-    groups: { battery: "Saving battery", sides: "Left and right", headset: "Headset", yours: "Your settings", help: "Help" },
+    groups: { battery: "Saving battery", sides: "Left and right", mic: "Microphone in games", yours: "Your settings", help: "Help" },
     save: "Dimmer on battery", saveHelp: "Less than half as bright without the charger",
     idle: "Lights off when nobody plays", idleOptions: { 0: "Never", 1: "After 1 minute", 3: "After 3 minutes", 5: "After 5 minutes", 10: "After 10 minutes", 15: "After 15 minutes", 30: "After 30 minutes" } as Record<number, string>,
     sides: { yes: "Your sticks can have two colors.", no: "Your sticks always have the same color.", unknown: "Not tested yet." },
     test: "Test the two sides",
-    headset: "Use the headset's microphone",
-    headsetHelp: "Switches to it when you plug a headset in. For when games only hear the microphone of the device itself.",
-    headsetState: {
-      ready: "The headset's microphone is in use.", none: "No headset with a microphone found. Plug it in.",
-      other: "Another microphone was picked. Turn this off and on to use the headset again.",
-      failed: "Switching to the headset did not work. Unplug it and plug it in again.", no_sound: "The sound of the device cannot be reached yet.",
+    mics: [
+      ["steam", "Automatic", "SteamOS picks the microphone. Not heard with a headset, or with plain headphones? Pick another one here."],
+      ["headset", "Headset", "Switches to the headset's microphone when you plug one in."],
+      ["built_in", "Built-in", "Always the one in the handheld, also with headphones on."],
+    ] as Option[],
+    micState: {
+      "headset.ready": "The headset's microphone is in use.", "headset.none": "No headset with a microphone found. Plug it in.",
+      "built_in.ready": "The built-in microphone is in use, also with headphones on.", "built_in.none": "The built-in microphone was not found.",
+      other: "Another microphone was picked by hand. Pick yours here again to go back to it.",
+      failed: "Switching did not work. Unplug the headset and plug it in again.", no_sound: "The sound of the device cannot be reached yet.",
     } as Record<string, string>,
     mic: "Test the microphone", micHelp: "Talk and see if it hears you",
     micTitle: "Say something", micText: "The bar moves when the microphone hears you. Tap the headset's microphone to be sure it is that one.",
     micSafe: "Nothing is recorded or sent.", micQuiet: "Waiting for sound ...", micHears: "It hears you!", micFailed: "The microphone cannot be reached.",
     putBack: "Put everything back", putBackSure: "Press again to put everything back",
-    putBackHelp: "Lights, buttons, startup movie and microphone as they were before this app",
+    putBackHelp: (lights: boolean, buttons: boolean) => `${lights ? `Lights, ${buttons ? "buttons, " : ""}startup` : "Startup"} movie and microphone as they were before this app`,
+    sleepDark: "Lights off while it sleeps", sleepDarkHelp: "No blinking in the bag or at night",
     putBackDone: "Everything is back the way it was.",
-    report: "Save a report", reportHelp: "A text file on the desktop, for when something does not work",
-    reportDone: (path: string) => `Saved: ${path}`, reportFailed: "The report could not be saved.",
+  },
+
+  help: {
+    open: "Help and feedback", openHelp: "Something is wrong, or something works well",
+    title: "Tell us how it goes", working: "Writing a report ...", failed: "The report could not be saved. Is there room on this device?",
+    scan: "Point your phone's camera at the code.", saved: "Your report is on the desktop.",
+    steps: ["Your phone shows the report. Press the button there to copy it.", "A form on GitHub opens. Paste the report and say what worked.", "Send it. That is all."],
+    file: "The report is also on the desktop:", noNetwork: "There is no Wi-Fi right now. In Desktop Mode you can send this file on GitHub:",
+    inside: "It says which handheld this is, what its lights and buttons can do, and what this app did. No names, serial numbers or addresses.",
+    first: (d: string) => `The ${d} is new here`,
+    firstText: "So far it was only tested on a simulated one. Try it out, everything can be undone. Then tell us what works.",
+    tell: "Tell us", ok: "Got it",
+  },
+  unknown: {
+    nameless: "A new handheld", safe: "Nothing has been changed here.",
+    title: "This one is new to us",
+    text: "Glowy Legion does not know this handheld yet, so it leaves everything alone. You can help: a report shows us what its lights and buttons can do.",
+    press: "Send a report",
   },
 
   sister: {
@@ -264,14 +294,16 @@ export const T = {
   about: {
     title: "About this app",
     version: (v: string) => `Version ${v}`,
-    what: "Stick lights, back buttons and startup movies for the Legion Go.",
-    points: [
-      ["Lights with a life of their own", "Twelve looks, and lights that move with sound, vibration, buttons or the battery. Everything has its own settings."],
-      ["Buttons that do what you want", "Give the back buttons another job, for all games or only one."],
-      ["Your own start", "Turn a GIF, a picture or a video into the startup movie, straight from a phone."],
-    ] as [string, string][],
+    what: "Stick lights, buttons and startup movies for handhelds with SteamOS.",
+    points: {
+      lights: ["Lights with a life of their own", "Twelve looks, and lights that move with sound, vibration, buttons or the battery. Everything has its own settings."],
+      calm: ["Lights with a life of their own", "Calm looks, or a color that shows the battery, the game or the time of day."],
+      remap: ["Buttons that do what you want", "Give the back buttons another job, for all games or only one."],
+      controls: ["Controls that feel right", "Set the vibration and the touchpad the way you like them."],
+      movie: ["Your own start", "Turn a GIF, a picture or a video into the startup movie, straight from a phone."],
+    } as Record<string, [string, string]>,
     sister: "Made to go together",
-    thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Lenovo or Valve.",
+    thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Valve or by the maker of your handheld.",
   },
   credit: { by: "Created by Bryan Puckett", link: "github.com/BryanPuckettGH" },
   coffee: {

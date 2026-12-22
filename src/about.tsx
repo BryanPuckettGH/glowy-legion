@@ -1,6 +1,7 @@
 import { ConfirmModal, Navigation, showModal } from "@decky/ui";
 import type { ReactNode } from "react";
-import { FaFilm, FaGamepad, FaGithub, FaLightbulb } from "react-icons/fa";
+import { FaFilm, FaGamepad, FaGithub, FaLightbulb, FaWaveSquare } from "react-icons/fa";
+import type { State } from "./api";
 import { GlowyLogo, SteamyLogo } from "./logo";
 import { CoffeeCard } from "./coffee";
 import { T } from "./strings";
@@ -9,7 +10,7 @@ import { Tap } from "./ui";
 import { useSister } from "./update";
 
 const A = T.about;
-const ICONS: ReactNode[] = [<FaLightbulb />, <FaGamepad />, <FaFilm />];
+const ICONS: Record<string, ReactNode> = { lights: <FaLightbulb />, calm: <FaLightbulb />, remap: <FaGamepad />, controls: <FaWaveSquare />, movie: <FaFilm /> };
 
 /** Closes whatever is open and shows the page in Steam's browser. */
 export function openWeb(address: string) {
@@ -35,7 +36,11 @@ export function SisterCard({ installed, before }: { installed: boolean | null; b
   );
 }
 
-function AboutModal({ version, sister, closeModal, close }: { version: string; sister: boolean | null; closeModal?: () => void; close: () => void }) {
+function AboutModal({ state, closeModal, close }: { state: State; closeModal?: () => void; close: () => void }) {
+  const { can, device, version, sister } = state;
+  // On a handheld we don't know, everything the app could do elsewhere.
+  const points = !state.supported ? ["lights", "remap", "movie"] : [
+    ...(can.lights ? [can.drawn ? "lights" : "calm"] : []), ...(can.remap ? ["remap"] : can.controls.length ? ["controls"] : []), "movie"];
   const leave = closeModal ?? close;
   const visit = () => {
     leave();
@@ -49,17 +54,17 @@ function AboutModal({ version, sister, closeModal, close }: { version: string; s
           <GlowyLogo size={84} />
           <div>
             <div className="gl-about-name">{T.name}</div>
-            <span className="gl-chip">{A.version(version)}</span>
+            <span className="gl-chip">{A.version(version)}{state.supported && device.name ? ` · ${device.name}` : ""}</span>
             <div className="gl-note" style={{ marginTop: 6 }}>{A.what}</div>
           </div>
         </div>
         <div className="gl-about-list">
-          {A.points.map(([title, text], i) => (
-            <div key={title} className="gl-about-point">
-              <span>{ICONS[i]}</span>
+          {points.map((id) => (
+            <div key={id} className="gl-about-point">
+              <span>{ICONS[id]}</span>
               <div>
-                {title}
-                <small>{text}</small>
+                {A.points[id][0]}
+                <small>{A.points[id][1]}</small>
               </div>
             </div>
           ))}
@@ -80,6 +85,6 @@ function AboutModal({ version, sister, closeModal, close }: { version: string; s
   );
 }
 
-export function openAbout(version: string, sister: boolean | null) {
-  const modal: { Close: () => void } = showModal(<AboutModal version={version} sister={sister} close={() => modal.Close()} />, window, { strTitle: A.title });
+export function openAbout(state: State) {
+  const modal: { Close: () => void } = showModal(<AboutModal state={state} close={() => modal.Close()} />, window, { strTitle: A.title });
 }

@@ -81,6 +81,7 @@ export function ScopeChoice({ state, show, act }: { state: State; show: (game: b
 
 function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; act: Act; set: Set }) {
   const S = T.sides;
+  const { can } = state;
   const apart = l.color_right !== null && state.sides === true;
   const painted = (state.options[l.look as "breathe"]?.paint ?? "own") !== "own";
   const split = () => {
@@ -91,14 +92,15 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
   return (
     <>
       <Row>
-        <Focusable className="gl-looks" flow-children="grid">
-          {T.looks.map(([id, name]) => (
+        <Focusable className={`gl-looks${can.looks.length === 4 ? " gl-two" : ""}`} flow-children="grid">
+          {T.looks.filter(([id]) => can.looks.includes(id)).map(([id, name]) => (
             <Tap key={id} className={`gl-look${l.look === id ? " on" : ""}`} press={() => void act(() => set({ look: id }))}>
               <Ring look={id} c1={l.color} c2={l.color2} />
               {name}
             </Tap>
           ))}
         </Focusable>
+        {!can.drawn && <div className="gl-note" style={{ paddingBottom: 4 }}>{T.main.calm}</div>}
       </Row>
       {ONE.includes(l.look) && (
         <>
@@ -106,7 +108,7 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
           {!painted && <ColorRow title={apart ? T.color.left : T.color.one} slot="color" value={l.color} act={act} set={set} />}
           {!painted && apart && <ColorRow title={T.color.right} slot="color_right" value={l.color_right!} act={act} set={set} />}
           {!painted && TWO.includes(l.look) && <ColorRow title={T.color.two} slot="color2" value={l.color2} act={act} set={set} />}
-          <Row>
+          {can.sides !== false && <Row>
             <div className="gl-metric-label">{S.title}</div>
             {state.sides === false ? (
               <div className="gl-note" style={{ padding: "4px 0 8px" }}>{S.cannot}</div>
@@ -114,11 +116,11 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
               <Tabs list={[["same", S.same], ["different", S.different]]} now={apart ? "different" : "same"}
                 pick={(id) => (id === "different" ? !apart && split() : void act(() => set({ color_right: null })))} />
             )}
-          </Row>
+          </Row>}
         </>
       )}
       {l.look !== "solid" && <Slide label={T.speed} value={l.speed} min={5} max={100} step={5} save={(v) => act(() => set({ speed: v }))} />}
-      {hasOptions(l.look) && <MoreOptions item={l.look} state={state} act={act} set={set} />}
+      {hasOptions(l.look, can) && <MoreOptions item={l.look} state={state} act={act} set={set} />}
     </>
   );
 }
@@ -126,13 +128,14 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
 function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; act: Act; set: Set }) {
   const M = T.music;
   const C = T.color;
+  const { can } = state;
   const painted = (state.options[l.react as "music"]?.paint ?? "own") !== "own";
   const hears = l.react === "music" || l.react === "mic";
   return (
     <>
       <Row>
         <Focusable className="gl-looks" flow-children="grid">
-          {T.reacts.map(([id, name]) => (
+          {T.reacts.filter(([id]) => can.reacts.includes(id)).map(([id, name]) => (
             <Tap key={id} className={`gl-look${l.react === id ? " on" : ""}`} press={() => void act(() => set({ react: id }))}>
               <span style={{ color: ACCENT, display: "inline-flex", fontSize: 20 }}>{ICONS[id]}</span>
               {name}
@@ -145,7 +148,7 @@ function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; 
         <>
           <Row>
             <div className="gl-metric-label" style={{ paddingTop: 8 }}>{M.title}</div>
-            <Tabs list={M.list.map(([id, name]) => [id, name])} now={l.music_style} pick={(id) => void act(() => set({ music_style: id }))} />
+            <Tabs list={M.list.filter(([id]) => id !== "spin" || can.looks.includes("spin")).map(([id, name]) => [id, name])} now={l.music_style} pick={(id) => void act(() => set({ music_style: id }))} />
             <div className="gl-note" style={{ paddingBottom: 6 }}>{M.list.find(([id]) => id === l.music_style)?.[2]}</div>
           </Row>
           {l.music_style === "pulse" && <PaintTabs item={l.react as "music" | "mic"} state={state} act={act} set={set} />}
@@ -168,7 +171,7 @@ function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; 
       )}
       {(l.react === "buttons" && !state.options.buttons.letters && !painted || l.react === "sticks" && state.options.sticks.style === "tilt") && <ColorRow title={C.one} slot="color" value={l.color} act={act} set={set} />}
       {l.react === "cover" && !state.has_cover && <Note>{T.noCover}</Note>}
-      {hasOptions(l.react) && <MoreOptions item={l.react} state={state} act={act} set={set} />}
+      {hasOptions(l.react, can) && <MoreOptions item={l.react} state={state} act={act} set={set} />}
     </>
   );
 }
@@ -195,7 +198,7 @@ export function Messages({ state, act }: { state: State; act: Act }) {
   return (
     <>
       <Note>{state.lights.mode === "look" || state.lights.mode === "react" ? E.about : E.needsLights}</Note>
-      {E.list.map(([id, label, help]) => (
+      {E.list.filter(([id]) => state.can.extras.includes(id)).map(([id, label, help]) => (
         <Toggle key={id} label={label} help={help} on={!!state.extras[id]} set={(v) => void act(() => api.setExtra(id, v))} />
       ))}
     </>

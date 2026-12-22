@@ -173,3 +173,45 @@ def test_the_report_has_no_usb_names(tmp_path):
     p.usb = [("alsa_input.usb-Maker_SERIAL123", "headset")]
     out = make(tmp_path, p).describe()
     assert "SERIAL123" not in json.dumps(out) and out["ports"][0][JACK] == "not available"
+
+
+# ---------------------------------------------------------------- the other wish: headphones without a microphone
+def test_the_built_in_microphone_stays_when_headphones_are_plugged_in(tmp_path):
+    p = Pactl()
+    h = make(tmp_path, p)
+    h.look("built_in")
+    assert p.done == [] and h.now["state"] == "ready"           # it was in use, so nothing had to change
+    p.jack = p.headphones = "available"
+    p.port = JACK                                               # SteamOS changes over to the headphones
+    h.look("built_in")
+    assert p.port == INTERNAL and h.now["state"] == "ready"
+    p.port = JACK
+    h.look("built_in")                                          # and once more, while it settles
+    assert p.port == INTERNAL
+    p.port = JACK                                               # then it was somebody's own choice
+    h.look("built_in")
+    assert p.port == JACK and h.now["state"] == "other"
+    p.jack = p.headphones = "not available"                     # pulled out: a new start
+    h.look("built_in")
+    assert p.port == INTERNAL
+
+
+def test_changing_one_s_mind_goes_back_first(tmp_path):
+    p = Pactl(split=True)
+    p.jack = p.headphones = "available"
+    h = make(tmp_path, p)
+    h.look("headset")
+    assert p.default == "headset"
+    h.look("built_in")
+    assert p.default == "internal" and p.profile == "HiFi" and h.now["state"] == "ready"
+    assert h.give_back() and p.default == "internal"
+
+
+def test_usb_microphones_are_not_the_built_in_one(tmp_path):
+    p = Pactl()
+    p.usb = [("usb-headset", "headset")]
+    p.default = "usb-headset"
+    h = make(tmp_path, p)
+    h.look("built_in")
+    assert p.default == "internal"
+    assert h.give_back() and p.default == "usb-headset"

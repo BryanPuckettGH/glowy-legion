@@ -13,7 +13,7 @@ import time
 from collections import deque
 
 import decky
-from glowy import colors, devices, gear, goodbye, hw, options, report, settings as cfg, system, update
+from glowy import colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.controls import Controls
 from glowy.engine import Engine
@@ -113,7 +113,7 @@ class Plugin:
             self.task.cancel()
         await self.phone.close()
         self.ears.listen(None)
-        await self._headset(False)
+        await self._microphone("steam")
         done = await asyncio.to_thread(self.engine.stop)
         await self._apply_buttons({})
         if self.engine.pad:
@@ -204,7 +204,7 @@ class Plugin:
                     self._event("controllers_changed", there=now is not None)
                     if now:
                         await self._remind_controllers()
-                await self._headset()
+                await self._microphone()
                 if self._can() != self.fitted:       # the lights turned up later, and now we know what they can do
                     self._configure()
                 if n % 6 == 0:
@@ -220,10 +220,10 @@ class Plugin:
     def _usb(self):
         return hw.find_usb(self.s, self.gear.usb) if self.gear.usb else None
 
-    async def _headset(self, on=None):
-        """Every few seconds, and at once when it is switched on or off."""
-        on = self.settings["headset_mic"] if on is None else on
-        await asyncio.to_thread(self.headset.look if on else self.headset.give_back)
+    async def _microphone(self, want=None):
+        """Every few seconds, and at once when another one is chosen."""
+        want = want or self.settings["mic"]
+        await (asyncio.to_thread(self.headset.give_back) if want == "steam" else asyncio.to_thread(self.headset.look, want))
 
     async def _remind_controllers(self):
         self.engine.woke()
@@ -292,7 +292,7 @@ class Plugin:
             "options": {k: options.of((s if own["lights"] is None else own)["lights"]["opts"], k) for k in options.OPTIONS},
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
-            "extras": {k: s[k] for k in cfg.EVERYWHERE},
+            "extras": {**{k: s[k] for k in cfg.EVERYWHERE}, "headset_mic": s["mic"] == "headset"},      # older pages read the last one
             "home": HOME, "headset": self.headset.now,
             "sides": self._sides(), "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
@@ -363,14 +363,14 @@ class Plugin:
     @parents_only(False)
     async def set_extra(self, name: str, value):
         if name not in cfg.EVERYWHERE or type(value) is not type(cfg.EVERYWHERE[name]) or (
-                name == "idle_min" and value not in cfg.IDLE):
+                name == "idle_min" and value not in cfg.IDLE or name == "mic" and value not in cfg.MICS):
             return False
         self.settings[name] = value
         self._save()
         self._configure()
-        if name == "headset_mic":
-            self._event("headset", on=value)
-            await self._headset()
+        if name == "mic":
+            self._event("microphone", choice=value)
+            await self._microphone()
         return True
 
     @parents_only(False)
@@ -455,7 +455,7 @@ class Plugin:
     @parents_only(None)
     async def open_phone(self):
         """Returns the address of the page for the phone, or None without a network."""
-        return await self.phone.open()
+        return await self.phone.open(pages.movie(self._name()))
 
     async def close_phone(self):
         await self.phone.close()
@@ -528,9 +528,9 @@ class Plugin:
             return False
         s = self.settings
         s["lights"]["mode"], s["buttons"], s["games"], s["pad"] = None, {}, {}, {}
-        s["headset_mic"] = False
+        s["mic"] = "steam"
         self._save()
-        await self._headset()
+        await self._microphone()
         self._configure()
         await self._apply_buttons()
         await asyncio.to_thread(self._pad_back)
@@ -603,6 +603,18 @@ class Plugin:
             return {"error": str(e)}
 
     async def save_report(self):
+        """Older pages ask only for the file."""
+        return (await self._report())[0]
+
+    async def share_report(self):
+        """The file on the desktop, and an address where a phone can read it."""
+        path, text = await self._report()
+        return {"path": path, "url": await self.phone.open(pages.report(self._name(), text), takes=False) if path else None}
+
+    def _name(self):
+        return self.device["name"] or "handheld"
+
+    async def _report(self):
         s = self.settings
         data = {"device": {**self.info, "app": VERSION, "taken for": self.device["name"] or "unknown", "code": self.device["code"]},
                 "what it offers": self._can(),
@@ -625,5 +637,5 @@ class Plugin:
             os.chown(path, who.st_uid, who.st_gid)
         except OSError as e:
             decky.logger.error(f"report: {e}")
-            return None
-        return path
+            path = None
+        return path, text

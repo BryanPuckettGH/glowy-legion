@@ -40,6 +40,7 @@ def side_enable(side, on):
 class Lights:
     """What every kind of stick light has in common: finding it, and remembering how it was."""
     fast, calm, effects = 0.05, False, ()      # seconds between two colors; see engine.py; what it can do alone
+    turned = None                              # a number if its rainbow has to be moved on by us
     trouble = "no_lights"                      # what to say when it does not work
     keep = ()                                  # the files that hold its state, in the order to put them back
 

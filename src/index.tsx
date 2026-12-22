@@ -1,99 +1,24 @@
-import { ButtonItem, DropdownItem, PanelSection, Router, staticClasses } from "@decky/ui";
+import { PanelSection, Router, staticClasses } from "@decky/ui";
 import { definePlugin, toaster } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
+import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaHandPointer, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
 import { version as BUILT } from "../package.json";
 import { openAbout, openWeb, SisterCard } from "./about";
+import { Advanced } from "./advanced";
 import { api, type Lights, type Scope, type State } from "./api";
-import { openBackups } from "./backup";
 import { BackButtons, PadSettings } from "./buttons";
 import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
+import { FirstOne, Unknown } from "./help";
 import { Hero } from "./hero";
 import { KidBanner, openPin } from "./kid";
-import { LightChoice, Messages, openSideTest, ScopeChoice } from "./lights";
+import { LightChoice, Messages, ScopeChoice } from "./lights";
 import { GlowyLogo } from "./logo";
-import { openMicTest } from "./mic";
 import { MovieList, movieName } from "./movies";
 import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
-import { Group, Note, Row, Section, Tap, Toggle, type Act } from "./ui";
+import { Note, Row, Section, Tap, type Act } from "./ui";
 import { isOldPage, justUpdated, replaceOldPage, RestartPage, SafePage, useUpdate } from "./update";
-
-function Advanced({ state, act, refresh }: { state: State; act: Act; refresh: () => void }) {
-  const A = T.advanced;
-  const [sure, setSure] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const back = () => {
-    if (!sure) return setSure(true);
-    setSure(false);
-    void act(async () => {
-      const ok = await api.putBack();
-      setNote(ok ? A.putBackDone : T.backup.failed);
-      return ok;
-    });
-  };
-  const report = async () => {
-    const path = await api.saveReport().catch(() => null);
-    setNote(path ? A.reportDone(path) : A.reportFailed);
-  };
-  return (
-    <>
-      <Group title={A.groups.battery}>
-        <Toggle label={A.save} help={A.saveHelp} on={state.extras.save_battery} set={(v) => void act(() => api.setExtra("save_battery", v))} />
-        <Row>
-          <DropdownItem
-            label={A.idle}
-            layout="below"
-            rgOptions={Object.entries(A.idleOptions).map(([k, label]) => ({ data: Number(k), label }))}
-            selectedOption={state.extras.idle_min}
-            onChange={(o) => void act(() => api.setExtra("idle_min", o.data))}
-          />
-        </Row>
-      </Group>
-      <Group title={A.groups.sides}>
-        <Row>
-          <ButtonItem layout="below" description={state.sides === null ? A.sides.unknown : state.sides ? A.sides.yes : A.sides.no} onClick={() => void act(async () => openSideTest(act))}>
-            {A.test}
-          </ButtonItem>
-        </Row>
-      </Group>
-      <Group title={A.groups.headset}>
-        <Toggle
-          label={A.headset}
-          help={(state.extras.headset_mic && A.headsetState[state.headset.state]) || A.headsetHelp}
-          on={state.extras.headset_mic}
-          set={(v) => void act(() => api.setExtra("headset_mic", v))}
-        />
-        <Row>
-          <ButtonItem layout="below" description={A.micHelp} onClick={() => void act(async () => openMicTest())}>
-            {A.mic}
-          </ButtonItem>
-        </Row>
-      </Group>
-      <Group title={A.groups.yours}>
-        <Row>
-          <ButtonItem layout="below" description={T.backup.openHelp} onClick={() => openBackups(state.kid.locked, refresh)}>
-            {T.backup.open}
-          </ButtonItem>
-        </Row>
-        <Row>
-          <ButtonItem layout="below" description={A.putBackHelp} onClick={back}>
-            {sure ? A.putBackSure : A.putBack}
-          </ButtonItem>
-        </Row>
-      </Group>
-      <Group title={A.groups.help}>
-        <Row>
-          <ButtonItem layout="below" description={A.reportHelp} onClick={() => void report()}>
-            {A.report}
-          </ButtonItem>
-        </Row>
-      </Group>
-      {note && <Note>{note}</Note>}
-    </>
-  );
-}
 
 function Content() {
   const [state, setState] = useState<State | null>(null);
@@ -120,7 +45,7 @@ function Content() {
   if (!state) return <PanelSection><Note>{T.loading}</Note></PanelSection>;
   if (isOldPage(state.version)) return <PanelSection><RestartPage text={T.update.oldPage} /></PanelSection>;
 
-  const { kid } = state;
+  const { kid, can, device } = state;
   const again = () => void refresh();
   const act: Act = async (work) => {
     if (kid.locked) return openPin(kid, again);
@@ -138,8 +63,9 @@ function Content() {
   };
   const locked = kid.locked ? "gl-locked" : undefined;
   const count = Object.keys(state.buttons).length;
-  const messages = T.extras.list.filter(([id]) => state.extras[id]).length;
-  const about = () => openAbout(state.version, state.sister);
+  const messages = T.extras.list.filter(([id]) => state.extras[id] && can.extras.includes(id)).length;
+  const vibration = can.controls.includes("strength") || can.controls.includes("rumble");
+  const about = () => openAbout(state);
   const visit = () => openWeb(T.credit.link);
   return (
     <div className="gl">
@@ -148,7 +74,12 @@ function Content() {
         <KidBanner kid={kid} refresh={again} />
         {update.available && !kid.locked && update.ui}
         {!state.supported ? (
-          <Note warn>{T.notSupported(state.model)}</Note>
+          <>
+            <Row>
+              <Hero state={state} />
+            </Row>
+            <Unknown />
+          </>
         ) : (
           <>
             {state.rivals.map((r) => (
@@ -157,30 +88,32 @@ function Content() {
             <Row>
               <Hero state={state} />
             </Row>
+            <FirstOne state={state} />
             <div className={locked}>
-              <ScopeChoice state={state} show={setWantGame} act={act} />
+              {(can.lights || can.remap) && <ScopeChoice state={state} show={setWantGame} act={act} />}
               {/* The key: a slider that still has to save does so before the other choices are shown. */}
-              <LightChoice key={`${state.scope}${state.game.appid}`} state={state} act={act} set={set} />
-              {state.lights.mode !== null && (
+              {can.lights && <LightChoice key={`${state.scope}${state.game.appid}`} state={state} act={act} set={set} />}
+              {!can.lights && <MovieList state={state} act={act} />}
+              {can.lights && state.lights.mode !== null && (
                 <Row>
                   <Tap className="gl-link" press={() => void act(() => set({ mode: null }))}>
                     {T.main.leave}
-                    <small>{T.main.leaveHelp}</small>
+                    <small>{device.family === "ally" ? T.main.leaveLater : T.main.leaveHelp(device.name ?? T.thisOne)}</small>
                   </Tap>
                 </Row>
               )}
-              <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>
+              {can.lights && <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>
                 <Messages state={state} act={act} />
-              </Section>
-              <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
+              </Section>}
+              {can.remap && <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
                 <BackButtons state={state} act={act} />
-              </Section>
-              <Section id="pad" icon={<FaWaveSquare />} title={T.pad.title}>
+              </Section>}
+              {can.controls.length > 0 && <Section id="pad" icon={vibration ? <FaWaveSquare /> : <FaHandPointer />} title={T.pad.title(vibration, can.controls.includes("touchpad"))}>
                 <PadSettings state={state} act={act} refresh={again} />
-              </Section>
-              <Section id="movie" icon={<FaFilm />} title={T.movies.title} hint={state.movie === "steam" ? undefined : <span className="gl-clip">{movieName(state.movie)}</span>}>
+              </Section>}
+              {can.lights && <Section id="movie" icon={<FaFilm />} title={T.movies.title} hint={state.movie === "steam" ? undefined : <span className="gl-clip">{movieName(state.movie)}</span>}>
                 <MovieList state={state} act={act} />
-              </Section>
+              </Section>}
               <Section id="advanced" icon={<FaSlidersH />} title={T.advanced.title}>
                 <Advanced state={state} act={act} refresh={again} />
               </Section>

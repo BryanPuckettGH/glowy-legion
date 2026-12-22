@@ -92,13 +92,22 @@ const CSS = `
 .gl-mode.gpfocus, .gl-mode:hover { outline: 2px solid #fff; }
 .gl-note { font-size: 12px; color: ${TEXT_DIM}; line-height: 1.4; }
 
-/* The drawn Legion Go at the top */
+/* Something new, with what to do about it */
+.gl-first { margin: 2px 0 8px; padding: 11px 13px 3px; border-radius: 10px; font-size: 12px; line-height: 1.4; background: var(--accent-soft); border: 1px solid var(--accent); }
+.gl-first b { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-size: 14px; }
+.gl-first span { display: block; color: rgba(255,255,255,.78); }
+
+/* The drawn handheld at the top */
 .gl-hero { position: relative; margin: 4px 0 8px; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, #241934 0%, #130d1c 70%); border: 1px solid ${CARD_BORDER}; overflow: hidden; }
 .gl-go { position: relative; }
 .gl-go svg { display: block; width: 100%; }
 .gl-hero circle.lit { transition: stroke .13s linear; }
-.gl-screen { position: absolute; left: 24.5%; right: 24.5%; top: 12%; height: 76%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
+.gl-screen { position: absolute; box-sizing: border-box; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
 .gl-screen b { font-size: 14px; line-height: 1.15; }
+.gl-screen > * { position: relative; }
+.gl-screen-movie { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; }
+.gl-screen-movie svg { display: block; width: 100%; height: 100%; }
+.gl-screen-movie ~ b { align-self: stretch; margin-top: auto; padding: 14px 4px 5px; background: linear-gradient(transparent, rgba(0,0,0,.85)); font-size: 12px; }
 .gl-value { font-size: 20px; font-weight: 700; color: var(--accent); }
 .gl-bars { display: flex; align-items: center; gap: 2px; height: 24px; }
 .gl-bars i { width: 4px; border-radius: 2px; background: linear-gradient(#f472b6, #a78bfa); transition: height .1s linear; }
@@ -107,6 +116,7 @@ const CSS = `
 
 /* Little rings that show what a look does */
 .gl-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.gl-looks.gl-two { grid-template-columns: 1fr 1fr; }
 .gl-look { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px 8px; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; font-size: 12px; font-weight: 600; text-align: center; }
 .gl-look.on { background: var(--accent-soft); border-color: var(--accent); }
 .gl-look.gpfocus, .gl-look:hover { outline: 2px solid #fff; }
@@ -183,6 +193,7 @@ const CSS = `
 .gl-qr { flex: none; width: 190px; height: 190px; padding: 12px; box-sizing: border-box; border-radius: 12px; background: #fff; }
 .gl-qr svg { display: block; width: 100%; height: 100%; }
 .gl-address { margin-top: 4px; font-size: 15px; font-weight: 700; word-break: break-all; color: #fff; }
+.gl-address.small { font-size: 12px; font-weight: 600; }
 .gl-progress { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin: 14px 0 6px; }
 .gl-progress > div { height: 100%; background: linear-gradient(90deg, #a78bfa, #f472b6); transition: width .3s; }
 .gl-big { font-size: 17px; font-weight: 700; }
