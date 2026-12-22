@@ -33,8 +33,9 @@ function Content() {
   const scope: Scope = (wantGame ?? (state !== null && (state.own.lights || state.own.buttons))) ? "game" : "all";
   const shown = useRef(scope);
   shown.current = scope;
-  const update = useUpdate();
   const situation = useSituation();
+  // Nothing else may be waiting for an answer, and one window is enough for the first time.
+  const update = useUpdate(state !== null && situation === "one" && !state.welcome && !greeting && !state.kid.locked && !isOldPage(state.version));
   const refresh = useCallback(async () => {
     try {
       const s = await api.getState(shown.current);

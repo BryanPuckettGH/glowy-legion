@@ -419,6 +419,8 @@ def test_every_language_of_the_phone_pages_is_complete():
         for page in (pages.movie("Legion Go", name), pages.report(None, "TEXT", name)):
             assert f'lang="{name}"' in page and not re.search(r"[>\"]\[[a-z_0-9]+\]", page) and "{d}" not in page, name
             assert json.loads(re.search(r"words=({[^}]*});", page)[1])
+            ids = re.findall(r'\bid="([^"]+)"', page)
+            assert len(ids) == len(set(ids)), ids              # a button that finds the wrong one does nothing
     with open("src/strings/index.ts") as f:
         assert set(re.search(r"LANGUAGES[^{]*{([^}]*)}", f.read())[1].replace(" ", "").split(",")) == set(phrases.LANGUAGES)     # both sides know the same
 
@@ -538,10 +540,10 @@ def test_report_has_no_personal_data(app):
         (s.home / "Secret dog.webm").write_bytes(WEBM)
         await p.take_movie(str(s.home / "Secret dog.webm"))
         await p.finish_movie(True, True)
-        await p.set_running_game(42, "Secret Game")
+        await p.set_running_game(1145360, "Secret Game")
         return await p.save_report()
     text = open(run(app, job)).read()
-    assert "83E1" in text and str(s.home) not in text and "Secret" not in text
+    assert "83E1" in text and str(s.home) not in text and "Secret" not in text and "1145360" not in text
 
 
 def test_damaged_settings(app, tmp_path):

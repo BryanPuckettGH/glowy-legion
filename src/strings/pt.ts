@@ -415,6 +415,8 @@ export const pt: Strings = {
     noList: "Não deu para carregar a lista de mudanças. Você pode atualizar mesmo assim.",
     kept: "Seus ajustes são mantidos. O Decky pergunta mais uma vez antes de começar.",
     update: (v) => `Atualizar para ${v}`, updateKey: "Atualizar", busy: "Baixando…", later: "Mais tarde", again: "Tentar de novo", close: "Fechar",
+    skip: "Pular esta versão",
+    choices: "Mais tarde: perguntamos de novo amanhã. Pular: silêncio até a próxima versão.",
   },
 
   about: {

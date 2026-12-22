@@ -417,6 +417,8 @@ export const en = {
     noList: "The list of changes could not be loaded. You can still update.",
     kept: "Your settings are kept. Decky asks you once more before it starts.",
     update: (v: string) => `Update to ${v}`, updateKey: "Update", busy: "Downloading…", later: "Later", again: "Try again", close: "Close",
+    skip: "Skip this version",
+    choices: "Later: we ask again tomorrow. Skip: quiet until the next version.",
   },
 
   about: {

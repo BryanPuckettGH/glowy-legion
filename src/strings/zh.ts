@@ -415,6 +415,8 @@ export const zh: Strings = {
     noList: "变化列表加载不了。你仍然可以更新。",
     kept: "你的设置会保留。开始前 Decky 会再问你一次。",
     update: (v) => `更新到 ${v}`, updateKey: "更新", busy: "正在下载…", later: "以后再说", again: "再试一次", close: "关闭",
+    skip: "跳过此版本",
+    choices: "“以后再说”：明天再问你。“跳过”：下个版本之前不再提醒。",
   },
 
   about: {

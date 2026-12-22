@@ -418,6 +418,8 @@ export const fr: Strings = {
     noList: "Impossible de charger la liste des changements. Tu peux quand même mettre à jour.",
     kept: "Tes réglages sont gardés. Decky te demande encore une fois avant de commencer.",
     update: (v) => `Passer à ${v}`, updateKey: "Mettre à jour", busy: "Téléchargement…", later: "Plus tard", again: "Réessayer", close: "Fermer",
+    skip: "Ignorer cette version",
+    choices: "Plus tard : on te redemande demain. Ignorer : plus rien jusqu'à la prochaine version.",
   },
 
   about: {

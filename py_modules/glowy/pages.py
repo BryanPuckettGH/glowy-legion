@@ -10,10 +10,10 @@ FORM = "https://github.com/BryanPuckettGH/glowy-lights/issues/new?template=handh
 
 # The same drawing as GlowyLogo in src/logo.tsx.
 LOGO = """<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs>
-<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33244a"/><stop offset="1" stop-color="#110b18"/></linearGradient>
+<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33244a"/><stop offset="1" stop-color="#110b18"/></linearGradient>
 <linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
 <radialGradient id="g"><stop offset=".3" stop-color="#d28adf" stop-opacity=".6"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient></defs>
-<rect x="1" y="1" width="62" height="62" rx="15" fill="url(#t)" stroke="#c58af0" stroke-opacity=".5" stroke-width="1.5"/>
+<rect x="1" y="1" width="62" height="62" rx="15" fill="url(#tile)" stroke="#c58af0" stroke-opacity=".5" stroke-width="1.5"/>
 <circle cx="32" cy="38" r="25" fill="url(#g)"/>
 <path d="M32 19 V9 M20 20.5 L15.5 12.5 M44 20.5 L48.5 12.5" stroke="#f3d3fb" stroke-width="3.4" stroke-linecap="round"/>
 <path d="M19 27 H45 C52 27 56 36 56 44 C56 51 49 53 45 47 L43 44.5 H21 L19 47 C15 53 8 51 8 44 C8 36 12 27 19 27 Z" fill="url(#r)"/>

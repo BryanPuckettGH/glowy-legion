@@ -50,7 +50,7 @@ You need Decky Loader. Turn off other apps for lights in Decky first, for exampl
 curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-lights/main/install.sh | bash
 ```
 
-**Updates** show up at the top of the panel as an **Update** button. It opens a window with your version, the new one and what changed. Your settings are kept.
+**Updates:** when there is a new version, a window tells you as soon as you open the app, with your version, the new one and what changed. Update, choose **Later** to be asked again tomorrow, or skip that version. **Check for updates** opens it at any time. Your settings are kept.
 
 **The first time you open it,** a window says which handheld it found, and where to find what. Is it the wrong one, or none? Pick yours from the list, also later under **Advanced**. The app still uses only what it really finds on the device, so a wrong pick breaks nothing, and **Automatic** takes you back. If Steamy Power already asked, this app does not ask again.
 

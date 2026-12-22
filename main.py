@@ -833,7 +833,7 @@ class Plugin:
 
     async def set_running_game(self, appid=None, name=None):
         self.game = {"appid": appid, "name": name}
-        self._event("game", appid=appid)
+        self._event("game", running=appid is not None)      # which one is nobody's business: this goes into the report
         self._configure()
         await self._apply_buttons()
         return appid is not None and str(appid) not in self.settings["covers"]

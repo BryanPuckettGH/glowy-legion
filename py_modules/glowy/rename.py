@@ -29,7 +29,7 @@ def _filled(folder):
 
 
 def _owner(path, like):
-    info = os.stat(like)
+    info = os.lstat(like)
     os.chown(path, info.st_uid, info.st_gid, follow_symlinks=False)
 
 
