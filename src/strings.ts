@@ -146,6 +146,15 @@ export const T = {
     yes: "Yes, red and blue", no: "No, both are the same",
   },
 
+  favorites: {
+    title: "Favorites",
+    keep: "Keep as favorite",
+    keepHelp: "Come back to it with one press",
+    drop: "A favorite",
+    dropHelp: "Press to remove it",
+    full: (most: number) => `${most} is the most. Remove one first.`,
+  },
+
   extras: {
     title: "Light messages",
     about: "Short signals on top of whatever the lights are doing.",

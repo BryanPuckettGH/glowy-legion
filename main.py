@@ -9,6 +9,7 @@ import asyncio
 import copy
 import functools
 import os
+import secrets
 import time
 from collections import deque
 
@@ -175,6 +176,10 @@ class Plugin:
         own = self._own(what)
         return self.settings[what] if own is None else own
 
+    def _shown_lights(self, scope):
+        own = self._own("lights") if scope == "game" else None
+        return self.settings["lights"] if own is None else own
+
     def _edit(self, what, scope):
         """The choices to change. A game gets its own copy the first time."""
         if scope != "game" or not self._appid():
@@ -312,12 +317,13 @@ class Plugin:
         s = self.settings
         game = scope == "game" and self._appid() is not None
         own = {k: self._own(k) if game else None for k in ("lights", "buttons")}
-        can = self._can()
+        can, shown = self._can(), self._shown_lights(scope)
         return {
             "version": VERSION, "supported": self.supported, "model": self.info["model"],
             "device": self.device, "can": can,
             "game": self.game, "scope": "game" if game else "all",
-            "lights": gear.fit(s["lights"] if own["lights"] is None else own["lights"], can),
+            "lights": gear.fit(shown, can), "favorite": self._favorite(shown),
+            "favorites": [{"id": f["id"], "lights": gear.fit(f["lights"], can)} for f in s["favorites"]],
             "options": {k: options.of((s if own["lights"] is None else own)["lights"]["opts"], k) for k in options.OPTIONS},
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
@@ -357,6 +363,38 @@ class Plugin:
         self._event("lights", scope=scope, **change)
         self._configure()
         return True
+
+    @parents_only(False)
+    async def keep_favorite(self, scope="all"):
+        """Remembers what the lights do now, to come back to it with one press."""
+        now, all_ = self._shown_lights(scope), self.settings["favorites"]
+        if not cfg.essence(now) or self._favorite(now) or len(all_) >= cfg.MOST_FAVORITES:
+            return False
+        all_.append({"id": secrets.token_hex(4), "lights": copy.deepcopy(now)})
+        self._save()
+        return True
+
+    @parents_only(False)
+    async def use_favorite(self, id_: str, scope="all"):
+        kept = next((f["lights"] for f in self.settings["favorites"] if f["id"] == id_), None)
+        if not kept or not self._can()["lights"]:
+            return False
+        self._edit("lights", scope).update(copy.deepcopy(kept))
+        self._save()
+        self._event("favorite", scope=scope, shows=kept[kept["mode"]])
+        self._configure()
+        return True
+
+    @parents_only(False)
+    async def drop_favorite(self, id_: str):
+        self.settings["favorites"] = [f for f in self.settings["favorites"] if f["id"] != id_]
+        self._save()
+        return True
+
+    def _favorite(self, lights):
+        """The id of the favorite that looks just like this, or None."""
+        now = cfg.essence(lights)
+        return next((f["id"] for f in self.settings["favorites"] if now and cfg.essence(f["lights"]) == now), None)
 
     @parents_only(False)
     async def try_light(self, change=None):

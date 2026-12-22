@@ -201,6 +201,18 @@ const CSS = `
 .gl-progress > div { height: 100%; background: linear-gradient(90deg, #a78bfa, #f472b6); transition: width .3s; }
 .gl-big { font-size: 17px; font-weight: 700; }
 .gl-clip { display: inline-block; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.gl-favorites { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 4px; }
+.gl-favorite { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; }
+.gl-favorite > span { display: inline-flex; }
+.gl-favorite .gl-ring { width: 26px; height: 26px; }
+.gl-favorite-icon { font-size: 18px; }
+.gl-favorite.on { background: var(--accent-soft); border-color: var(--accent); }
+.gl-favorite.gpfocus, .gl-favorite:hover { outline: 2px solid #fff; }
+.gl-links { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.gl-links svg { vertical-align: -1px; margin-right: 3px; }
+.gl-links .gl-link { background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; border-radius: 10px; color: #fff; }
+.gl-links small { color: ${TEXT_DIM}; margin-top: 2px; line-height: 1.3; }
+.gl-kept svg { color: #ffd23c; }
 .gl-link { padding: 8px; border-radius: 8px; text-align: center; font-size: 13px; font-weight: 600; color: ${TEXT_DIM}; }
 .gl-link small { display: block; font-size: 11px; font-weight: 400; }
 .gl-link.gpfocus, .gl-link:hover { outline: 2px solid #fff; color: #fff; }

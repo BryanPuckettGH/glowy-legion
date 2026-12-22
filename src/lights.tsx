@@ -9,10 +9,12 @@ import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 import { Item, Note, Press, Ring, Row, Slide, Tabs, Tap, Toggle, type Act } from "./ui";
 
-const ICONS: Record<string, ReactNode> = {
+export const ICONS: Record<string, ReactNode> = {
   music: <FaMusic />, mic: <FaMicrophone />, vibration: <FaWaveSquare />, buttons: <FaGamepad />, sticks: <FaArrowsAlt />, daytime: <FaCloudSun />, cover: <FaPalette />,
   battery: <FaBatteryThreeQuarters />, temperature: <FaThermometerHalf />,
 };
+const NAMES: Record<string, string> = Object.fromEntries([...T.looks, ...T.reacts]);
+export const nameOf = (l: Lights) => NAMES[l.mode === "react" ? l.react : l.look] ?? "";
 const ONE = ["solid", "breathe", "duo", "heartbeat", "stars"];      // looks in a color of one's own
 const TWO = ["duo", "stars"];
 

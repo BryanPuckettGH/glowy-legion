@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Frame, type State } from "./api";
+import { nameOf } from "./lights";
 import { movieName, poster } from "./movies";
 import { Shell, shapeOf } from "./shapes";
 import { T } from "./strings";
@@ -8,7 +9,6 @@ const EVERY_MS = 130;
 const BARS = 15;
 const DARK = "#3b3b42";
 const RAINBOW = ["#ff3b4e", "#ffd23c", "#3ce06a", "#38c8ff", "#8b5cf6", "#f04fb0"];
-const NAMES: Record<string, string> = Object.fromEntries([...T.looks, ...T.reacts.map(([id, name]) => [id, name])]);
 
 /** What the lights do, in a few words, and what is worth knowing about it. */
 function words(state: State, f: Frame): [string, string] {
@@ -17,8 +17,7 @@ function words(state: State, f: Frame): [string, string] {
   if (f.why !== "on") return T.status[f.why];
   const { lights } = state;
   if (lights.mode === "dark") return T.status.charging;       // off, but charging is shown
-  const id = lights.mode === "react" ? lights.react : lights.look;
-  return [NAMES[id] ?? "", ""];
+  return [nameOf(lights), ""];
 }
 
 const OFF = "#000000";

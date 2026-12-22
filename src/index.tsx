@@ -1,4 +1,4 @@
-import { PanelSection, Router, staticClasses } from "@decky/ui";
+import { Focusable, PanelSection, Router, staticClasses } from "@decky/ui";
 import { addEventListener, definePlugin, removeEventListener, toaster } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaHandPointer, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
@@ -9,6 +9,7 @@ import { api, type Lights, type Scope, type State } from "./api";
 import { BackButtons, PadSettings } from "./buttons";
 import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
+import { Favorites, Star } from "./favorites";
 import { FirstOne, Unknown } from "./help";
 import { Hero } from "./hero";
 import { KidBanner, openPin } from "./kid";
@@ -91,15 +92,19 @@ function Content() {
             <FirstOne state={state} />
             <div className={locked}>
               {(can.lights || can.remap) && <ScopeChoice state={state} show={setWantGame} act={act} />}
+              {can.lights && <Favorites state={state} act={act} />}
               {/* The key: a slider that still has to save does so before the other choices are shown. */}
               {can.lights && <LightChoice key={`${state.scope}${state.game.appid}`} state={state} act={act} set={set} />}
               {!can.lights && <MovieList state={state} act={act} />}
               {can.lights && state.lights.mode !== null && (
                 <Row>
-                  <Tap className="gl-link" press={() => void act(() => set({ mode: null }))}>
-                    {T.main.leave}
-                    <small>{device.family === "ally" ? T.main.leaveLater : T.main.leaveHelp(device.name ?? T.thisOne)}</small>
-                  </Tap>
+                  <Focusable className="gl-links" flow-children="row">
+                    {state.lights.mode !== "dark" && <Star state={state} act={act} />}
+                    <Tap className="gl-link" press={() => void act(() => set({ mode: null }))}>
+                      {T.main.leave}
+                      <small>{device.family === "ally" ? T.main.leaveLater : T.main.leaveHelp(device.name ?? T.thisOne)}</small>
+                    </Tap>
+                  </Focusable>
                 </Row>
               )}
               {can.lights && <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>

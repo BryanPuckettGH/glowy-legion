@@ -92,6 +92,9 @@ export type State = {
   scope: Scope;
   lights: Lights;
   options: Options;
+  favorites: { id: string; lights: Lights }[];
+  /** The id of the one that looks like the lights now. */
+  favorite: string | null;
   buttons: Record<string, string>;
   own: { lights: boolean; buttons: boolean };
   extras: Extras;
@@ -119,6 +122,9 @@ export const api = {
   getFrame: callable<[], Frame>("get_frame"),
   setLight: callable<[change: Partial<Lights>, scope: Scope], boolean>("set_light"),
   tryLight: callable<[change: Partial<Lights> | null], boolean>("try_light"),
+  keepFavorite: callable<[scope: Scope], boolean>("keep_favorite"),
+  useFavorite: callable<[id: string, scope: Scope], boolean>("use_favorite"),
+  dropFavorite: callable<[id: string], boolean>("drop_favorite"),
   setButton: callable<[button: string, job: string | null, scope: Scope], boolean>("set_button"),
   likeEveryGame: callable<[what: "lights" | "buttons"], boolean>("like_every_game"),
   setExtra: callable<[name: keyof Extras, value: boolean | number | string], boolean>("set_extra"),

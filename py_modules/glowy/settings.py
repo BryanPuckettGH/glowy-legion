@@ -23,7 +23,9 @@ EVERYWHERE = {
     "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "also_cells": False, "charge_glow": False,
     "save_battery": False, "idle_min": 0, "mic": "steam",
 }
+MOST_FAVORITES = 6
 DEFAULTS = {
+    "favorites": [],         # {"id", "lights"}, looks and reactions somebody wants to come back to
     "lights": LIGHTS, "buttons": {}, "games": {}, **EVERYWHERE,
     "sides": None,           # can the two rings differ? None: nobody looked yet
     # touched, originals: what has to go back one day. pad: the controller settings chosen here.
@@ -74,6 +76,38 @@ def _ok(k, v):
         return False
 
 
+OWN_COLOR = ("solid", "breathe", "duo", "heartbeat", "stars")      # looks in the person's color; the others only if asked
+SECOND = ("duo", "stars", "music", "mic", "vibration", "cover")     # those that use two
+
+
+def essence(l):
+    """What can be seen of these lights. Two with the same essence are the same favorite,
+    whatever was chosen before for something else."""
+    name = l[l["mode"]] if l["mode"] in ("look", "react") else None
+    if not name:
+        return None
+    o = options.of(l["opts"], name)
+    hears = name in ("music", "mic")
+    out = {"what": (l["mode"], name), "brightness": l["brightness"], "opts": o}
+    if l["mode"] == "look" and name != "solid" or hears and l["music_style"] == "spin":
+        out["speed"] = l["speed"]
+    if hears:
+        out["hears"] = l["music_style"], l["sense"]
+    if name in OWN_COLOR or o.get("mine") or l["mode"] == "react" and name not in ("daytime", "battery", "temperature"):
+        out["colors"] = l["color"], l["color_right"], l["color2"] if name in SECOND or o.get("mine") else None
+    return out
+
+
+def favorites(raw):
+    out = []
+    for f in raw if isinstance(raw, list) else ():
+        if isinstance(f, dict) and isinstance(f.get("id"), str) and f["id"] not in [x["id"] for x in out]:
+            kept = lights(f.get("lights"))
+            if essence(kept):
+                out.append({"id": f["id"][:16], "lights": kept})
+    return out[:MOST_FAVORITES]
+
+
 def buttons(raw):
     return {b: j for b, j in raw.items() if b in BACK and isinstance(j, str) and j in JOBS} if isinstance(raw, dict) else {}
 
@@ -83,6 +117,7 @@ def clean(raw):
     if not isinstance(raw, dict):
         return s
     s["lights"], s["buttons"] = lights(raw.get("lights")), buttons(raw.get("buttons"))
+    s["favorites"] = favorites(raw.get("favorites"))
     for k, v in EVERYWHERE.items():
         if isinstance(v, bool) and isinstance(raw.get(k), bool):
             s[k] = raw[k]
