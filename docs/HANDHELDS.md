@@ -45,6 +45,7 @@ Startup movies, the choice of microphone, backups and the report are there on ev
 
 - Everything on any handheld other than the original Legion Go
 - The battery of each controller and their turning off, in this app. Other makers read both on real devices
+- The back buttons on the newest SteamOS. An owner reports that their jobs no longer reach games there. Steam's own controller settings can give them jobs too
 - Two different sides on the Legion Go, which depends on the controllers' software
 - Hearing the game, and feeling the vibration, on SteamOS
 - The choice of microphone. The faults are reported on the Steam Deck; whether others have them too is not known
