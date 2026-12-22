@@ -22,6 +22,7 @@ export type Extras = {
   charge_glow: boolean;
   save_battery: boolean;
   idle_min: number;
+  headset_mic: boolean;
 };
 export type Frame = {
   left: string;
@@ -46,6 +47,7 @@ export type State = {
   own: { lights: boolean; buttons: boolean };
   extras: Extras;
   home: string;
+  headset: { state: "off" | "ready" | "other" | "none" | "failed" | "no_sound"; name: string | null };
   sides: boolean | null;
   movie: string;
   movies: string[];
@@ -72,6 +74,8 @@ export const api = {
   setButton: callable<[button: string, job: string | null, scope: Scope], boolean>("set_button"),
   likeEveryGame: callable<[what: "lights" | "buttons"], boolean>("like_every_game"),
   setExtra: callable<[name: keyof Extras, value: boolean | number], boolean>("set_extra"),
+  testMic: callable<[on: boolean], boolean>("test_mic"),
+  getMic: callable<[], { loud: number; on: boolean; heard: boolean; error: string | null }>("get_mic"),
   sideTest: callable<[answer: boolean | null], boolean>("side_test"),
   stopSideTest: callable<[], boolean>("stop_side_test"),
   readPad: callable<[], Pad>("read_pad"),

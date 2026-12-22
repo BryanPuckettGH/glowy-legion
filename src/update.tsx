@@ -180,7 +180,9 @@ export function useSister(installed: boolean | null, before?: () => void) {
     setBusy(true);
     setNote(null);
     try {
-      setNote(await install(true));
+      const problem = await install(true);
+      setNote(problem);
+      if (problem === null) before?.();      // Decky's own window is open now
     } catch (e) {
       console.error("Glowy Legion: install failed", e);
       setNote(T.update.failed);

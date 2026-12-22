@@ -12,6 +12,7 @@ import { Hero } from "./hero";
 import { KidBanner, openPin } from "./kid";
 import { LightChoice, Messages, openSideTest, ScopeChoice } from "./lights";
 import { GlowyLogo } from "./logo";
+import { openMicTest } from "./mic";
 import { MovieList, movieName } from "./movies";
 import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
@@ -53,6 +54,19 @@ function Advanced({ state, act, refresh }: { state: State; act: Act; refresh: ()
         <Row>
           <ButtonItem layout="below" description={state.sides === null ? A.sides.unknown : state.sides ? A.sides.yes : A.sides.no} onClick={() => void act(async () => openSideTest(act))}>
             {A.test}
+          </ButtonItem>
+        </Row>
+      </Group>
+      <Group title={A.groups.headset}>
+        <Toggle
+          label={A.headset}
+          help={(state.extras.headset_mic && A.headsetState[state.headset.state]) || A.headsetHelp}
+          on={state.extras.headset_mic}
+          set={(v) => void act(() => api.setExtra("headset_mic", v))}
+        />
+        <Row>
+          <ButtonItem layout="below" description={A.micHelp} onClick={() => void act(async () => openMicTest())}>
+            {A.mic}
           </ButtonItem>
         </Row>
       </Group>

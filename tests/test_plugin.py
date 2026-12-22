@@ -325,6 +325,35 @@ def test_backups(app):
     run(app, job)
 
 
+def test_headset_microphone(app):
+    from test_headset import INTERNAL, JACK, Pactl
+    pactl = Pactl()
+    pactl.jack = pactl.headphones = "available"
+
+    async def job(p):
+        p.headset.pactl, p.headset.sleep = pactl, lambda s: None
+        await p._headset()
+        assert pactl.done == []                       # off until somebody chooses it
+        assert await p.set_extra("headset_mic", True) and pactl.port == JACK
+        assert (await p.get_state())["headset"]["state"] == "ready"
+        await p.set_extra("headset_mic", False)
+        assert pactl.port == INTERNAL
+        await p.set_extra("headset_mic", True)
+    run(app, job)
+    assert pactl.port == INTERNAL                     # also when the app is closed
+
+
+def test_the_microphone_test_ends_by_itself(app):
+    import subprocess
+
+    async def job(p):
+        p.ears.spawn = lambda kind: subprocess.Popen(["cat", "/dev/zero"], stdout=subprocess.PIPE)
+        assert await p.test_mic(True) and (await p.get_mic())["on"]
+        p.ears_until = 0
+        assert await until(lambda: p.ears.kind is None)
+    run(app, job)
+
+
 def test_side_test(app):
     _, s = app
 

@@ -15,6 +15,7 @@ import decky
 from glowy import colors, hw, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.engine import Engine
+from glowy.headset import Headset
 from glowy.kidmode import KidMode
 from glowy.movies import KEEP, MINE, Movies, kind, title
 from glowy.pad import BACK, JOBS, SETTINGS as PAD_SETTINGS, Pad, job_command, read_settings, write_setting
@@ -68,6 +69,9 @@ class Plugin:
         self.rings = Rings(self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
         self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), Rumble(self.s, decky.logger.info),
                              Pad(self.s, decky.logger.info), decky.logger.error)
+        self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
+        self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
+        self.ears_until = 0.0
         self.pad = {}                 # the controllers' own settings, as last read
         self.applied = {}             # back button jobs as last sent
         self.buttons_ok = True
@@ -98,6 +102,8 @@ class Plugin:
         if self.task:
             self.task.cancel()
         await self.phone.close()
+        self.ears.listen(None)
+        await self._headset(False)
         done = await asyncio.to_thread(self.engine.stop)
         await self._apply_buttons({})
         self.engine.pad.close()
@@ -177,6 +183,7 @@ class Plugin:
                     self._event("controllers_changed", there=now is not None)
                     if now:
                         await self._remind_controllers()
+                await self._headset()
                 if n % 6 == 0:
                     self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
                     self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
@@ -186,6 +193,11 @@ class Plugin:
             except Exception:
                 decky.logger.exception("watch error")
             await asyncio.sleep(WATCH_S)
+
+    async def _headset(self, on=None):
+        """Every few seconds, and at once when it is switched on or off."""
+        on = self.settings["headset_mic"] if on is None else on
+        await asyncio.to_thread(self.headset.look if on else self.headset.give_back)
 
     async def _remind_controllers(self):
         self.engine.redo(1, 4)
@@ -246,7 +258,8 @@ class Plugin:
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {k: s[k] for k in cfg.EVERYWHERE},
-            "home": HOME, "sides": s["sides"], "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
+            "home": HOME, "headset": self.headset.now,
+            "sides": s["sides"], "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
             "sister": self.plugins.get(update.SISTER), "frame": self._frame(),
@@ -314,7 +327,30 @@ class Plugin:
         self.settings[name] = value
         self._save()
         self._configure()
+        if name == "headset_mic":
+            self._event("headset", on=value)
+            await self._headset()
         return True
+
+    @parents_only(False)
+    async def test_mic(self, on: bool):
+        """Listens for a moment, so somebody can see that the microphone works. The
+        window has to keep asking with get_mic, or it stops."""
+        self.ears_until = time.monotonic() + 3
+        self.ears.listen("mic" if on else None)
+        if on:
+            asyncio.get_running_loop().create_task(self._end_test())
+        return True
+
+    async def _end_test(self):
+        while self.ears.kind and time.monotonic() < self.ears_until:
+            await asyncio.sleep(0.5)
+        self.ears.listen(None)
+
+    async def get_mic(self):
+        self.ears_until = time.monotonic() + 3
+        return {"loud": round(self.ears.now["loud"], 2), "on": self.ears.kind is not None,
+                "heard": self.ears.heard_at is not None, "error": self.ears.error}
 
     @parents_only(False)
     async def side_test(self, answer=None):
@@ -451,7 +487,9 @@ class Plugin:
             return False
         s = self.settings
         s["lights"]["mode"], s["buttons"], s["games"], s["pad"] = None, {}, {}, {}
+        s["headset_mic"] = False
         self._save()
+        await self._headset()
         self._configure()
         await self._apply_buttons()
         await asyncio.to_thread(self._pad_back)
@@ -527,7 +565,7 @@ class Plugin:
                 "lights": self._in_use("lights"), "buttons": self._in_use("buttons"),
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
-                "other plugins": self.rivals}
+                "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
         text = await asyncio.to_thread(system.report, self.s, data, list(self.events))
         folder = os.path.join(HOME, "Desktop")
         folder = folder if os.path.isdir(folder) else HOME

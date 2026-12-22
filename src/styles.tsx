@@ -71,6 +71,9 @@ const CSS = `
 .gl-about-point > span { display: inline-flex; padding: 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: 15px; flex: none; }
 .gl-about-point small { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; line-height: 1.35; color: ${TEXT_DIM}; }
 
+.gl-mic { display: flex; align-items: center; gap: 14px; margin: 22px 0 14px; }
+.gl-mic > div { flex: 1; height: 18px; border-radius: 999px; overflow: hidden; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; }
+.gl-mic span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .1s linear; }
 .gl-group { margin-top: 14px; padding: 4px 2px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--accent-soft); }
 
 .gl-buttons { display: flex; align-items: center; gap: 8px; margin: 10px 0; }

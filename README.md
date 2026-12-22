@@ -8,7 +8,7 @@ A [Decky Loader](https://decky.xyz/) plugin for the **original Lenovo Legion Go 
 
 *Screenshots come from a simulated Legion Go, not a real one.*
 
-> **Status:** version 1.0 passes its tests on a simulated Legion Go. It has not been tried on a real one yet. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status:** version 1.1 passes its tests on a simulated Legion Go. It has not been tried on a real one yet. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## Install
 
@@ -44,6 +44,8 @@ Updates show up at the top of the panel as an **Update** button.
 
 **Startup movie:** three movies come with it, or add your own.
 
+**Headset microphone** (under Advanced, off at first): switches to the microphone of a headset when you plug one in, and back when you unplug it. People report that SteamOS on the [Steam Deck](https://github.com/ValveSoftware/SteamOS/issues/2031) keeps using the built-in one. A test shows whether you are heard. Bluetooth headsets are left alone.
+
 Lights and back buttons can be different for each game.
 
 ## Your own startup movie
@@ -64,7 +66,7 @@ Lenovo's newer controller software is known to keep both rings the same. When yo
 ## Privacy and safety
 
 - Nothing changes until you choose something. Turning the plugin off gives the lights and buttons back. Uninstalling also puts the controller settings and the startup movie back.
-- The microphone is off until you pick it. The sound is turned into four numbers on the device and dropped at once. Nothing is recorded or sent.
+- The microphone is off until you pick it or open its test. The headset switch only chooses a microphone and does not listen. The sound is turned into four numbers on the device and dropped at once. Nothing is recorded or sent.
 - The lights never flash more than three times a second, the limit considered safe for people with photosensitive epilepsy (WCAG 2.3.1). Rainbow, Spin and Breathe run inside the controllers and are slower than that by design, but this was not measured.
 - Vibration is read from the USB messages to the controllers. Everything else on USB is skipped.
 - Kid Mode in Steamy Legion locks this app too, with the same PIN.
@@ -77,6 +79,7 @@ It runs as root and talks to the controllers partly through commands that are no
 - The lights and settings through Lenovo's Linux driver in SteamOS 3.9, on a real device
 - Two different sides, which depends on the controllers' software
 - Hearing the game and the microphone, and feeling the vibration, on SteamOS
+- The headset microphone switch. The fault is reported on the Steam Deck; whether the Legion Go has it too is not known
 - Startup movies outside the Steam Deck. If another movie plays, pick this one in Steam under Settings, Customization, Startup Movie
 - Turning files into movies inside Steam. It works in Chrome, which Steam's browser is based on
 - Whether the controllers write every color change to their own memory. That is why looks they can do by themselves are left to them
