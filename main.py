@@ -70,7 +70,8 @@ class Plugin:
         self.s = hw.Sys(log=decky.logger.warning)
         self.info = system.device(self.s)
         self.picked = devices.Picked(os.path.join(decky.DECKY_HOME, "settings"), self.s.read)
-        self.device = devices.detect(self.s.read, self.picked.get())
+        self.pick = self.picked.get()
+        self.device = devices.detect(self.s.read, self.pick)
         self.gear, self.fits = gear.of(self.device), True
         if self.device["by_hand"]:
             self.gear, self.fits = gear.for_picked(self.gear, self.s)
@@ -170,7 +171,7 @@ class Plugin:
 
     def _other_choice(self):
         """Is it another handheld than at the start? Also when controllers turned up that a pick was waiting for."""
-        return self.picked.get() != (self.device["id"] if self.device["by_hand"] else None) or \
+        return self.picked.get() != self.pick or \
             not self.fits and gear.for_picked(gear.of(self.device), self.s)[1]
 
     @parents_only(False)

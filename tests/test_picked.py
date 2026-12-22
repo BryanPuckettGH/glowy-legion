@@ -1,6 +1,7 @@
 """A handheld that is picked by hand, because the app does not recognize it or is wrong."""
 
 import asyncio
+import json
 import os
 
 import pytest
@@ -120,6 +121,31 @@ def test_controllers_that_come_later(on, monkeypatch):
         assert await p.pick_handheld("gos") and not p.fits
         there.append(1)
         assert await until(lambda: p.fits) and (await p.get_state())["can"]["lights"]
+    go(job)
+
+
+@pytest.mark.parametrize("left", ("gos", "one of a newer version"))
+def test_a_pick_that_means_nothing_here_starts_nothing_again(on, monkeypatch, left):
+    """The app has learned to recognize the handheld since, or Steamy Legion knows one that this version does not."""
+    k, s, go = on("83N6")
+    import decky
+    import main
+    monkeypatch.setattr(main, "WATCH_S", 0.05)
+    starts, start = [], main.Plugin._start
+
+    async def count(p):
+        starts.append(1)
+        await start(p)
+    monkeypatch.setattr(main.Plugin, "_start", count)
+    ours = devices.Picked(decky.DECKY_HOME + "/settings", s.read)
+    with open(ours.path, "w") as f:
+        json.dump({"id": left, "on": ours.on}, f)
+
+    async def job(p):
+        await asyncio.sleep(1)
+        st = await p.get_state()
+        assert len(starts) == 1 and st["device"]["id"] == "gos" and not st["device"]["by_hand"] and st["can"]["lights"]
+        assert await p.pick_handheld(None) and not os.path.exists(ours.path)
     go(job)
 
 

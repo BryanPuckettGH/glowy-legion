@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.9.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Fixed: a handheld picked by hand could make the app start again and again after a later update."
+    ]
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-22",
     "changes": [
