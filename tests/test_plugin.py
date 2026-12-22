@@ -76,7 +76,7 @@ def test_opening_it_changes_nothing(app):
 def test_another_model_is_left_alone(app):
     _, s = app
     with open(s.root + "/sys/class/dmi/id/product_name", "w") as f:
-        f.write("83N0")
+        f.write("Something New")
 
     async def job(p):
         st = await p.get_state()

@@ -1,4 +1,4 @@
-"""The two stick lights.
+"""The two stick lights of the Legion Go family.
 
 Two ways in:
 - Lenovo's Linux driver (hid-lenovo-go, in SteamOS 3.9). It sets both rings together,
@@ -17,6 +17,7 @@ from . import hw
 PROFILE = 3            # the controllers remember three; HueSync and hhd use this one too
 SIDES = {"left": 0x03, "right": 0x04}
 EFFECTS = {"monocolor": 1, "breathe": 2, "chroma": 3, "rainbow": 4}
+NOTHING = (None, "", "unknown", "unsupported")       # what a driver says when it does not know either
 
 
 def packet(*data):
@@ -36,43 +37,59 @@ def side_enable(side, on):
     return packet(0x05, 0x06, 0x70, 0x02, SIDES[side], int(on), 0x01)
 
 
-class Rings:
-    def __init__(self, sys_, memory, write_raw, log=None):
-        self.s, self.memory, self.raw = sys_, memory, write_raw
+class Lights:
+    """What every kind of stick light has in common: finding it, and remembering how it was."""
+    fast, calm, effects = 0.05, False, ()      # seconds between two colors; see engine.py; what it can do alone
+    trouble = "no_lights"                      # what to say when it does not work
+    keep = ()                                  # the files that hold its state, in the order to put them back
+
+    def __init__(self, sys_, memory, names=(), log=None):
+        self.s, self.memory, self.names = sys_, memory, names
         self.log = log or (lambda msg: None)
-        self.path = None
-        self.state = None        # (kind, detail) currently shown
-        self.top = 255           # highest color value the driver takes
+        self.path = self.born = None
+        self.met = False         # were they ever there?
+        self.state = None        # what is shown, so nothing is sent twice
         self.sent = None         # what the driver should hold now
 
-    # -------------------------------------------------------- finding, borrowing
+    def _look(self):
+        """The folder of the light, or None."""
+        return next((p for n in self.names for p in self.s.glob(f"/sys/class/leds/{n}*")), None)
+
     def find(self):
-        if self.path and self.s.read(f"{self.path}/multi_intensity") is not None:
+        if self.path and self._get("multi_intensity") is not None and self.s.born(self.path) == self.born:
             return True
-        self.state = None
-        found = self.s.glob("/sys/class/leds/go:rgb:joystick_rings*")
-        self.path = found[0] if found else None
+        self.state = self.sent = None
+        self.path = self._look()
         if self.path:
-            top = (self.s.read(f"{self.path}/multi_max_intensity") or "").split()
-            self.top = int(top[0]) if top and top[0].isdecimal() and int(top[0]) > 0 else 255
+            self.met = True
+            self.born = self.s.born(self.path)
+            self._found()
         return bool(self.path)
 
+    def _found(self):
+        """Learns what a light that just turned up can do."""
+
     def _get(self, name):
-        return self.s.read(f"{self.path}/{name}")
+        return self.s.read(f"{self.path}/{name}") if self.path else None
+
+    def _sure(self, name):
+        """The controllers can answer with their answer before. So only what they say twice counts."""
+        first = self._get(name)
+        return first if first == self._get(name) else "unsure"
 
     def _set(self, name, value):
         return self.s.write(f"{self.path}/{name}", value)
 
+    def _as_it_was(self):
+        return {k: self._get(k) for k in self.keep}
+
     def borrow(self):
-        """Remembers how the lights were, once, before the first change. The driver has
-        to be told a profile before anything else: until then it would write elsewhere."""
+        """Remembers how the lights were, once, before the first change."""
         if os.path.exists(self.memory):
             return True
-        was = {k: self._get(k) for k in ("profile", "mode", "enabled")}
-        if not self._set("profile", PROFILE):
+        was = self._as_it_was()
+        if was is None:
             return False
-        # Reading the effect makes the driver fetch the whole profile from the controllers.
-        was["ours"] = {k: self._get(k) for k in ("effect", "multi_intensity", "brightness", "speed")}
         try:
             os.makedirs(os.path.dirname(self.memory), exist_ok=True)
             with open(self.memory + ".tmp", "w") as f:
@@ -83,6 +100,9 @@ class Rings:
             return False
         return True
 
+    def _put_back(self, was):
+        return all([self._set(k, was[k]) for k in self.keep if was.get(k) not in NOTHING])
+
     def give_back(self):
         """Puts the lights back the way they were. True if there is nothing left to do."""
         try:
@@ -92,19 +112,79 @@ class Rings:
             return True
         if not self.find():
             return False
+        ok = self._put_back(was)
+        self.state = self.sent = None
+        if ok:
+            os.remove(self.memory)
+        return ok
+
+    def leave_sides(self):
+        """Only for lights that treat two different sides in a special way."""
+
+    def changed_by_someone(self):
+        """Reads the driver's memory only, nothing is sent to the controllers."""
+        return self.sent is not None and self._get("multi_intensity") not in (None, self.sent)
+
+    def forgotten(self):
+        """Asks the controllers themselves. They can start anew without anybody noticing."""
+        return False
+
+
+class NoLights(Lights):
+    """A handheld without lights around its sticks."""
+
+    def __init__(self):
+        super().__init__(None, None)
+
+    def find(self):
+        return False
+
+    def give_back(self):
+        return True
+
+
+class Rings(Lights):
+    effects = tuple(EFFECTS)
+
+    def __init__(self, sys_, memory, write_raw, log=None, names=("go:rgb:joystick_rings",)):
+        super().__init__(sys_, memory, names, log)
+        self.raw = write_raw
+        self.top = 255           # highest color value the driver takes
+
+    def _found(self):
+        top = (self._get("multi_max_intensity") or "").split()
+        self.top = int(top[0]) if top and top[0].isdecimal() and int(top[0]) > 0 else 255
+
+    def _as_it_was(self):
+        """The driver has to be told a profile before anything else: until then it would
+        write elsewhere."""
+        was = {k: self._get(k) for k in ("profile", "mode", "enabled")}
+        if not self._set("profile", PROFILE):
+            return None
+        # Reading the effect makes the driver fetch the whole profile from the controllers.
+        return {**was, "ours": {k: self._get(k) for k in ("effect", "multi_intensity", "brightness", "speed")}}
+
+    def _put_back(self, was):
         ok = self._set("profile", PROFILE)
+        old = (was["ours"].get("multi_intensity") or "").split()
+        if old and all(v.isdecimal() for v in old) and max(map(int, old)) > self.top:
+            # From before the driver had a limit. The same color again, as bright as it goes.
+            was["ours"]["multi_intensity"] = " ".join(str(round(int(v) * self.top / max(map(int, old)))) for v in old)
         for k in ("speed", "multi_intensity", "brightness", "effect"):
             if was["ours"].get(k):
                 ok = self._set(k, was["ours"][k]) and ok
         if was.get("profile") in ("1", "2", "3"):
             ok = self._set("profile", was["profile"]) and ok
         for k in ("mode", "enabled"):
-            if was.get(k) not in (None, "", "unknown"):
+            if was.get(k) not in NOTHING:
                 ok = self._set(k, was[k]) and ok
-        self.state = self.sent = None
-        if ok:
-            os.remove(self.memory)
         return ok
+
+    def forgotten(self):
+        """Without a profile the driver accepts every color and shows none (Bazzite issue 6340)."""
+        if not self.state or self.state[0] in ("dark", "sides"):
+            return False
+        return self._sure("enabled") == "false" or self._sure("profile") not in (str(PROFILE), "unsure")
 
     # -------------------------------------------------------- showing
     def _level(self, rgb):
@@ -175,7 +255,3 @@ class Rings:
     def leave_sides(self):
         if self.state and self.state[0] == "sides":
             self.state = None
-
-    def changed_by_someone(self):
-        """Reads the driver's memory only, nothing is sent to the controllers."""
-        return self.sent is not None and self._get("multi_intensity") not in (None, self.sent)

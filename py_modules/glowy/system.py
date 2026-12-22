@@ -1,16 +1,15 @@
-"""Other plugins, and the plain-text report. Based on Steamy Legion."""
+"""Other plugins, and what the device calls itself. Based on Steamy Legion."""
 
 import json
 import os
 import platform
-import time
-
-from . import hw
 
 # Plugins that change the same things: what each one touches
 RIVALS = {
     "LegionGoRemapper": "lights and buttons",
     "HueSync": "lights",
+    "Ally Center": "lights",
+    "Ally LEDs": "lights",
     "Animation Changer": "startup movie",
 }
 
@@ -53,30 +52,3 @@ def device(s):
             "bios": s.read("/sys/class/dmi/id/bios_version"),
             "os": " ".join(release.get(k, "").strip('"') for k in ("NAME", "VERSION_ID", "BUILD_ID")).strip(),
             "kernel": platform.release()}
-
-
-def report(s, data, events):
-    """Everything needed to understand a problem, and nothing about the person."""
-    out = [f"Glowy Legion report, {time.strftime('%Y-%m-%d %H:%M')}"]
-    for title, part in data.items():
-        out += ["", f"== {title}"]
-        out += [f"{k}: {v}" for k, v in part.items()] if isinstance(part, dict) else [str(v) for v in part]
-    out += ["", "== lights as the driver sees them"]
-    for d in s.glob("/sys/class/leds/*"):
-        out.append(d)
-        if "joystick" in d:
-            out += [f"  {n}: {s.read(f'{d}/{n}')}" for n in (
-                "enabled", "mode", "profile", "effect", "effect_index", "multi_index", "multi_intensity",
-                "multi_max_intensity", "brightness", "max_brightness", "speed")]
-    out += ["", "== controllers"]
-    for d in s.glob("/sys/bus/hid/devices/*:17EF:*"):
-        out.append(d)
-        out += [f"  {n}: {s.read(f'{d}/{n}')}" for n in (
-            "firmware_version", "os_mode", "mode", "rumble_intensity", "left_handle/firmware_version",
-            "right_handle/firmware_version") if s.read(f"{d}/{n}") is not None]
-    out += [f"button channel: {hw.find_hidraw(s)}", f"USB: {hw.find_usb(s)}",
-            f"vibration listening point: {s.glob('/dev/usbmon*')}"]
-    out += ["", "== what happened"]
-    out += [f"{time.strftime('%H:%M:%S', time.localtime(at))} {code} {' '.join(f'{k}={v}' for k, v in kw.items())}"
-            for at, code, kw in events]
-    return "\n".join(out) + "\n"

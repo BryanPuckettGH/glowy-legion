@@ -20,13 +20,18 @@ HEADER = struct.Struct("<QBBBBHbbqiiII8siiII")   # struct usbmon_packet, 64 byte
 RING_SIZE = 5 | 0x92 << 8                        # MON_IOCQ_RING_SIZE
 MFETCH = 3 << 30 | 16 << 16 | 0x92 << 8 | 7      # MON_IOCX_MFETCH
 BATCH = 512
-INTERRUPT = 1
+INTERRUPT, CONTROL = 1, 2
 LONGEST_S = 4      # a "stop" that got lost must not leave the lights on
 
 
-def motors(packet, data, device):
+def motors(packet, data, device, language="xbox"):
     """(strong, weak) from 0 to 1 if this is a rumble command to `device`, else None."""
     _, kind, transfer, endpoint, dev = packet[:5]
+    if language == "asus":     # ROG Ally X and later, as in the driver hid-asus-ally
+        if kind != ord("S") or transfer not in (INTERRUPT, CONTROL) or endpoint & 0x80 or dev != device or (
+                len(data) < 6 or data[0] != 0x0D or data[1] != 0x0F):
+            return None
+        return min(1.0, data[4] / 127), min(1.0, data[5] / 127)
     if kind != ord("S") or transfer != INTERRUPT or endpoint & 0x80 or dev != device:
         return None
     if len(data) < 5 or data[0] != 0x00 or data[1] != 0x08:     # Xbox 360 rumble message
@@ -35,8 +40,9 @@ def motors(packet, data, device):
 
 
 class Rumble:
-    def __init__(self, s, log=None):
+    def __init__(self, s, log=None, language="xbox", usb=hw.CONTROLLERS):
         self.s, self.log = s, log or (lambda msg: None)
+        self.language, self.usb = language, usb
         self.fd = self.ring = None
         self.where = None
         self.flush = 0
@@ -47,7 +53,7 @@ class Rumble:
         self.felt = False       # has any rumble ever been seen?
 
     def _open(self):
-        self.where = hw.find_usb(self.s)
+        self.where = hw.find_usb(self.s, self.usb)
         if not self.where:
             raise OSError(errno.ENODEV, "controllers not found")
         path = f"{self.s.root}/dev/usbmon{self.where[0]}"
@@ -81,7 +87,7 @@ class Rumble:
                 return 0.0, 0.0
         try:
             for packet, data in self._messages():
-                got = motors(packet, data, self.where[1])
+                got = motors(packet, data, self.where[1], self.language)
                 if got is not None:
                     self.level, self.at = got, now
                     self.felt = self.felt or max(got) > 0
@@ -113,6 +119,6 @@ class Rumble:
 
     def moved(self):
         """Reconnected controllers get a new number."""
-        if self.fd is not None and hw.find_usb(self.s) != self.where:
+        if self.fd is not None and hw.find_usb(self.s, self.usb) != self.where:
             self.close()
             self.retry_at = 0

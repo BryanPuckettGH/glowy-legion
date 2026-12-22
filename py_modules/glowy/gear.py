@@ -1,0 +1,140 @@
+"""What this app can do on each handheld. Who the device is comes from devices.py.
+
+Where the facts come from: the Linux drivers hid-lenovo-go, hid-lenovo-go-s, hid-msi and
+hid-oxp, and for the ROG Ally the protocol notes of HueSync and Ally LEDs (see README).
+Only the original Legion Go was ever in anybody's hands while this was written.
+"""
+
+from dataclasses import dataclass, replace
+
+from .controls import CONTROLS
+from .looks import LOOKS, REACTS
+from .rings import NoLights, Rings
+from .rings_ally import AllyRings
+from .rings_plain import PlainRings
+
+LENOVO = ("17ef", ("6182", "6183", "6184", "6185", "61eb", "61ec", "61ed", "61ee"))
+GO_S = ("1a86", ("e310", "e311"))
+CLAW = ("0db0", ("1901", "1902", "1903"))
+ALLY = ("0b05", ("1abe", "1b4c"))
+XBOX = ("045e", ("028e",))               # how the first ROG Ally's buttons call themselves
+
+# On a device that writes every change into its permanent memory, lights must not be
+# animated by us. These need no more than a few changes a day.
+CALM_LOOKS = ("solid", "breathe", "cycle", "spin")
+CALM_REACTS = ("battery", "cover", "daytime")
+
+
+@dataclass(frozen=True)
+class Gear:
+    rings: str = None           # which way to the lights, see make_rings below
+    led: tuple = ()             # names of the lights in /sys/class/leds
+    sides: object = False       # two colors at once? None: ask the person to look
+    calm: bool = False          # only changes now and then
+    remap: bool = False         # the back buttons take Lenovo's commands
+    reads: str = None           # where button presses come from: the controllers, or SteamOS's own gamepad
+    rumble: tuple = None        # (kind of message, USB ids)
+    usb: tuple = None           # to notice controllers that come and go
+    detach: bool = False
+    rare: bool = False          # SteamOS has no driver for these lights; somebody may have added one
+
+    @property
+    def lights(self):
+        return self.rings is not None
+
+
+GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, detach=True)
+# Same driver and same messages, but nobody has seen it take the direct commands (back
+# buttons, two sides). So those stay with the original until a report says they work.
+GO_2 = replace(GO, sides=False, remap=False)
+NONE = Gear()
+FAMILIES = {
+    "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", GO_S), usb=GO_S),
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("asus", ALLY), usb=ALLY),
+    "claw": Gear("plain", ("msi_claw:rgb:joystick_rings",), calm=True, usb=CLAW),
+    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX)),
+    "ayaneo": Gear("plain", ("ayaneo:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), rare=True),
+    "deck": NONE, "zotac": NONE, "gpd": NONE, "ayn": NONE,
+}
+MODELS = {
+    "go1": GO, "go2": GO_2,
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY),
+}
+# The newest Xbox Ally X: its right stick goes dark when the two sides are named.
+CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), reads="gamepad", rumble=("asus", ALLY), usb=ALLY)}
+
+
+def of(device):
+    """None on a handheld nobody has described: then nothing is changed."""
+    if not device["id"]:
+        return None
+    return CODES.get(device["code"]) or MODELS.get(device["id"]) or FAMILIES.get(device["family"])
+
+
+def looks(gear, effects):
+    """`effects`: what the lights can do by themselves. A rainbow that goes round always
+    needs that. The rest can be drawn by us, but not on a calm device."""
+    if not gear or not gear.lights:
+        return []
+    if gear.calm:
+        return [n for n in CALM_LOOKS if n == "solid" or LOOKS[n] in effects]
+    return [n for n in LOOKS if n != "spin" or LOOKS[n] in effects]
+
+
+def reacts(gear):
+    if not gear or not gear.lights:
+        return []
+    if gear.calm:
+        return list(CALM_REACTS)
+    without = (() if gear.rumble else ("vibration",)) + (() if gear.reads else ("buttons", "sticks"))
+    return [n for n in REACTS if n not in without]
+
+
+def extras(gear):
+    """The light messages and helpers that make sense here."""
+    if not gear or not gear.lights:
+        return []
+    if gear.calm:
+        return ["charge_glow", "save_battery"]
+    return (["also_vibration"] if gear.rumble else []) + (["idle_min"] if gear.reads else []) + [
+        "charge_glow", "also_battery", "also_charger", "also_hot", "save_battery"]
+
+
+def can(gear, effects, found=True):
+    """For the panel: what to show, and what to leave out. `found`: were the lights ever there?
+    Controllers that come off may only be away, so then it does not matter."""
+    lights = bool(gear and gear.lights)
+    if lights and not found and not gear.detach:
+        return {**can(replace(gear, rings=None), effects), "missing": not gear.rare}
+    return {"lights": lights, "missing": False, "looks": looks(gear, effects), "reacts": reacts(gear), "extras": extras(gear),
+            "drawn": lights and not gear.calm, "sides": gear.sides if gear else False,
+            "remap": bool(gear and gear.remap), "settings": bool(gear and gear.usb and gear.usb[0] in CONTROLS), "detach": bool(gear and gear.detach)}
+
+
+def fit(lights, can):
+    """Moves a choice from another handheld to something this one can show."""
+    out = dict(lights)
+    if not can["lights"]:
+        out["mode"] = None
+    for key in ("look", "react"):
+        if can[key + "s"] and out[key] not in can[key + "s"]:
+            out[key] = can[key + "s"][0]
+    if out["music_style"] == "spin" and "spin" not in can["looks"]:
+        out["music_style"] = "pulse"
+    if can["sides"] is False:
+        out["color_right"] = None
+    return out
+
+
+def make_rings(gear, s, memory, write_raw, log=None):
+    if not gear or not gear.lights:
+        return NoLights()
+    if gear.rings == "ally":
+        # Somebody may have added a driver that borrows the Legion Go S's name, so that Steam
+        # shows its own light settings. Then the lights are ordinary ones.
+        if s.glob("/sys/class/leds/go_s:rgb:joystick_rings*") or s.glob("/sys/class/leds/asus:rgb:joystick_rings*"):
+            return PlainRings(s, memory, ("go_s:rgb:joystick_rings", "asus:rgb:joystick_rings"), log=log)
+        return AllyRings(s, memory, ALLY, gear.led, gear.sides is True, log)
+    if gear.rings == "plain":
+        return PlainRings(s, memory, gear.led, gear.calm, log)
+    return Rings(s, memory, write_raw, log, gear.led)

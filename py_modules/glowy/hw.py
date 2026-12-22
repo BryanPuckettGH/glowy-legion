@@ -1,18 +1,20 @@
-"""Finding and touching the Legion Go's hardware. Everything goes through `Sys`, so
+"""Finding and touching the hardware. Everything goes through `Sys`, so
 the tests can swap in a pretend device.
 
 `Sys` comes from Steamy Legion, Copyright (c) 2026 Bryan Puckett, BSD-3-Clause.
 """
 
+import fcntl
 import glob
 import os
 import subprocess
+import time
 
-SUPPORTED = "83E1"
 VENDOR = "17ef"
 # Controller firmware before 2025 calls itself 618x, newer firmware 61Ex. The last
 # digit says how the controllers are used: Xbox mode, two kinds of DInput, FPS mode.
 PRODUCTS = ("6182", "6183", "6184", "6185", "61eb", "61ec", "61ed", "61ee")
+CONTROLLERS = (VENDOR, PRODUCTS)
 CLEAN_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}   # Decky's own library path breaks system programs
 
 
@@ -45,6 +47,26 @@ class Sys:
             self.log(f"write {path}={value} failed: {e}")
             return False
 
+    def feature(self, node, data):
+        """A message for the controller itself. `node` comes from find_hidraw."""
+        try:
+            fd = os.open(node, os.O_RDWR | os.O_NONBLOCK)
+            try:
+                fcntl.ioctl(fd, 3 << 30 | len(data) << 16 | ord("H") << 8 | 6, data)      # HIDIOCSFEATURE
+            finally:
+                os.close(fd)
+            return True
+        except OSError as e:
+            self.log(f"message to {node} failed: {e}")
+            return False
+
+    def born(self, path):
+        """Another number means that the device went away and came back."""
+        try:
+            return os.stat(self.root + path).st_ino
+        except OSError:
+            return None
+
     def glob(self, pattern):
         return sorted(p[len(self.root):] for p in glob.glob(self.root + pattern))
 
@@ -52,11 +74,16 @@ class Sys:
         return os.path.realpath(self.root + path)[len(os.path.realpath(self.root)) if self.root else 0:]
 
 
+def slept():
+    """Seconds this device has been asleep since it was started."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
 def temperature(s):
     """The hotter one of processor and graphics, in °C."""
     out = []
     for h in s.glob("/sys/class/hwmon/hwmon*"):
-        if s.read(f"{h}/name") in ("k10temp", "amdgpu"):
+        if s.read(f"{h}/name") in ("k10temp", "amdgpu", "coretemp"):
             t = s.num(f"{h}/temp1_input", 1000)
             if t is not None and 0 < t < 130:
                 out.append(t)
@@ -78,15 +105,16 @@ def charged(s):
     return pct is not None and (pct >= 100 or "Full" in status or pct >= 75 and "Not charging" in status)
 
 
-def find_hidraw(s):
+def find_hidraw(s, usb=CONTROLLERS):
     """The controllers' configuration channel: it carries every button and takes the
-    remapping commands. InputPlumber may have moved the node out of the way."""
-    for raw in s.glob("/sys/class/hidraw/hidraw*"):
+    remapping commands. InputPlumber may have moved the node out of the way. On a ROG Ally
+    it is the part that also has the vibration setting."""
+    for raw in sorted(s.glob("/sys/class/hidraw/hidraw*"), key=lambda r: s.read(f"{r}/device/vibration_intensity") is None):
         info = (s.read(f"{raw}/device/uevent") or "").lower()
-        if not any(f"0000{VENDOR}:0000{p}" in info for p in PRODUCTS):
+        if not any(f"0000{usb[0]}:0000{p}" in info for p in usb[1]):
             continue
         interface = s.real(f"{raw}/device").rsplit("/", 1)[0]
-        if s.read(f"{interface}/bInterfaceNumber") != "02":
+        if s.read(f"{raw}/device/vibration_intensity") is None and s.read(f"{interface}/bInterfaceNumber") != "02":
             continue
         name = raw.rsplit("/", 1)[1]
         for node in (f"/dev/{name}", f"/dev/inputplumber/sources/{name}"):
@@ -95,11 +123,11 @@ def find_hidraw(s):
     return None
 
 
-def find_usb(s):
+def find_usb(s, usb=CONTROLLERS):
     """(bus, device) numbers of the controllers."""
     for f in s.glob("/sys/bus/usb/devices/*/idVendor"):
         d = f.rsplit("/", 1)[0]
-        if s.read(f) == VENDOR and s.read(f"{d}/idProduct") in PRODUCTS:
+        if s.read(f) == usb[0] and s.read(f"{d}/idProduct") in usb[1]:
             bus, dev = s.num(f"{d}/busnum"), s.num(f"{d}/devnum")
             if bus and dev:
                 return int(bus), int(dev)

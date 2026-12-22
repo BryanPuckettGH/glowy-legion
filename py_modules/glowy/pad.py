@@ -1,5 +1,5 @@
-"""The controllers: reading which buttons are pressed, giving the back buttons other
-jobs, and the settings Lenovo's Linux driver offers.
+"""The controllers of the original Legion Go: reading which buttons are pressed, and
+giving the back buttons other jobs.
 
 The remapping commands come from LegionGoRemapper, Copyright (c) 2023 Aarron Lee,
 BSD-3-Clause. Button positions in the report: Handheld Daemon and InputPlumber docs.
@@ -41,6 +41,7 @@ def pressed(report):
 
 class Pad:
     """Used twice: the light engine has one to listen, the plugin has one to send."""
+    heard = True       # this channel carries every button, so silence means that nobody plays
 
     def __init__(self, s, log=None):
         self.s, self.log = s, log or (lambda msg: None)
@@ -121,36 +122,3 @@ class Pad:
         self.held = held
         x1, y1, x2, y2 = ((r[i] - 128) / 127 for i in STICKS)
         self.sticks = ((x1, -y1), (x2, -y2))
-
-
-# ------------------------------------------------------------ driver settings
-SETTINGS = {
-    # name: (files, allowed values)
-    "rumble": (("rumble_intensity",), ("off", "low", "medium", "high")),
-    "rumble_style": (("left_handle/rumble_mode", "right_handle/rumble_mode"), ("standard", "fps", "racing", "spg", "rpg")),
-    "touchpad": (("touchpad/enabled",), ("true", "false")),
-    "touchpad_rumble": (("touchpad/vibration_enabled",), ("true", "false")),
-}
-
-
-def folder(s):
-    for f in s.glob("/sys/bus/hid/devices/*:17EF:61E*/rumble_intensity"):
-        return f.rsplit("/", 1)[0]
-    return None
-
-
-def read_settings(s):
-    """What the controllers hold now. A setting that cannot be read is left out."""
-    d = folder(s)
-    out = {}
-    for name, (files, allowed) in SETTINGS.items() if d else ():
-        v = s.read(f"{d}/{files[0]}")
-        if v in allowed:
-            out[name] = v
-    return out
-
-
-def write_setting(s, name, value):
-    files, allowed = SETTINGS[name]
-    d = folder(s)
-    return bool(d and value in allowed) and all([s.write(f"{d}/{f}", value) for f in files])

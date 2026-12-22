@@ -1,4 +1,5 @@
-"""Glowy Legion: stick lights, back buttons and startup movies for the Legion Go.
+"""Glowy Legion: stick lights, back buttons and startup movies for the Legion Go and
+other handhelds.
 
 This file connects Decky, the panel and py_modules/glowy. The lights run in a thread
 of their own (engine.py), so nothing here can make them stutter.
@@ -12,17 +13,20 @@ import time
 from collections import deque
 
 import decky
-from glowy import colors, hw, options, settings as cfg, system, update
+from glowy import colors, devices, gear, goodbye, hw, options, report, settings as cfg, system, update
 from glowy.backups import Backups
+from glowy.controls import Controls
 from glowy.engine import Engine
+from glowy.gamepad import Gamepad
 from glowy.headset import Headset
 from glowy.kidmode import KidMode
 from glowy.movies import KEEP, MINE, Movies, kind, title
-from glowy.pad import BACK, JOBS, SETTINGS as PAD_SETTINGS, Pad, job_command, read_settings, write_setting
+from glowy.pad import BACK, JOBS, Pad, job_command
 from glowy.phone import Phone
-from glowy.rings import Rings
 from glowy.rumble import Rumble
 from glowy.sound import Listener
+
+goodbye.patch()         # or Decky would stop this app before it has put anything back
 
 SETTINGS = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
 RUNTIME = decky.DECKY_PLUGIN_RUNTIME_DIR
@@ -55,7 +59,10 @@ class Plugin:
         self.events = deque(maxlen=200)
         self.s = hw.Sys(log=decky.logger.warning)
         self.info = system.device(self.s)
-        self.supported = self.info["model"] == hw.SUPPORTED
+        self.device = devices.detect(self.s.read)
+        self.gear = gear.of(self.device)          # None on a handheld nobody has described
+        self.supported = self.gear is not None
+        self.controls = Controls(self.s, self.gear.usb[0] if self.supported and self.gear.usb else None)
         self.settings = cfg.load(SETTINGS)
         self.game = {"appid": None, "name": None}
         self.update = {"latest": None, "at": None}
@@ -66,9 +73,11 @@ class Plugin:
         self.kid = KidMode(os.path.join(decky.DECKY_HOME, "settings"))
         self.backups = Backups(update.OURS, self.info["model"], HOME)
         self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
-        self.rings = Rings(self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
-        self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), Rumble(self.s, decky.logger.info),
-                             Pad(self.s, decky.logger.info), decky.logger.error)
+        self.rings = gear.make_rings(self.gear, self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
+        rumble = Rumble(self.s, decky.logger.info, *(self.gear.rumble if self.supported and self.gear.rumble else ()))
+        reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads if self.supported else None)
+        self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), rumble,
+                             reads and reads(self.s, decky.logger.info), decky.logger.error)
         self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
         self.ears_until = 0.0
@@ -76,11 +85,12 @@ class Plugin:
         self.applied = {}             # back button jobs as last sent
         self.buttons_ok = True
         self.buttons_lock = asyncio.Lock()
-        self._event("started", version=VERSION, **self.info)
+        self._event("started", version=VERSION, handheld=self.device["name"], **self.info)
         self.task = None
         self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
         if not self.supported:
             return
+        await asyncio.to_thread(self.rings.find)
         self._configure()
         self.engine.start()
         await asyncio.to_thread(self._movie_at_start)
@@ -106,7 +116,8 @@ class Plugin:
         await self._headset(False)
         done = await asyncio.to_thread(self.engine.stop)
         await self._apply_buttons({})
-        self.engine.pad.close()
+        if self.engine.pad:
+            self.engine.pad.close()
         self.sender.close()
         decky.logger.info(f"Stopped; lights given back: {done}")
 
@@ -164,26 +175,38 @@ class Plugin:
             g[what] = copy.deepcopy(self.settings[what])
         return g[what]
 
+    def _can(self):
+        return gear.can(self.gear, self.rings.effects, self.rings.met)
+
+    def _sides(self):
+        """Can the two sticks differ? The original has to be asked, see side_test."""
+        return self.gear.sides if self.supported and self.gear.sides is not None else self.settings["sides"]
+
     def _configure(self):
-        s = self.settings
-        self.engine.configure({**self._in_use("lights"), **{k: s[k] for k in cfg.EVERYWHERE},
-                               "right_allowed": s["sides"] is True, "cover": s["covers"].get(self._appid())})
+        s, self.fitted = self.settings, self._can()
+        self.engine.configure({**gear.fit(self._in_use("lights"), self.fitted), **{k: s[k] for k in cfg.EVERYWHERE},
+                               "right_allowed": self._sides() is True, "cover": s["covers"].get(self._appid())})
 
     # ------------------------------------------------------------ watching
     async def _watch(self):
         """Controllers that come back, and other plugins."""
-        usb, n = await asyncio.to_thread(hw.find_usb, self.s), 0
+        usb, n = await asyncio.to_thread(self._usb), 0
+        self.asleep = hw.slept()
         await self._apply_buttons()
         await asyncio.to_thread(self._pad_again)
         while True:
             try:
-                now = await asyncio.to_thread(hw.find_usb, self.s)
+                if hw.slept() - self.asleep > 1:       # in case Steam did not say so
+                    await self.on_resume()
+                now = await asyncio.to_thread(self._usb)
                 if now != usb:
                     usb = now
                     self._event("controllers_changed", there=now is not None)
                     if now:
                         await self._remind_controllers()
                 await self._headset()
+                if self._can() != self.fitted:       # the lights turned up later, and now we know what they can do
+                    self._configure()
                 if n % 6 == 0:
                     self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
                     self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
@@ -194,13 +217,16 @@ class Plugin:
                 decky.logger.exception("watch error")
             await asyncio.sleep(WATCH_S)
 
+    def _usb(self):
+        return hw.find_usb(self.s, self.gear.usb) if self.gear.usb else None
+
     async def _headset(self, on=None):
         """Every few seconds, and at once when it is switched on or off."""
         on = self.settings["headset_mic"] if on is None else on
         await asyncio.to_thread(self.headset.look if on else self.headset.give_back)
 
     async def _remind_controllers(self):
-        self.engine.redo(1, 4)
+        self.engine.woke()
         self.applied = {}
         await asyncio.sleep(1)
         await self._apply_buttons()
@@ -208,7 +234,7 @@ class Plugin:
 
     async def _apply_buttons(self, wanted=None):
         """Sends only what changed. A button we never touched is never written to."""
-        if not self.supported:
+        if not self.supported or not self.gear.remap:
             return
         async with self.buttons_lock:
             wanted = self._in_use("buttons") if wanted is None else wanted
@@ -233,16 +259,22 @@ class Plugin:
 
     def _pad_again(self):
         """The controller settings chosen here, after a start or a reconnect."""
-        now = read_settings(self.s)
+        now = self.controls.read()
         for name, value in self.settings["pad"].items():
             if name in now and now[name] != value:
-                self.settings["originals"].setdefault(name, now[name])
-                write_setting(self.s, name, value)
+                self._remember_control(name)
+                self.controls.write(name, value)
         self._save()
+
+    def _remember_control(self, name):
+        """How it was before the first change, once."""
+        before = self.controls.raw(name)
+        if before:
+            self.settings["originals"].setdefault(name, before)
 
     def _pad_back(self):
         for name, value in list(self.settings["originals"].items()):
-            if name in PAD_SETTINGS and write_setting(self.s, name, value):
+            if self.controls.put_back(name, value):
                 del self.settings["originals"][name]
         self._save()
 
@@ -251,16 +283,18 @@ class Plugin:
         s = self.settings
         game = scope == "game" and self._appid() is not None
         own = {k: self._own(k) if game else None for k in ("lights", "buttons")}
+        can = self._can()
         return {
             "version": VERSION, "supported": self.supported, "model": self.info["model"],
+            "device": self.device, "can": can,
             "game": self.game, "scope": "game" if game else "all",
-            "lights": s["lights"] if own["lights"] is None else own["lights"],
+            "lights": gear.fit(s["lights"] if own["lights"] is None else own["lights"], can),
             "options": {k: options.of((s if own["lights"] is None else own)["lights"]["opts"], k) for k in options.OPTIONS},
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {k: s[k] for k in cfg.EVERYWHERE},
             "home": HOME, "headset": self.headset.now,
-            "sides": s["sides"], "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
+            "sides": self._sides(), "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
             "sister": self.plugins.get(update.SISTER), "frame": self._frame(),
@@ -276,10 +310,14 @@ class Plugin:
     async def get_frame(self):
         return self._frame()
 
+    def _light_ok(self, change):
+        can = self._can()
+        return (can["lights"] and isinstance(change, dict) and all(k in cfg.LIGHTS and cfg._ok(k, v) for k, v in change.items())
+                and change.get("look", "solid") in can["looks"] and ("react" not in change or change["react"] in can["reacts"]))
+
     @parents_only(False)
     async def set_light(self, change: dict, scope="all"):
-        if not self.supported or not isinstance(change, dict) or not all(
-                k in cfg.LIGHTS and cfg._ok(k, v) for k, v in change.items()):
+        if not self._light_ok(change):
             return False
         now = self._edit("lights", scope)
         now.update(cfg.merge(now, change))
@@ -293,13 +331,13 @@ class Plugin:
         """A color somebody is looking at but has not chosen yet."""
         if not change:
             self.engine.end_trial()
-        elif all(k in cfg.LIGHTS and k != "opts" and cfg._ok(k, v) for k, v in change.items()):
+        elif self._light_ok(change) and "opts" not in change:
             self.engine.try_out(change)
         return True
 
     @parents_only(False)
     async def set_button(self, button: str, job=None, scope="all"):
-        if button not in BACK or job is not None and job not in JOBS:
+        if not self._can()["remap"] or button not in BACK or job is not None and job not in JOBS:
             return False
         own = self._edit("buttons", scope)
         own.pop(button, None)
@@ -358,7 +396,7 @@ class Plugin:
     @parents_only(False)
     async def side_test(self, answer=None):
         """None: show red on the left and blue on the right. Then: were they different?"""
-        if not self.supported:
+        if not self.supported or self.gear.sides is not None:
             return False
         if answer is None:
             self.engine.try_out(SIDE_TEST, 90)
@@ -376,18 +414,16 @@ class Plugin:
         return True
 
     async def read_pad(self):
-        self.pad = await asyncio.to_thread(read_settings, self.s) if self.supported else {}
+        self.pad = await asyncio.to_thread(self.controls.read)
         return self.pad
 
     @parents_only(False)
     async def set_pad(self, name: str, value: str):
-        if not self.supported or name not in PAD_SETTINGS:
+        if name not in self.controls.all:
             return False
-        before = (await self.read_pad()).get(name)
-        if before and name not in self.settings["originals"]:
-            self.settings["originals"][name] = before
-            self._save()
-        ok = await asyncio.to_thread(write_setting, self.s, name, value)
+        await asyncio.to_thread(self._remember_control, name)
+        self._save()
+        ok = await asyncio.to_thread(self.controls.write, name, value)
         if ok:
             self.settings["pad"][name] = value
             self._save()
@@ -397,6 +433,8 @@ class Plugin:
 
     @parents_only("locked")
     async def set_movie(self, choice: str):
+        if not self.supported:
+            return "failed"
         try:
             error = await asyncio.to_thread(self.movies.use, choice)
         except OSError as e:
@@ -534,7 +572,9 @@ class Plugin:
 
     async def on_resume(self):
         self._event("woke")
-        self.engine.pad.active_at = time.monotonic()
+        if not self.supported:
+            return
+        self.asleep = hw.slept()
         await self._remind_controllers()
 
     # ------------------------------------------------------------ updates and the sister app
@@ -564,15 +604,17 @@ class Plugin:
 
     async def save_report(self):
         s = self.settings
-        data = {"device": {**self.info, "app": VERSION},
+        data = {"device": {**self.info, "app": VERSION, "taken for": self.device["name"] or "unknown", "code": self.device["code"]},
+                "what it offers": self._can(),
                 "now": {**self._frame(), "sides_differ": s["sides"], "buttons_ok": self.buttons_ok,
                         "temperature": self.engine.temp, "battery": self.engine.pct, "plugged_in": self.engine.plugged},
-                "lights": self._in_use("lights"), "buttons": self._in_use("buttons"),
+                "choices": self._in_use("lights"), "back buttons": self._in_use("buttons"),
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
                 "microphone level": self.engine.listener.levels or self.ears.levels or {},
                 "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
-        text = await asyncio.to_thread(system.report, self.s, data, list(self.events))
+        usb = self.gear.usb if self.supported else None
+        text = await asyncio.to_thread(report.write, self.s, data, list(self.events), usb)
         folder = os.path.join(HOME, "Desktop")
         folder = folder if os.path.isdir(folder) else HOME
         path = os.path.join(folder, time.strftime("glowy-legion-report-%Y%m%d-%H%M%S.txt"))
