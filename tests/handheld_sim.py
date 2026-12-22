@@ -91,11 +91,14 @@ LENOVO_STOCK = {"83E1": ((8, 15, 20), (15, 25, 30), (20, 32, 35)), "83N": ((8, 1
 
 
 class Kernel:
-    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False, watts="work", without=(), older=False):
+    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False, watts="work", without=(), older=False, bazzite=False):
         self.root, self.code, self.lights_cut = str(root), code, lights_cut
         self.one_memory = one_memory      # Lenovo: some BIOS versions have one set of watts for all modes
         self.watts = watts                # "work", "ignored", "unreadable" or "missing"
         self.older = older                # ROG Ally: Linux 7.2.7 or older (SteamOS before about 3.9.8). Claw A8: names an unknown mode "custom"
+        self.bazzite = bazzite            # the names and rules of Bazzite's kernel (7.3.9-ogc2, read Dec 22, 2026) where they differ
+        if bazzite:
+            self.lights_cut = False
         self.log, self.readonly, self.unreadable = [], set(), set()
         self.lights_deaf = self.low = False
         self.one_at_a_time = threading.RLock()
@@ -166,10 +169,16 @@ class Kernel:
         for k, v in (("sys_vendor", vendor), ("product_name", product), ("board_name", board), ("bios_version", "TEST"),
                      ("product_serial", "SECRET-SERIAL"), ("board_serial", "SECRET-BOARD"), ("product_uuid", "SECRET-UUID")):
             self.put(f"/sys/class/dmi/id/{k}", v, ro=True)
-        self.put("/etc/os-release", 'NAME="SteamOS"\nVERSION_ID="3.9.10"\n')
+        self.put("/etc/os-release", 'NAME="Bazzite"\nID=bazzite\nVERSION_ID=45\n' if self.bazzite else 'NAME="SteamOS"\nVERSION_ID="3.9.10"\n')
         self.put("/proc/sys/kernel/random/boot_id", boot, ro=True)
         self.bat = "/sys/class/power_supply/" + ("BATT" if self.code == "83E1" else "BAT1" if self.maker == "valve" else "BAT0")
         for k, v in (("type", "Battery"), ("capacity", 60), ("status", "Discharging"), ("serial_number", "SECRET-BATTERY")):
+            self.put(f"{self.bat}/{k}", v, ro=True)
+        full = 74 if x20 or self.code in ("83N0", "83N1", "RC72LA", "RC73XA") else 50        # watt-hours, rough
+        self.full_wh = full
+        flow = (("voltage_now", 7_700_000), ("current_now", 1_560_000), ("charge_now", int(full * 0.6 / 7.7 * 1e6))) if self.maker == "valve" else \
+            (("voltage_now", 15_400_000), ("power_now", 12_000_000), ("energy_now", int(full * 0.6 * 1e6)))      # the Deck counts in amperes
+        for k, v in flow:
             self.put(f"{self.bat}/{k}", v, ro=True)
         self.ac = "/sys/class/power_supply/" + {"asus": "AC0", "lenovo": "ACAD"}.get(self.maker, "ACAD")
         self.put(f"{self.ac}/type", "Mains", ro=True)
@@ -271,6 +280,8 @@ class Kernel:
         go_s = self.code in ("83L3", "83N6", "83Q2", "83Q3")
         tops = LENOVO_MAX["go_s" if go_s else "83E1" if self.code == "83E1" else "83N"]
         self._rails("lenovo-wmi-other-0", [(5, t) for t in tops])
+        for rail, v in zip(RAILS, (25, 30, 35)):      # the driver has this file; what it says on a real one is not known
+            self.put(f"{self.attrs}/{rail}/default_value", v, ro=True)
         self.kind = "go_s" if go_s else self.code if self.code == "83E1" else "83N"
         self.taken = set()
         self._other_watts("balanced")
@@ -288,7 +299,7 @@ class Kernel:
                       left_handle__auto_sleep_time="10", right_handle__auto_sleep_time="10")
 
     def _asus(self):
-        self._profile("asus-wmi", "low-power balanced performance")
+        self._profile("asus-wmi", "quiet balanced performance" if self.bazzite else "low-power balanced performance")
         self.put(f"{self.bat}/charge_control_end_threshold", 100)
         if self.code in ASUS_LIMITS:
             self._rails("asus-armoury", ASUS_LIMITS[self.code]["ac" if self.plugged else "dc"])
@@ -374,10 +385,11 @@ class Kernel:
                 points[f"pwm{fan}_auto_point{p}_temp"], points[f"pwm{fan}_auto_point{p}_pwm"] = t, v
         self.fan = self._hwmon("msi_wmi_platform", **points)
         self.factory = dict(points)
-        self._led("msi_claw:rgb:joystick_rings", "red green blue", "0 0 0", 100, enabled="true", effect="monocolor",
+        self._led("go:rgb:joystick_rings" if self.bazzite else "msi_claw:rgb:joystick_rings", "red green blue", "0 0 0", 100, enabled="true", effect="monocolor",
                   speed="10", effect_index="monocolor breathe chroma rainbow frostfire", speed_range="0-20")
         self._usb("0db0", "1901", button_m1="BTN_MODE", button_m2="BTN_MODE", button_mapping_options="BTN_MODE",
-                  rumble_intensity_left="100", rumble_intensity_right="100", mkeys_function="macro")
+                  rumble_intensity_left="100", rumble_intensity_right="100", mkeys_function="macro",
+                  **({"commit": ""} if self.bazzite else {}))      # there nothing is kept for good until 1 is written here
 
     def _zotac(self):
         self._profile("zotac_zone_platform", "low-power balanced performance custom")
@@ -391,14 +403,14 @@ class Kernel:
         self.fan = self._hwmon("gpdfan", fan1_input=3000, pwm1=100, pwm1_enable=2)
 
     def _oxp(self):
-        if self.code == "OXP-APEX":       # the fan and battery driver (oxpec) of SteamOS 3.9.10 does not know the OneXPlayer 3
+        if self.code == "OXP-APEX" or self.bazzite:      # the fan and battery driver (oxpec) of SteamOS 3.9.10 does not know the OneXPlayer 3
             self.fan = self._hwmon("oxp_ec", fan1_input=3000, pwm1=100, pwm1_enable=2)
             self.put(f"{self.bat}/charge_control_end_threshold", 100)
             self.put(f"{self.bat}/charge_behaviour", "[auto] inhibit-charge inhibit-charge-awake")
-        if self.code == "OXP-3":
+        if self.code == "OXP-3" and not self.bazzite:
             for extra in ("guide_button", "rear_logo"):
                 self._led(f"oxp:rgb:{extra}", "red green blue", "255 255 255", 100, effect="monocolor", effect_index="monocolor breathing")
-        self._led("oxp:rgb:joystick_rings", "red green blue", "36 34 153", 100, enabled="true", effect="aurora", speed="5",
+        self._led("go:rgb:joystick_rings" if self.bazzite else "oxp:rgb:joystick_rings", "red green blue", "36 34 153", 100, enabled="true", effect="aurora", speed="5",
                   effect_index="aurora birthday_cake flowing_light chroma_popping neon monocolor", speed_range="0-9",
                   enabled_index="false true")
         self.put(f"{self.led}/multi_max_intensity", "255 255 255", ro=True)
@@ -436,7 +448,7 @@ class Kernel:
             self.rings["by"] = "files"
             self._led_timing(name)
         if path == f"{PP}/profile":
-            if value not in self.get(f"{PP}/choices").split():
+            if value not in (self.get(f"{PP}/choices") or "").split():
                 no(errno.EINVAL)
             self.unreadable.discard(path)
             if self.maker == "lenovo":
@@ -445,7 +457,7 @@ class Kernel:
                 self._curves_off()
                 self._stock(value)
         elif name == "current_value" and any(r in folder for r in RAILS):
-            if "custom" in self.get(f"{PP}/choices").split() and self.get(f"{PP}/profile") != "custom":
+            if "custom" in (self.get(f"{PP}/choices") or "").split() and self.get(f"{PP}/profile") != "custom":
                 no(errno.EBUSY)
             lo, hi = int(self.get(f"{folder}/min_value")), int(self.get(f"{folder}/max_value"))
             if not value.isdecimal() or not lo <= int(value) <= hi:
@@ -586,7 +598,7 @@ class Kernel:
         """The ROG Ally's chip goes by the profile, and the watts files do not notice."""
         if self.code in ASUS_LIMITS:
             mode = mode or self.get(f"{PP}/profile") or "balanced"
-            self.chip = list(ALLY_STOCK["ac" if self.plugged else "dc"][("low-power", "balanced", "performance").index(mode)])
+            self.chip = list(ALLY_STOCK["ac" if self.plugged else "dc"][{"balanced": 1, "performance": 2}.get(mode, 0)])
 
     def _curves_off(self):
         for fan in (1, 2) if self.get(f"{self.fan}/name") else ():
@@ -599,6 +611,10 @@ class Kernel:
         if name.endswith("_enable"):
             if value not in (("1", "2", "3") if self.maker == "asus" else ("1", "2")):
                 no(errno.EINVAL)
+            if value == "1" and self.bazzite and self.maker == "asus":
+                points = [(int(self.get(f"{folder}/pwm{fan}_auto_point{p}_temp")), int(self.get(f"{folder}/pwm{fan}_auto_point{p}_pwm"))) for p in range(1, 9)]
+                if any(b[0] < a[0] or b[1] < a[1] for a, b in zip(points, points[1:])):
+                    no(errno.EINVAL)            # "fan curve: temperature decreases"
             if value != "1":
                 if self.maker == "asus":
                     self._curves_off()
@@ -742,6 +758,8 @@ class Kernel:
     def problems(self):
         out = []
         for path, value, result in self.log:
+            if self.older and self.vibration and path.endswith("/vibration_intensity"):
+                continue        # tried first, refused, and then told to the controller itself
             if result != "ok":
                 out.append(f"refused with {result}: {path} = {value}")
         out += self.led_notes

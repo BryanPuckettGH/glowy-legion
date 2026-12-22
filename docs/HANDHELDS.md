@@ -49,7 +49,10 @@ Startup movies, the choice of microphone, backups and the report are there on ev
 - Hearing the game, and feeling the vibration, on SteamOS
 - The choice of microphone. The faults are reported on the Steam Deck; whether others have them too is not known
 - Spin with sound on the Legion family: whether the rainbow keeps turning smoothly while its brightness changes
-- Startup movies outside the Steam Deck
+- Startup movies on a real device. Which file Steam looks for was read in Steam's own code
+- Connecting lost controllers again. On a Legion Go 2 it helped its owners; whether the original needs it is not sure
+- The vibration strength of a ROG Ally after sleep. Its controllers forget it, so the app sends it again
+- Anything on Bazzite
 - Turning files into movies inside Steam. It works in Chrome, which Steam's browser is based on
 - Whether the controllers of the Legion family write every color change to their memory. That is why looks they can do by themselves are left to them
 

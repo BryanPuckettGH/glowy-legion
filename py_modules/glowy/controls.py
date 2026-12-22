@@ -43,12 +43,17 @@ NOT_SET_YET = {"0 0": "100 100"}
 # The driver also says this when a controller did not answer. So it is never put back: for
 # minutes until a controller turns off, 0 means never, and a forgotten one would run empty.
 UNSURE = {"auto_off": "0"}
+# This file repeats what the driver was told once. The controllers forget it in their sleep, and nobody tells them again
+# (measured by the maker of Ally Fix, and to be read in hid-asus-ally.c).
+FORGOTTEN = {"asus": {"strength"}}
 
 
 class Controls:
     def __init__(self, s, kind, usb=None):
         self.s, self.kind, self.usb, self.all = s, kind, usb, CONTROLS.get(kind, {})
         self.sent = {}             # file: (what it says, what the controllers were told past it)
+        self.forgetful = FORGOTTEN.get(kind, set())
+        self.doubt = set()         # settings to send even if the file already says so
 
     def _files(self, name):
         """The files of a setting, or an empty list if they are not there (yet)."""
@@ -91,7 +96,11 @@ class Controls:
         """Only what differs: the controllers buzz each time their vibration is set. None: leave it."""
         files = self._files(name)
         texts = texts if len(texts) == len(files) else texts[:1] * len(files)
-        return bool(files) and all([t is None or self._ask(f) == t or self._tell(f, t) for f, t in zip(files, texts)])
+        sure = name not in self.doubt
+        ok = bool(files) and all([t is None or sure and self._ask(f) == t or self._tell(f, t) for f, t in zip(files, texts)])
+        if ok:
+            self.doubt.discard(name)
+        return ok
 
     def _tell(self, file, text):
         self.sent.pop(file, None)
@@ -109,5 +118,6 @@ class Controls:
         return ok
 
     def forget(self):
-        """After sleep or a reconnect the driver has sent its own number again."""
+        """After a start, sleep or a reconnect nobody knows what the controllers were told past the file."""
         self.sent.clear()
+        self.doubt = set(self.forgetful)

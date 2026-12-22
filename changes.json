@@ -4,10 +4,12 @@
     "date": "2026-12-22",
     "changes": [
       "New: the app speaks Spanish, German, French, Portuguese and Chinese. It follows the language of Steam. A computer translated it, so tell us if something sounds odd.",
+      "Better: your startup movie plays by itself now. You no longer have to pick it in Steam first. If Steam plays another one, the app says why and opens the right page.",
+      "New: \"Buttons do nothing?\" under Advanced, Help. After sleep SteamOS can lose the controllers, and this can bring them back, by touch. On the Legion Go and Legion Go 2 the app also tries it by itself, and you can turn that off.",
       "New: a list of the games that have their own lights or buttons, under Advanced, Your settings. One press takes a game back to the settings for all games.",
-      "Better: a window fades at the bottom while there is more below.",
-      "Better: \"Put everything back\" names exactly what it puts back on your handheld.",
-      "Better: clearer words in Light messages."
+      "Fixed: a ROG Ally went back to full vibration after sleep.",
+      "Fixed: the lights of a OneXPlayer were not found on Bazzite.",
+      "Better: \"Put everything back\" names exactly what it puts back on your handheld. A window fades at the bottom while there is more below."
     ]
   },
   {

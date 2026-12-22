@@ -289,6 +289,16 @@ export const es: Strings = {
     putBackDone: "Todo está como estaba.",
   },
 
+  reconnect: {
+    open: "¿Los botones no hacen nada?", openHelp: "Vuelve a conectar los mandos",
+    text: "A veces SteamOS pierde los mandos, sobre todo después de dormir. Las luces van, pero ningún botón responde. Esto los vuelve a conectar. Si hay un juego abierto, quizá tengas que abrirlo otra vez.",
+    press: "Volver a conectarlos", working: "Conectando ...", back: "Conectados. Prueba un botón.",
+    still: "No ha servido. Apaga la consola y enciéndela otra vez.",
+    auto: "Que lo haga solo", autoHelp: "Solo si SteamOS los ha perdido",
+    wasLost: "SteamOS había perdido los mandos. Ya están conectados otra vez.",
+    isLost: "SteamOS ha perdido los mandos. Apaga la consola y enciéndela otra vez.",
+  },
+
   help: {
     open: "Ayuda y comentarios", openHelp: "Algo va mal o algo funciona bien",
     title: "Cuéntanos qué tal va", working: "Escribiendo un informe ...", failed: "No se ha podido guardar el informe. ¿Queda espacio en la consola?",

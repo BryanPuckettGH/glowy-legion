@@ -47,6 +47,7 @@ export type Extras = {
   save_battery: boolean;
   idle_min: number;
   mic: "steam" | "headset" | "built_in";
+  reconnect: boolean;
 };
 export type Frame = {
   left: string;
@@ -103,6 +104,8 @@ export type State = {
   games: OwnGame[];
   extras: Extras;
   home: string;
+  /** Is InputPlumber in charge of the controllers? Then it can be started again. */
+  reconnect: boolean;
   headset: { state: "off" | "ready" | "other" | "none" | "failed" | "no_sound"; name: string | null };
   sides: boolean | null;
   movie: string;
@@ -134,6 +137,7 @@ export const api = {
   setButton: callable<[button: string, job: string | null, scope: Scope], boolean>("set_button"),
   likeEveryGame: callable<[what: "lights" | "buttons"], boolean>("like_every_game"),
   setExtra: callable<[name: keyof Extras, value: boolean | number | string], boolean>("set_extra"),
+  connectControllers: callable<[], boolean>("connect_controllers"),
   testMic: callable<[on: boolean], boolean>("test_mic"),
   getMic: callable<[], { loud: number; on: boolean; heard: boolean; error: string | null }>("get_mic"),
   sideTest: callable<[answer: boolean | null], boolean>("side_test"),

@@ -208,6 +208,8 @@ const CSS = `
 .gl-progress { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin: 14px 0 6px; }
 .gl-progress > div { height: 100%; background: linear-gradient(90deg, #a78bfa, #f472b6); transition: width .3s; }
 .gl-big { font-size: 17px; font-weight: 700; }
+.gl-say { font-size: 14px; line-height: 1.45; }
+.gl-answer { min-height: 24px; margin-bottom: 8px; font-size: 15px; text-align: center; }
 .gl-clip { display: inline-block; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .gl-favorites { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 4px; }
 .gl-favorite { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; }

@@ -150,6 +150,15 @@ def find_usb(s, usb=CONTROLLERS):
     return None
 
 
+def ask(*args, timeout=5):
+    """What a system program says, or None if it is missing, fails or takes too long."""
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout, env=CLEAN_ENV)
+        return r.stdout if r.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
 def run(*args, timeout=5):
     try:
         return subprocess.run(args, capture_output=True, timeout=timeout, env=CLEAN_ENV).returncode == 0

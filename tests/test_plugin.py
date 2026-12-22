@@ -37,8 +37,9 @@ def app(tmp_path, monkeypatch):
     decky.DECKY_USER_HOME, decky.DECKY_HOME, decky.DECKY_PLUGIN_DIR = str(home), str(home / "homebrew"), str(plugin)
     import main
     importlib.reload(main)
-    main.AGAIN_S = (0.2, 0.2)
+    main.AGAIN_S, main.LATE_S = (0.2, 0.2), 0.2
     monkeypatch.setattr(hw, "Sys", lambda log=None: s)
+    monkeypatch.setattr(hw, "ask", lambda *args, timeout=5: None)       # nothing of the real device
     s.home, s.top = home, root
     return main, s
 

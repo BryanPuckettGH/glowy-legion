@@ -289,6 +289,16 @@ export const fr: Strings = {
     putBackDone: "Tout est de nouveau comme avant.",
   },
 
+  reconnect: {
+    open: "Les boutons ne font rien ?", openHelp: "Reconnecte les manettes",
+    text: "Parfois SteamOS perd les manettes, surtout après la veille. Les lumières marchent, mais aucun bouton. Ceci les reconnecte. Si un jeu est ouvert, il faudra peut-être le relancer.",
+    press: "Les reconnecter", working: "Connexion ...", back: "Connectées. Essaie un bouton.",
+    still: "Ça n'a pas aidé. Éteins la console et rallume-la.",
+    auto: "Le faire tout seul", autoHelp: "Seulement si SteamOS les a perdues",
+    wasLost: "SteamOS avait perdu les manettes. Elles sont reconnectées.",
+    isLost: "SteamOS a perdu les manettes. Éteins la console et rallume-la.",
+  },
+
   help: {
     open: "Aide et retours", openHelp: "Quelque chose ne va pas, ou marche bien",
     title: "Dis-nous comment ça se passe", working: "Écriture d'un rapport ...", failed: "Impossible d'enregistrer le rapport. Reste-t-il de la place sur la console ?",

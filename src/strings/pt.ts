@@ -289,6 +289,16 @@ export const pt: Strings = {
     putBackDone: "Tudo voltou a ser como era.",
   },
 
+  reconnect: {
+    open: "Os botões não fazem nada?", openHelp: "Conecta os controles de novo",
+    text: "Às vezes o SteamOS perde os controles, quase sempre depois de dormir. As luzes funcionam, mas nenhum botão responde. Isto conecta os dois de novo. Se um jogo estiver aberto, talvez precise abrir de novo.",
+    press: "Conectar de novo", working: "Conectando ...", back: "Conectados. Teste um botão.",
+    still: "Não adiantou. Desligue o console e ligue de novo.",
+    auto: "Fazer isso sozinho", autoHelp: "Só quando o SteamOS os perdeu",
+    wasLost: "O SteamOS tinha perdido os controles. Já estão conectados de novo.",
+    isLost: "O SteamOS perdeu os controles. Desligue o console e ligue de novo.",
+  },
+
   help: {
     open: "Ajuda e comentários", openHelp: "Algo está errado, ou algo funciona bem",
     title: "Conte como está indo", working: "Escrevendo um relatório ...", failed: "Não deu para salvar o relatório. Há espaço no console?",

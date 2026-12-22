@@ -8,6 +8,7 @@ import { OwnGames } from "./games";
 import { HelpRow } from "./help";
 import { openSideTest } from "./lights";
 import { openMicTest } from "./mic";
+import { ReconnectRow } from "./reconnect";
 import { T } from "./strings";
 import { ACCENT } from "./styles";
 import { Group, Item, Note, Row, Tabs, Toggle, type Act } from "./ui";
@@ -93,6 +94,7 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
         {note && <Note>{note}</Note>}
       </Group>
       <Group title={A.groups.help}>
+        {state.reconnect && <ReconnectRow state={state} act={act} />}
         <HelpRow />
       </Group>
     </>

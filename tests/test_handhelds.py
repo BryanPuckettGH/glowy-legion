@@ -12,6 +12,7 @@ from fakes import put
 from handheld_sim import CODES, Kernel
 from glowy import devices, gear, hw, rumble, settings as cfg
 from glowy.gamepad import EVENT, Gamepad
+from glowy.movies import OTHERS
 from glowy.rings_ally import AllyRings
 from glowy.rings_plain import PlainRings
 from test_plugin import MOVIES, NAME, app, run, until         # noqa: F401  (app is a fixture)
@@ -74,6 +75,20 @@ def led(k, name):
 
 
 # ---------------------------------------------------------------- every one of them
+@pytest.mark.parametrize("code", ["OXP-APEX", "MS-1T52", "83E1"])
+def test_bazzite_gives_some_lights_another_name(on, code):
+    k, s, go = on(code, bazzite=True)
+
+    async def job(p):
+        assert (await p.get_state())["can"]["lights"]
+        await p.set_light({"mode": "look", "look": "solid", "color": "#ff0000"}, "all")
+        await until(lambda: led(k, "multi_intensity") == "255 0 0" or led(k, "multi_intensity") == "100 0 0")
+        assert await p.set_movie("one") is None
+        assert (s.home / MOVIES / OTHERS).read_bytes().endswith(b"one")
+    go(job)
+    assert not k.refused()
+
+
 @pytest.mark.parametrize("code", CODES)
 def test_looking_changes_nothing_and_a_report_always_works(on, code):
     k, s, go = on(code)
@@ -590,6 +605,24 @@ def test_vibration_strength_and_sleep_light_of_an_ally(on):
         assert await p.put_back()
     go(job)
     assert k.get(f"{pad}/vibration_intensity") == "100 100" and led(k, "sleep_animation") == "1"
+
+
+def test_an_ally_hears_its_vibration_strength_again_after_sleep(on):
+    """Its controllers forget it, while the file still shows it."""
+    k, s, go = on("RC73XA")
+
+    def told():
+        return sum("vibration_intensity" in path for path, _, _ in k.log)
+
+    async def job(p):
+        await p.on_resume()
+        assert not told()                                   # nothing was chosen here, so nothing is sent
+        assert await p.set_pad("strength", "25") and await p.set_pad("strength", "25")
+        before = told()
+        await p.on_resume()
+        assert told() == before + 3 and (await p.read_pad())["strength"] == "25"
+        assert await p.set_pad("strength", "25") and told() == before + 3
+    go(job)
 
 
 def test_vibration_strength_of_a_claw_goes_back_to_two_different_sides(on):

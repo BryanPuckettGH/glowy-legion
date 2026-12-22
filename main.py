@@ -25,6 +25,7 @@ from glowy.kidmode import KidMode
 from glowy.movies import KEEP, MINE, Movies, kind, title
 from glowy.pad import BACK, JOBS, Pad, job_command
 from glowy.phone import Phone
+from glowy.reconnect import Reconnect
 from glowy.rumble import Rumble
 from glowy.sound import Listener
 
@@ -38,6 +39,8 @@ UPDATE_EVERY_S = 6 * 3600
 WATCH_S = 5
 CELLS_S, PANEL_S = 60, 10      # how often the controllers' batteries are read while the panel is closed; how long it counts as open
 AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
+ASK_S = 1               # after InputPlumber was started again
+LATE_S = 7              # those of a ROG Ally come back at any time and give no sign, so once more
 SIDE_TEST = {"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "right_allowed": True,
              "brightness": 100, "also_vibration": False, "also_battery": False, "also_hot": False,
              "also_charger": False, "charge_glow": False, "idle_min": 0, "save_battery": False}
@@ -85,6 +88,7 @@ class Plugin:
         self.cells = Cells(self.s, decky.logger.info)
         self.engine.cells_low = self.cells.low
         self.cells_at = self.seen_at = -1e9
+        self.reconnect = Reconnect(self.s, "/sys/bus/hid/devices/*:17EF:61E*/rumble_intensity" if self.gear.detach else None, decky.logger.info)
         self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
         self.ears_until = 0.0
@@ -204,6 +208,7 @@ class Plugin:
         """Controllers that come back, and other plugins."""
         usb, n = await asyncio.to_thread(self._usb), 0
         self.asleep = hw.slept()
+        self.reconnect.stir(time.monotonic())
         await self._apply_buttons()
         await self._pad_again()
         while True:
@@ -214,10 +219,12 @@ class Plugin:
                 if now != usb:
                     usb = now
                     self._event("controllers_changed", there=now is not None)
+                    self.reconnect.stir(time.monotonic())
                     if now:
                         await self._remind_controllers()
                 await self._microphone()
                 await self._cells()
+                await self._look_for_controllers()
                 if self._can() != self.fitted:       # the lights turned up later, and now we know what they can do
                     self._configure()
                 if n % 6 == 0:
@@ -243,6 +250,20 @@ class Plugin:
             self._event("controller_low", side=side, pct=pct)
             await decky.emit("glowy_controller_low", side, pct)
 
+    async def _look_for_controllers(self):
+        """SteamOS can lose them, and then no button works. See reconnect.py."""
+        news = await asyncio.to_thread(self.reconnect.look, time.monotonic(), self.settings["reconnect"] and self.settings["held"])
+        if news == "holds":
+            if not self.settings["held"]:
+                self.settings["held"] = True
+                self._save()
+        elif news:
+            self._event("controllers_lost", now=news)
+            if news == "started":
+                await self._remind_controllers()
+            else:
+                await decky.emit("glowy_controllers_lost", news == "back")
+
     def _usb(self):
         return hw.find_usb(self.s, self.gear.usb) if self.gear.usb else None
 
@@ -254,7 +275,7 @@ class Plugin:
     async def _remind_controllers(self):
         self.engine.woke()
         self.applied = {}
-        for pause in AGAIN_S:         # only what is still missing is sent the second time
+        for pause in (*AGAIN_S, LATE_S) if self.controls.forgetful else AGAIN_S:      # only what is still missing is sent again
             await asyncio.sleep(pause)
             if self.stopping:
                 return
@@ -301,7 +322,7 @@ class Plugin:
             self.controls.forget()
             now = await asyncio.to_thread(self.controls.read)
             for name, value in list(self.settings["pad"].items()):
-                if name in now and now[name] != value:
+                if name in now and (now[name] != value or name in self.controls.doubt):
                     await self._control(name, value)
 
     async def _pad_back(self):
@@ -329,7 +350,7 @@ class Plugin:
                       for k, g in sorted(s["games"].items(), key=lambda x: x[1]["name"].lower())],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {**{k: s[k] for k in cfg.EVERYWHERE}, "headset_mic": s["mic"] == "headset"},      # older pages read the last one
-            "home": HOME, "headset": self.headset.now,
+            "home": HOME, "reconnect": self.reconnect.works, "headset": self.headset.now,
             "sides": self._sides(), "movie": s["movie"], "movie_files": self.movies.names, "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
@@ -651,9 +672,22 @@ class Plugin:
     async def delete_backup(self, place: str, name: str):
         return await asyncio.to_thread(self.backups.delete, place, name)
 
+    async def connect_controllers(self):
+        """For somebody whose buttons do nothing: the same by hand, on every handheld that has InputPlumber."""
+        self._event("controllers_by_hand")
+        if not await asyncio.to_thread(self.reconnect.start_again):
+            return False
+        for _ in range(10):
+            await asyncio.sleep(ASK_S)
+            if await asyncio.to_thread(self.reconnect.holds):
+                self.task and asyncio.get_running_loop().create_task(self._remind_controllers())
+                return True
+        return False
+
     async def on_resume(self):
         self._event("woke")
         self.asleep = hw.slept()
+        self.reconnect.stir(time.monotonic())
         await self._remind_controllers()
 
     # ------------------------------------------------------------ updates and the sister app
@@ -700,6 +734,7 @@ class Plugin:
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
                 "microphone level": self.engine.listener.levels or self.ears.levels or {},
+                "InputPlumber": await asyncio.to_thread(self.reconnect.describe),
                 "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
         text = await asyncio.to_thread(report.write, self.s, data, list(self.events), self.gear.usb)
         folder = os.path.join(HOME, "Desktop")

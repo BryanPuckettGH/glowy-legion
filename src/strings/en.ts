@@ -290,6 +290,16 @@ export const en = {
     putBackDone: "Everything is back the way it was.",
   },
 
+  reconnect: {
+    open: "Buttons do nothing?", openHelp: "Connects the controllers again",
+    text: "Sometimes SteamOS loses the controllers, mostly after sleep. The lights work, but no button does. This connects them again. A game that is open may have to be started again.",
+    press: "Connect them again", working: "Connecting ...", back: "Connected. Try a button.",
+    still: "That did not help. Turn the handheld off and on again.",
+    auto: "Do this by itself", autoHelp: "Only when SteamOS has lost them",
+    wasLost: "SteamOS had lost the controllers. They are connected again.",
+    isLost: "SteamOS has lost the controllers. Turn the handheld off and on again.",
+  },
+
   help: {
     open: "Help and feedback", openHelp: "Something is wrong, or something works well",
     title: "Tell us how it goes", working: "Writing a report ...", failed: "The report could not be saved. Is there room on this device?",

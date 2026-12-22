@@ -53,8 +53,9 @@ NONE = Gear()
 FAMILIES = {
     "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", GO_S), usb=GO_S, controls="go_s"),
     "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus"),
+    # Bazzite gives the lights of these two the name that a Legion Go has on SteamOS.
     "claw": Gear("plain", ("msi_claw:rgb:joystick_rings", "go:rgb:joystick_rings"), calm=True, usb=CLAW, controls="msi"),
-    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), usb=OXP, controls="oxp"),
+    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings", "go:rgb:joystick_rings"), reads="gamepad", rumble=("xbox", XBOX), usb=OXP, controls="oxp"),
     "ayaneo": Gear("plain", ("ayaneo:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), rare=True),
     "deck": NONE, "zotac": NONE, "gpd": NONE, "ayn": NONE,
 }

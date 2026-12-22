@@ -184,6 +184,10 @@ export default definePlugin(() => {
     toaster.toast({ title: T.name, body: T.controller.low(side, pct), icon });
   });
 
+  const lost = addEventListener<[back: boolean]>("glowy_controllers_lost", (back) => {
+    toaster.toast({ title: T.name, body: back ? T.reconnect.wasLost : T.reconnect.isLost, icon });
+  });
+
   let hook: { unregister: () => void } | undefined;
   try {
     type Register = (cb: () => void) => { unregister: () => void };
@@ -211,6 +215,7 @@ export default definePlugin(() => {
       clearInterval(gameTimer);
       stopReplacing();
       removeEventListener("glowy_controller_low", low);
+      removeEventListener("glowy_controllers_lost", lost);
       hook?.unregister();
     },
   };

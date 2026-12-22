@@ -289,6 +289,16 @@ export const de: Strings = {
     putBackDone: "Alles ist wieder wie vorher.",
   },
 
+  reconnect: {
+    open: "Kein Knopf geht?", openHelp: "Verbindet die Controller neu",
+    text: "Manchmal verliert SteamOS die Controller, meist nach dem Schlafen. Die Lichter gehen, aber kein Knopf. Das hier verbindet sie neu. Ein offenes Spiel musst du danach vielleicht neu starten.",
+    press: "Neu verbinden", working: "Verbinde ...", back: "Verbunden. Probier einen Knopf.",
+    still: "Das hat nicht geholfen. Schalte das Gerät aus und wieder ein.",
+    auto: "Von selbst machen", autoHelp: "Nur wenn SteamOS sie verloren hat",
+    wasLost: "SteamOS hatte die Controller verloren. Sie sind wieder verbunden.",
+    isLost: "SteamOS hat die Controller verloren. Schalte das Gerät aus und wieder ein.",
+  },
+
   help: {
     open: "Hilfe und Rückmeldung", openHelp: "Etwas geht nicht, oder etwas geht gut",
     title: "Sag uns, wie es läuft", working: "Bericht wird geschrieben ...", failed: "Der Bericht ließ sich nicht speichern. Ist auf dem Gerät noch Platz?",

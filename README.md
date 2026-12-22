@@ -28,6 +28,8 @@ Made for the Lenovo Legion Go. Its partner [Steamy Legion](https://github.com/Br
 
 "Not yet" means: built from the source code of SteamOS and from what other makers measured, and tested on a simulated one. The app says so too. **You can change that:** press **Tell us** in the app, or open [a report](https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml). What each model can and cannot do, and why, is in [docs/HANDHELDS.md](docs/HANDHELDS.md).
 
+It is made for SteamOS. **Bazzite** should work too: on simulated handhelds everything did, on a real one nobody has tried it.
+
 ## Install
 
 You need Decky Loader. Turn off other apps for lights in Decky first, for example LegionGoRemapper, HueSync or Ally Center, or they will fight over the lights. There is no need to unzip anything.
@@ -72,7 +74,9 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 **Microphone in games:** pick the headset's microphone as soon as one is plugged in, or always the built-in one. People report both faults on the Steam Deck: [the headset is not heard](https://github.com/ValveSoftware/SteamOS/issues/2031), and [plain headphones switch the microphone off](https://github.com/ValveSoftware/SteamOS/issues/1346). A test shows whether you are heard. Bluetooth headsets are left alone.
 
-Lights and back buttons can be different for each game. **Advanced** lists the games that have their own, and one press takes a game back to the settings for all games. Nothing changes until you pick something, and **Put everything back** undoes all of it.
+**Buttons do nothing?** After sleep SteamOS can lose the controllers: the lights work, but no button does. **Advanced**, **Help** can connect them again, by touch. On the Legion Go and Legion Go 2 the app also does it by itself when SteamOS has clearly lost them, and tells you. That can be turned off in the same window. It starts one part of SteamOS again, [InputPlumber](https://github.com/ShadowBlip/InputPlumber/issues/736).
+
+Lights and back buttons can be different for each game. **Advanced** lists the games that have their own, and one press takes a game back to the settings for all games. No setting changes until you pick something, and **Put everything back** undoes all of it.
 
 ## Languages
 

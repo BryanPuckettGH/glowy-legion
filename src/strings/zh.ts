@@ -289,6 +289,16 @@ export const zh: Strings = {
     putBackDone: "全部恢复原样了。",
   },
 
+  reconnect: {
+    open: "按键没反应？", openHelp: "重新连接手柄",
+    text: "SteamOS 有时会丢失手柄，多半是在睡眠之后。灯还亮着，但按键都没反应。这里可以重新连接。如果游戏开着，可能要重新打开。",
+    press: "重新连接", working: "正在连接……", back: "已连接。按个键试试。",
+    still: "没有用。请把掌机关机再开机。",
+    auto: "自动重新连接", autoHelp: "只在 SteamOS 丢失手柄时",
+    wasLost: "SteamOS 刚才丢失了手柄，现在已重新连接。",
+    isLost: "SteamOS 丢失了手柄。请把掌机关机再开机。",
+  },
+
   help: {
     open: "帮助和反馈", openHelp: "有问题，或者有好用的地方",
     title: "告诉我们用得怎么样", working: "正在写报告 ...", failed: "报告保存不了。掌机上还有空间吗？",
