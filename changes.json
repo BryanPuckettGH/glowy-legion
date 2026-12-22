@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.2.1",
+    "date": "2026-12-22",
+    "changes": [
+      "Fixed: the microphone lights stay dark in a quiet room. The app learns how loud the room and the fan are, and reacts only to what is louder.",
+      "Better: with Game sound the lights are fully dark when the game is silent.",
+      "Better: the Legion Go in the picture is black now, like the real one."
+    ]
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-22",
     "changes": [

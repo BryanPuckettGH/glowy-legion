@@ -65,7 +65,7 @@ export const T = {
       ["meter", "Loudness", "Green when quiet, red when loud"],
     ] as Option[],
     sense: "How well it hears",
-    senseHelp: "Higher also reacts to quiet sounds",
+    senseHelp: "Higher also reacts to quiet sounds. A silent room stays dark.",
     headset: "With a Bluetooth headset, the game can sound worse while its microphone is on.",
   },
   noCover: "Start a game to see its colors.",

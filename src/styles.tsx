@@ -92,9 +92,10 @@ const CSS = `
 
 /* The drawn Legion Go at the top */
 .gl-hero { position: relative; margin: 4px 0 8px; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, #241934 0%, #130d1c 70%); border: 1px solid ${CARD_BORDER}; overflow: hidden; }
-.gl-hero svg.gl-go { display: block; width: 100%; }
+.gl-go { position: relative; }
+.gl-go svg { display: block; width: 100%; }
 .gl-hero circle.lit { transition: stroke .13s linear; }
-.gl-screen { position: absolute; left: 24.5%; right: 24.5%; top: 14%; height: 66%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
+.gl-screen { position: absolute; left: 24.5%; right: 24.5%; top: 12%; height: 76%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
 .gl-screen b { font-size: 14px; line-height: 1.15; }
 .gl-bars { display: flex; align-items: center; gap: 2px; height: 24px; }
 .gl-bars i { width: 4px; border-radius: 2px; background: linear-gradient(#f472b6, #a78bfa); transition: height .1s linear; }

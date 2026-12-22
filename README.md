@@ -8,7 +8,7 @@ A [Decky Loader](https://decky.xyz/) plugin for the **original Lenovo Legion Go 
 
 *Screenshots come from a simulated Legion Go, not a real one.*
 
-> **Status:** version 1.2 passes its tests on a simulated Legion Go. It has not been tried on a real one yet. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status:** version 1.2 passes its tests on a simulated Legion Go. On a real one the lights and the microphone work, the rest is not confirmed yet. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## Install
 
@@ -78,7 +78,7 @@ It runs as root and talks to the controllers partly through commands that are no
 
 - The lights and settings through Lenovo's Linux driver in SteamOS 3.9, on a real device
 - Two different sides, which depends on the controllers' software
-- Hearing the game and the microphone, and feeling the vibration, on SteamOS
+- Hearing the game, and feeling the vibration, on SteamOS
 - The headset microphone switch. The fault is reported on the Steam Deck; whether the Legion Go has it too is not known
 - Startup movies outside the Steam Deck. If another movie plays, pick this one in Steam under Settings, Customization, Startup Movie
 - Turning files into movies inside Steam. It works in Chrome, which Steam's browser is based on

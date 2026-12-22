@@ -6,6 +6,7 @@ sound mode is chosen.
 """
 
 import array
+import collections
 import math
 import os
 import subprocess
@@ -20,11 +21,51 @@ RETRY_S = 5
 SILENCE_S = 30         # after this long, start over: the output may have changed
 
 
-class Analyzer:
-    """Splits sound into bass, middle and treble, each relative to what was loud lately,
-    so quiet and loud games both fill the lights."""
+class Room:
+    """How loud a room is when nobody makes a sound. A microphone always hears something:
+    its own hiss, the fan. Only what stands out from that counts.
+
+    The quietest moments of the last ten seconds are that level, because talking and music
+    have gaps. Sound that stays the same for two seconds is the room as well, for example
+    a fan that got faster."""
+
+    BLOCK = 12             # pieces, about half a second
+    BLOCKS = 20
+    STEADY = 4
 
     def __init__(self):
+        self.blocks = collections.deque(maxlen=self.BLOCKS)
+        self.piece, self.level = [], None      # None: not known yet
+
+    def hear(self, v):
+        if v < 1e-5:                           # nothing arrives at all, that is no room
+            self.piece = []
+            return
+        self.piece.append(v)
+        if len(self.piece) < self.BLOCK:
+            return
+        piece = sorted(self.piece)
+        self.piece = []
+        self.blocks.append((piece[2], piece[-3]))          # quiet and loud, without the odd ones
+        last = list(self.blocks)[-self.STEADY:]
+        if len(last) == self.STEADY and max(b for _, b in last) < 1.6 * min(a for a, _ in last):
+            self.blocks.clear()
+            self.blocks.extend(last)
+        self.level = min(a for a, _ in self.blocks)
+
+    def limit(self, sense):
+        """The slider: from five times as loud as the room down to 1.6 times."""
+        return max(0.002 * 10 ** ((50 - sense) / 50), self.level * 5 * (1.6 / 5) ** (sense / 100))
+
+
+class Analyzer:
+    """Splits sound into bass, middle and treble, each relative to what was loud lately,
+    so quiet and loud games both fill the lights. `room`: it comes from a microphone."""
+
+    def __init__(self, room=False):
+        self.room = Room() if room else None
+        self.hiss = dict.fromkeys(("bass", "mid", "treble"), 0.0)      # of the quiet room
+        self.limit = 0.0
         self.a = 1 - math.exp(-2 * math.pi * 150 / RATE)
         self.b = 1 - math.exp(-2 * math.pi * 1200 / RATE)
         self.l1 = self.l2 = self.m1 = 0.0
@@ -49,11 +90,40 @@ class Analyzer:
         self.rms = math.sqrt(total / n)
         # The slider sets how quiet a sound may be and still count.
         floor = 0.05 * 10 ** (-sense / 50)
+        if self.room:
+            return self._feed_room({"bass": math.sqrt(bass / n), "mid": math.sqrt(mid / n), "treble": math.sqrt(treble / n)}, sense)
         now = {"loud": self.rms, "bass": math.sqrt(bass / n), "mid": math.sqrt(mid / n), "treble": math.sqrt(treble / n)}
         for k, v in now.items():
             self.peak[k] = max(v, self.peak[k] * 0.996, floor * (1 if k == "loud" else 0.5))
             want = (v / self.peak[k]) ** 1.6 if self.rms > floor / 8 else 0.0
             self.out[k] = want if want > self.out[k] else self.out[k] + (want - self.out[k]) * 0.3
+        return self.out
+
+    def _feed_room(self, now, sense):
+        """Dark until something stands out from the room."""
+        # Without the bass: the rumble of a fan jumps up and down too much to compare.
+        voice = math.hypot(now["mid"], now["treble"])
+        self.room.hear(voice)
+        known = self.room.level is not None
+        self.limit = limit = self.room.limit(sense) if known else 0.0
+        heard = known and voice > limit
+        want = dict(QUIET)
+        if heard:
+            self.peak["loud"] = top = max(voice, self.peak["loud"] * 0.996, limit * 3)
+            want["loud"] = (voice - limit) / (top - limit)
+        elif known:
+            self.peak["loud"] *= 0.996
+        for k, v in now.items():
+            if heard:
+                over = max(0.0, v - 2 * self.hiss[k])
+                self.peak[k] = max(over, self.peak[k] * 0.996, limit)
+                want[k] = over / self.peak[k]
+            else:
+                self.hiss[k] += (v - self.hiss[k]) * 0.05
+        for k, v in want.items():
+            old = self.out[k]
+            now_ = v if v > old else old + (v - old) * 0.3
+            self.out[k] = now_ if now_ > 0.02 else 0.0
         return self.out
 
 
@@ -71,6 +141,7 @@ class Listener:
         self.now = dict(QUIET)
         self.heard_at = None     # last time any sound arrived
         self.error = None
+        self.levels = None       # for the report: how loud the room is, never what was said
         self.process = None
         self.run_id = 0
 
@@ -129,7 +200,7 @@ class Listener:
                 time.sleep(RETRY_S)
 
     def _hear(self, p, run_id):
-        ears = Analyzer()
+        ears = Analyzer(room=self.kind == "mic")
         silent = 0
         while self.run_id == run_id:
             data = p.stdout.read(CHUNK * 2)
@@ -139,6 +210,8 @@ class Listener:
             if self.run_id != run_id:
                 return
             self.now, self.error = out, None
+            if ears.room and ears.room.level is not None:
+                self.levels = {"room": round(ears.room.level, 5), "counts from": round(ears.limit, 5), "loudest": round(ears.peak["loud"], 5)}
             silent = 0 if ears.rms > 0.0002 else silent + 1
             if not silent:
                 self.heard_at = time.monotonic()

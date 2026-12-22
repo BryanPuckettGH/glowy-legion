@@ -105,17 +105,17 @@ def look(name, t, c1, c2, speed):
 
 
 def music(style, sound, c1, c2):
-    """`sound` has loud, bass, mid and treble, each 0 to 1."""
+    """`sound` has loud, bass, mid and treble, each 0 to 1. Silence is dark."""
     if style == "meter":
         c = ramp([(0, GREEN), (0.5, YELLOW), (0.85, RED)], sound["loud"])
-        c = dim(c, 0.08 + 0.92 * sound["loud"])
+        c = dim(c, sound["loud"])
         return c, c
     if style == "colors":
         top = max(sound["bass"], sound["mid"], sound["treble"], 0.01)
         c = tuple((sound[k] / top) ** 2 for k in ("bass", "mid", "treble"))
-        c = dim(c, 0.06 + 0.94 * sound["loud"])
+        c = dim(c, sound["loud"])
         return c, c
-    glow = 0.07
+    glow = 0.07 * min(1, 5 * sound["loud"])       # soft between the beats
     return (dim(c1[0], glow + (1 - glow) * sound["bass"]),
             dim(c2[1], glow + (1 - glow) * max(sound["mid"], sound["treble"])))
 

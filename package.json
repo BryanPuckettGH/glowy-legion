@@ -1,6 +1,6 @@
 {
   "name": "glowy-legion",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Stick lights, back buttons and startup movies for the original Lenovo Legion Go (83E1) on Decky Loader",
   "type": "module",
   "scripts": {

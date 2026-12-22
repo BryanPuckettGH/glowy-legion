@@ -7,7 +7,7 @@ import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 
 const A = T.advanced;
-const HEARD = 0.35;
+const HEARD = 0.2;
 
 function MicTest({ closeModal, close }: { closeModal?: () => void; close: () => void }) {
   const [loud, setLoud] = useState(0);

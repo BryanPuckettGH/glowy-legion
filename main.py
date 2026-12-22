@@ -567,6 +567,7 @@ class Plugin:
                 "lights": self._in_use("lights"), "buttons": self._in_use("buttons"),
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
+                "microphone level": self.engine.listener.levels or self.ears.levels or {},
                 "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
         text = await asyncio.to_thread(system.report, self.s, data, list(self.events))
         folder = os.path.join(HOME, "Desktop")

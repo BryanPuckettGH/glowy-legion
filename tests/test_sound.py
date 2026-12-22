@@ -1,9 +1,12 @@
 import array
 import math
 import os
+import random
 import subprocess
 import sys
 import time
+
+import pytest
 
 from glowy.sound import CHUNK, RATE, Analyzer, Listener, command
 
@@ -35,6 +38,45 @@ def test_silence_is_dark_and_noise_from_the_mic_stays_low():
     assert hear(array.array("h", [0] * RATE)).out["loud"] == 0
     assert hear(tone(200, volume=0.0004)).out["loud"] < 0.1
     assert hear(tone(200, volume=0.004), sense=100).out["loud"] > 0.9
+
+
+def room(seconds, hiss, fan=0.0, talk=None, seed=1):
+    """A microphone: hiss, the rumble and whoosh of a fan that wanders a little, and talking in short bursts."""
+    r = random.Random(seed)
+    low = mid = 0.0
+    out = array.array("h")
+    for i in range(int(RATE * seconds)):
+        t = i / RATE
+        low += 0.05 * (r.gauss(0, 1) - low)
+        mid += 0.4 * (r.gauss(0, 1) - mid)
+        v = hiss * r.gauss(0, 1) + fan * (1 + 0.2 * math.sin(t / 2)) * (4 * low + mid)
+        if talk and t % 0.6 < 0.3:
+            v += talk * math.sin(2 * math.pi * 300 * t) * math.sin(math.pi * (t % 0.6) / 0.3)
+        out.append(max(-32768, min(32767, round(v * 32767))))
+    return out
+
+
+@pytest.mark.parametrize("sense", [0, 50, 100])
+@pytest.mark.parametrize("hiss,fan", [(0.0005, 0), (0.004, 0), (0.02, 0), (0.002, 0.01), (0.005, 0.05)])
+def test_a_quiet_room_is_completely_dark(hiss, fan, sense):
+    ears, sound = Analyzer(room=True), room(8, hiss, fan)
+    shown = [ears.feed(sound[i:i + CHUNK], sense)["loud"] for i in range(0, len(sound) - CHUNK, CHUNK)]
+    assert max(shown) == 0 and max(ears.out.values()) == 0
+
+
+@pytest.mark.parametrize("hiss,fan", [(0.0005, 0), (0.004, 0), (0.005, 0.02)])
+def test_talking_lights_up_and_pauses_are_dark(hiss, fan):
+    ears = hear(room(4, hiss, fan), ears=Analyzer(room=True))
+    sound = room(6, hiss, fan, talk=0.15, seed=2)
+    shown = [ears.feed(sound[i:i + CHUNK])["loud"] for i in range(0, len(sound) - CHUNK, CHUNK)]
+    assert max(shown[:15]) > 0.8 and max(shown[-15:]) > 0.8 and min(shown[-15:]) < 0.15
+    assert hear(room(2, hiss, fan, seed=3), ears=ears).out["loud"] == 0
+
+
+def test_a_faster_fan_goes_dark_by_itself():
+    ears = hear(room(4, 0.002, 0.004), ears=Analyzer(room=True))
+    hear(room(4, 0.002, 0.03, seed=2), ears=ears)
+    assert ears.out["loud"] == 0
 
 
 def test_it_falls_again_after_a_beat():
