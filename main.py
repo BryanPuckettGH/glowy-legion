@@ -209,6 +209,8 @@ class Plugin:
         usb, n = await asyncio.to_thread(self._usb), 0
         self.asleep = hw.slept()
         self.reconnect.stir(time.monotonic())
+        if self.gear.detach and await asyncio.to_thread(self.reconnect.holds):
+            self._held()
         await self._apply_buttons()
         await self._pad_again()
         while True:
@@ -250,13 +252,17 @@ class Plugin:
             self._event("controller_low", side=side, pct=pct)
             await decky.emit("glowy_controller_low", side, pct)
 
+    def _held(self):
+        """InputPlumber is in charge here, so it may be started again when it loses the controllers."""
+        if not self.settings["held"]:
+            self.settings["held"] = True
+            self._save()
+
     async def _look_for_controllers(self):
         """SteamOS can lose them, and then no button works. See reconnect.py."""
         news = await asyncio.to_thread(self.reconnect.look, time.monotonic(), self.settings["reconnect"] and self.settings["held"])
         if news == "holds":
-            if not self.settings["held"]:
-                self.settings["held"] = True
-                self._save()
+            self._held()
         elif news:
             self._event("controllers_lost", now=news)
             if news == "started":
