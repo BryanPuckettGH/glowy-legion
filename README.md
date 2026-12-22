@@ -62,7 +62,7 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-lights/main/inst
 
 Glowy Legion is Glowy Lights now, because it works on more than one handheld. If you have it already, press **Update** as always. The app then shows the new name, and Decky's own list follows after the next restart of the handheld. Your settings, favorites, movies and backups stay.
 
-The back buttons, the vibration and the touchpad are moving to an app of their own, **Remappy Buttons**. As soon as it is out, this app offers it. When you install it, it takes over what you chose here, by itself, and this app no longer touches the buttons. Until then everything stays where it is.
+The back buttons, the vibration and the touchpad have an app of their own now, [Remappy Buttons](https://github.com/BryanPuckettGH/remappy-buttons). This app offers it: press **Get it**. It takes over what you chose here, by itself, and this app no longer touches the buttons. Until you install it, your choices keep working here.
 
 ## What it does
 
