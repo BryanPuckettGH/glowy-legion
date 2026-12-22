@@ -6,7 +6,7 @@ import type { Can, Lights, Options, State } from "./api";
 import { openColor, Swatches } from "./color";
 import { hour } from "./demo";
 import { T } from "./strings";
-import { Styles } from "./styles";
+import { ACCENT, Styles } from "./styles";
 import { Item, Press, Row, Slide, Tabs, Toggle, type Act } from "./ui";
 
 const O = T.options;
@@ -176,7 +176,7 @@ export function MoreOptions({ item, state, act, set }: { item: string; state: St
     });
   return (
     <Row>
-      <Item opens icon={<FaSlidersH size={14} />} title={O.title(name(item))} text={O.what[item] ?? O.what[item in FIELDS && FIELDS[item] === mine ? "mine" : "paint"]} press={open} />
+      <Item opens icon={<FaSlidersH size={14} color={ACCENT} />} title={O.title(name(item))} text={O.what[item] ?? O.what[item in FIELDS && FIELDS[item] === mine ? "mine" : "paint"]} press={open} />
     </Row>
   );
 }

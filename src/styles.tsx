@@ -44,6 +44,12 @@ const CSS = `
 
 /* A pop-up must fit the screen of a handheld: long ones scroll inside. */
 .gl-scroll { max-height: 62vh; overflow-y: auto; padding: 3px; }
+/* While there is more below, the bottom edge fades. Without anything to scroll nothing happens. */
+@property --gl-more { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes gl-more { 0%, 92% { --gl-more: 30px; } 100% { --gl-more: 0px; } }
+@supports (animation-timeline: scroll(self)) {
+  .gl-scroll { mask-image: linear-gradient(#000 calc(100% - var(--gl-more)), rgba(0,0,0,.12)); animation: gl-more linear; animation-timeline: scroll(self); }
+}
 .gl-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .gl-pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; font-size: 14px; font-weight: 600; }
 .gl-pick small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.35; color: ${TEXT_DIM}; }

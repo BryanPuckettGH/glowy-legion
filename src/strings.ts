@@ -168,9 +168,9 @@ export const T = {
     about: "Short signals on top of whatever the lights are doing.",
     list: [
       ["also_vibration", "Glow with the vibration", "Brighter when the game shakes"],
-      ["charge_glow", "Show charging", "While it charges, the color shows how full it is. Also when the lights are off. Change how under React, Battery"],
-      ["also_cells", "Controller almost empty", "Two slow red pulses and a message on the screen, from 15%"],
+      ["charge_glow", "Show charging", "The color shows how full it is, also when the lights are off"],
       ["also_battery", "Battery almost empty", "Two slow red pulses from 15%, every 20 seconds"],
+      ["also_cells", "Controller almost empty", "Two slow red pulses and a message on the screen, from 15%"],
       ["also_charger", "Charger plugged in", "Two green pulses"],
       ["also_hot", "Very hot", "Two orange pulses from 90°C"],
     ] as [keyof import("./api").Extras, string, string][],
