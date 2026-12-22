@@ -1,0 +1,543 @@
+"""Glowy Legion: stick lights, back buttons and startup movies for the Legion Go.
+
+This file connects Decky, the panel and py_modules/glowy. The lights run in a thread
+of their own (engine.py), so nothing here can make them stutter.
+"""
+
+import asyncio
+import copy
+import functools
+import os
+import time
+from collections import deque
+
+import decky
+from glowy import colors, hw, settings as cfg, system, update
+from glowy.backups import Backups
+from glowy.engine import Engine
+from glowy.kidmode import KidMode
+from glowy.movies import KEEP, MINE, Movies, kind, title
+from glowy.pad import BACK, JOBS, SETTINGS as PAD_SETTINGS, Pad, job_command, read_settings, write_setting
+from glowy.phone import Phone
+from glowy.rings import Rings
+from glowy.rumble import Rumble
+from glowy.sound import Listener
+
+SETTINGS = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
+RUNTIME = decky.DECKY_PLUGIN_RUNTIME_DIR
+HOME = decky.DECKY_USER_HOME
+VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
+UPDATE_EVERY_S = 6 * 3600
+WATCH_S = 5
+SIDE_TEST = {"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "right_allowed": True,
+             "brightness": 100, "also_vibration": False, "also_battery": False, "also_hot": False,
+             "also_charger": False, "charge_glow": False, "idle_min": 0, "save_battery": False}
+
+
+def parents_only(refused):
+    """For everything that changes a choice: with Kid Mode on it answers `refused`."""
+    def wrap(call):
+        @functools.wraps(call)
+        async def guarded(self, *args, **kw):
+            if self._locked():
+                return refused
+            if self._kid_mode():
+                self.kid.touch()
+            return await call(self, *args, **kw)
+        return guarded
+    return wrap
+
+
+class Plugin:
+    # ------------------------------------------------------------ start / stop
+    async def _main(self):
+        self.events = deque(maxlen=200)
+        self.s = hw.Sys(log=decky.logger.warning)
+        self.info = system.device(self.s)
+        self.supported = self.info["model"] == hw.SUPPORTED
+        self.settings = cfg.load(SETTINGS)
+        self.game = {"appid": None, "name": None}
+        self.update = {"latest": None, "at": None}
+        self.plugins, self.rivals = {}, []
+        self.sender = Pad(self.s, decky.logger.warning)
+        self.movies = Movies(HOME, os.path.join(decky.DECKY_PLUGIN_DIR, "movies"), RUNTIME,
+                             os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "my-movies"))
+        self.kid = KidMode(os.path.join(decky.DECKY_HOME, "settings"))
+        self.backups = Backups(update.OURS, self.info["model"], HOME)
+        self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
+        self.rings = Rings(self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
+        self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), Rumble(self.s, decky.logger.info),
+                             Pad(self.s, decky.logger.info), decky.logger.error)
+        self.pad = {}                 # the controllers' own settings, as last read
+        self.applied = {}             # back button jobs as last sent
+        self.buttons_ok = True
+        self.buttons_lock = asyncio.Lock()
+        self._event("started", version=VERSION, **self.info)
+        self.task = None
+        self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
+        if not self.supported:
+            return
+        self._configure()
+        self.engine.start()
+        await asyncio.to_thread(self._movie_at_start)
+        self.task = asyncio.get_running_loop().create_task(self._watch())
+
+    def _movie_at_start(self):
+        try:
+            if not self.movies.at_start(self.settings["movie"]):
+                self.settings["movie"] = "steam"
+                self._save()
+        except OSError as e:
+            decky.logger.error(f"movie: {e}")
+
+    async def _unload(self):
+        """Decky allows five seconds. Lights and buttons go back to how they were, the
+        choices stay saved. The startup movie stays too: it has to survive a restart."""
+        if not getattr(self, "supported", False):
+            return
+        if self.task:
+            self.task.cancel()
+        await self.phone.close()
+        done = await asyncio.to_thread(self.engine.stop)
+        await self._apply_buttons({})
+        self.engine.pad.close()
+        self.sender.close()
+        decky.logger.info(f"Stopped; lights given back: {done}")
+
+    async def _uninstall(self):
+        """Decky calls this for an update too. The choices stay in the settings, and
+        the next start brings them back."""
+        if getattr(self, "supported", False):
+            await asyncio.to_thread(self._pad_back)
+            await asyncio.to_thread(self.movies.use, "steam")
+
+    def _kid_mode(self):
+        """Steamy Legion switches Kid Mode on and off. Without it nobody could, so then
+        it does not count."""
+        return update.SISTER in self.plugins
+
+    def _locked(self):
+        return self._kid_mode() and self.kid.locked()
+
+    def _event(self, code, **kw):
+        self.events.append((time.time(), code, kw))
+        decky.logger.info(f"{code} {kw}")
+
+    def _save(self):
+        cfg.save(SETTINGS, self.settings)
+
+    async def unlock(self, pin: str):
+        """The PIN of Kid Mode. Opens both apps. """
+        how = await asyncio.to_thread(self.kid.unlock, str(pin))
+        self._event("unlock", how=how)
+        return {"how": how, **self.kid.view()}
+
+    async def lock(self):
+        self.kid.lock()
+        return True
+
+    # ------------------------------------------------------------ choices
+    def _appid(self):
+        return str(self.game["appid"]) if self.game["appid"] else None
+
+    def _own(self, what):
+        """This game's own `what` ("lights" or "buttons"), or None if it has none."""
+        g = self.settings["games"].get(self._appid())
+        return g[what] if g else None
+
+    def _in_use(self, what):
+        own = self._own(what)
+        return self.settings[what] if own is None else own
+
+    def _edit(self, what, scope):
+        """The choices to change. A game gets its own copy the first time."""
+        if scope != "game" or not self._appid():
+            return self.settings[what]
+        g = self.settings["games"].setdefault(self._appid(), {"name": self.game["name"] or "", "lights": None, "buttons": None})
+        if g[what] is None:
+            g[what] = copy.deepcopy(self.settings[what])
+        return g[what]
+
+    def _configure(self):
+        s = self.settings
+        self.engine.configure({**self._in_use("lights"), **{k: s[k] for k in cfg.EVERYWHERE},
+                               "right_allowed": s["sides"] is True, "cover": s["covers"].get(self._appid())})
+
+    # ------------------------------------------------------------ watching
+    async def _watch(self):
+        """Controllers that come back, and other plugins."""
+        usb, n = await asyncio.to_thread(hw.find_usb, self.s), 0
+        await self._apply_buttons()
+        await asyncio.to_thread(self._pad_again)
+        while True:
+            try:
+                now = await asyncio.to_thread(hw.find_usb, self.s)
+                if now != usb:
+                    usb = now
+                    self._event("controllers_changed", there=now is not None)
+                    if now:
+                        await self._remind_controllers()
+                if n % 6 == 0:
+                    self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
+                    self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
+                n += 1
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                decky.logger.exception("watch error")
+            await asyncio.sleep(WATCH_S)
+
+    async def _remind_controllers(self):
+        self.engine.redo(1, 4)
+        self.applied = {}
+        await asyncio.sleep(1)
+        await self._apply_buttons()
+        await asyncio.to_thread(self._pad_again)
+
+    async def _apply_buttons(self, wanted=None):
+        """Sends only what changed. A button we never touched is never written to."""
+        if not self.supported:
+            return
+        async with self.buttons_lock:
+            wanted = self._in_use("buttons") if wanted is None else wanted
+            touched = set(self.settings["touched"])
+            ok = True
+            for b in BACK:
+                job = wanted.get(b)
+                if not job and b not in touched or b in self.applied and self.applied[b] == job:
+                    continue
+                if job and b not in touched:
+                    touched.add(b)
+                    self.settings["touched"] = [x for x in BACK if x in touched]
+                    self._save()
+                # Twice, because a sleeping controller can miss the first one.
+                sent = [await asyncio.to_thread(self.sender.send, job_command(b, job)) for _ in range(2)]
+                if all(sent):
+                    self.applied[b] = job
+                else:
+                    ok = False
+                await asyncio.sleep(0.02)
+            self.buttons_ok = ok
+
+    def _pad_again(self):
+        """The controller settings chosen here, after a start or a reconnect."""
+        now = read_settings(self.s)
+        for name, value in self.settings["pad"].items():
+            if name in now and now[name] != value:
+                self.settings["originals"].setdefault(name, now[name])
+                write_setting(self.s, name, value)
+        self._save()
+
+    def _pad_back(self):
+        for name, value in list(self.settings["originals"].items()):
+            if name in PAD_SETTINGS and write_setting(self.s, name, value):
+                del self.settings["originals"][name]
+        self._save()
+
+    # ------------------------------------------------------------ for the panel
+    async def get_state(self, scope="all"):
+        s = self.settings
+        game = scope == "game" and self._appid() is not None
+        own = {k: self._own(k) if game else None for k in ("lights", "buttons")}
+        return {
+            "version": VERSION, "supported": self.supported, "model": self.info["model"],
+            "game": self.game, "scope": "game" if game else "all",
+            "lights": s["lights"] if own["lights"] is None else own["lights"],
+            "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
+            "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
+            "extras": {k: s[k] for k in cfg.EVERYWHERE},
+            "home": HOME, "sides": s["sides"], "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
+            "has_cover": self._appid() in s["covers"],
+            "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
+            "sister": self.plugins.get(update.SISTER), "frame": self._frame(),
+            "kid": self.kid.view() if self._kid_mode() else {"on": False, "locked": False, "open_s": 0, "wait_s": 0, "forgot": False},
+        }
+
+    def _frame(self):
+        e = self.engine
+        return {**e.shown, "problem": e.problem, "listening": e.listener.kind,
+                "heard": round(e.listener.now["loud"], 2), "felt": e.rumble.felt}
+
+    async def get_frame(self):
+        return self._frame()
+
+    @parents_only(False)
+    async def set_light(self, change: dict, scope="all"):
+        if not self.supported or not isinstance(change, dict) or not all(
+                k in cfg.LIGHTS and cfg._ok(k, v) for k, v in change.items()):
+            return False
+        self._edit("lights", scope).update(change)
+        self._save()
+        self._event("lights", scope=scope, **change)
+        self._configure()
+        return True
+
+    @parents_only(False)
+    async def try_light(self, change=None):
+        """A color somebody is looking at but has not chosen yet."""
+        if not change:
+            self.engine.end_trial()
+        elif all(k in ("color", "color2", "color_right") and cfg._ok(k, v) for k, v in change.items()):
+            self.engine.try_out(change)
+        return True
+
+    @parents_only(False)
+    async def set_button(self, button: str, job=None, scope="all"):
+        if button not in BACK or job is not None and job not in JOBS:
+            return False
+        own = self._edit("buttons", scope)
+        own.pop(button, None)
+        if job:
+            own[button] = job
+        self._save()
+        self._event("button", button=button, job=job, scope=scope)
+        await self._apply_buttons()
+        return self.buttons_ok
+
+    @parents_only(False)
+    async def like_every_game(self, what: str):
+        g = self.settings["games"].get(self._appid())
+        if g and what in ("lights", "buttons"):
+            g[what] = None
+            if g["lights"] is None and g["buttons"] is None:
+                del self.settings["games"][self._appid()]
+            self._save()
+            self._configure()
+            await self._apply_buttons()
+        return True
+
+    @parents_only(False)
+    async def set_extra(self, name: str, value):
+        if name not in cfg.EVERYWHERE or type(value) is not type(cfg.EVERYWHERE[name]) or (
+                name == "idle_min" and value not in cfg.IDLE):
+            return False
+        self.settings[name] = value
+        self._save()
+        self._configure()
+        return True
+
+    @parents_only(False)
+    async def side_test(self, answer=None):
+        """None: show red on the left and blue on the right. Then: were they different?"""
+        if not self.supported:
+            return False
+        if answer is None:
+            self.engine.try_out(SIDE_TEST, 90)
+            return True
+        self.settings["sides"] = answer is True
+        self._event("side_test", different=answer is True)
+        self._save()
+        self.engine.redo()
+        self._configure()
+        return True
+
+    async def stop_side_test(self):
+        self.engine.end_trial()
+        self.engine.redo()
+        return True
+
+    async def read_pad(self):
+        self.pad = await asyncio.to_thread(read_settings, self.s) if self.supported else {}
+        return self.pad
+
+    @parents_only(False)
+    async def set_pad(self, name: str, value: str):
+        if not self.supported or name not in PAD_SETTINGS:
+            return False
+        before = (await self.read_pad()).get(name)
+        if before and name not in self.settings["originals"]:
+            self.settings["originals"][name] = before
+            self._save()
+        ok = await asyncio.to_thread(write_setting, self.s, name, value)
+        if ok:
+            self.settings["pad"][name] = value
+            self._save()
+        now = (await self.read_pad()).get(name)
+        self._event("controller_setting", name=name, asked=value, now=now)
+        return ok and now == value
+
+    @parents_only("locked")
+    async def set_movie(self, choice: str):
+        try:
+            error = await asyncio.to_thread(self.movies.use, choice)
+        except OSError as e:
+            decky.logger.error(f"movie: {e}")
+            error = "failed"
+        self._event("movie", choice="own" if choice.startswith(MINE) else choice, error=error)
+        if not error:
+            self.settings["movie"] = choice
+            self._save()
+        return error
+
+    # A movie of one's own: it arrives (from a phone or a folder), the panel reads it
+    # with movie_part("incoming"), turns it into WebM, and sends that back.
+    def _from_phone(self, name):
+        self.movies.incoming_name = title(name)
+        return "working" if kind(self.movies.incoming) else "failed"
+
+    @parents_only(None)
+    async def open_phone(self):
+        """Returns the address of the page for the phone, or None without a network."""
+        return await self.phone.open()
+
+    async def close_phone(self):
+        await self.phone.close()
+        await asyncio.to_thread(self.movies.clear)
+        return True
+
+    async def get_phone(self):
+        return {"state": self.phone.state, "percent": self.phone.percent, "url": self.phone.url,
+                "kind": kind(self.movies.incoming) if self.phone.state == "working" else None}
+
+    @parents_only({"error": "locked", "kind": None})
+    async def take_movie(self, path: str):
+        """A file from a folder on the device."""
+        try:
+            error = await asyncio.to_thread(self.movies.take, path)
+        except OSError as e:
+            decky.logger.error(f"movie: {e}")
+            error = "failed"
+        return {"error": error, "kind": None if error else kind(self.movies.incoming)}
+
+    async def movie_part(self, choice: str, offset: int = 0):
+        return await asyncio.to_thread(self.movies.part, choice, offset)
+
+    @parents_only(False)
+    async def put_movie(self, data: str, first: bool = False):
+        try:
+            return await asyncio.to_thread(self.movies.put, data, first)
+        except (OSError, ValueError) as e:
+            decky.logger.error(f"movie: {e}")
+            return False
+
+    @parents_only("locked")
+    async def finish_movie(self, ok: bool = True, as_it_is: bool = False):
+        """The panel is done, or could not read the file. A good movie is used at once."""
+        choice = await asyncio.to_thread(self.movies.finish, as_it_is) if ok and len(self.movies.own()) < KEEP else None
+        error = await self.set_movie(choice) if choice else "full" if ok and len(self.movies.own()) >= KEEP else "failed"
+        if self.phone.state != "closed":
+            self.phone.state = "failed" if error else "done"
+        return error
+
+    @parents_only(False)
+    async def forget_movie(self, choice: str):
+        if self.settings["movie"] == choice:
+            await self.set_movie("steam")
+        return await asyncio.to_thread(self.movies.forget, choice)
+
+    async def set_running_game(self, appid=None, name=None):
+        self.game = {"appid": appid, "name": name}
+        self._event("game", appid=appid)
+        self._configure()
+        await self._apply_buttons()
+        return appid is not None and str(appid) not in self.settings["covers"]
+
+    async def set_cover(self, appid, two: list):
+        """The two strongest colors of a game's cover, found by the panel."""
+        if not str(appid).isdecimal() or not isinstance(two, list) or len(two) != 2 or not all(colors.parse(c) for c in two):
+            return False
+        covers = self.settings["covers"]
+        covers[str(appid)] = two
+        while len(covers) > cfg.KEEP_COVERS:
+            del covers[next(iter(covers))]
+        self._save()
+        self._configure()
+        return True
+
+    @parents_only(False)
+    async def put_back(self):
+        """Everything the way it was before Glowy Legion."""
+        if not self.supported:
+            return False
+        s = self.settings
+        s["lights"]["mode"], s["buttons"], s["games"], s["pad"] = None, {}, {}, {}
+        self._save()
+        self._configure()
+        await self._apply_buttons()
+        await asyncio.to_thread(self._pad_back)
+        await self.read_pad()
+        self._event("put_back")
+        return await self.set_movie("steam") is None and self.buttons_ok
+
+    # ------------------------------------------------------------ backups
+    async def get_backups(self):
+        return {"places": await asyncio.to_thread(self.backups.places), "list": await asyncio.to_thread(self.backups.list)}
+
+    async def save_backup(self, place: str, name: str):
+        s = {k: v for k, v in self.settings.items() if k not in cfg.THIS_DEVICE}
+        got = await asyncio.to_thread(self.backups.save, place, name, s, VERSION)
+        self._event("backup_saved", ok=got is not None)
+        return got
+
+    @parents_only(False)
+    async def restore_backup(self, place: str, name: str):
+        raw = await asyncio.to_thread(self.backups.load, place, name)
+        if not self.supported or raw is None:
+            return False
+        await asyncio.to_thread(self._pad_back)
+        new = cfg.clean(raw)
+        movie = new["movie"]
+        self.settings = {**new, **{k: self.settings[k] for k in cfg.THIS_DEVICE}, "movie": self.settings["movie"]}
+        self._save()
+        self._configure()
+        await self._apply_buttons()
+        await asyncio.to_thread(self._pad_again)
+        await self.read_pad()
+        await self.set_movie(movie)      # one's own movie may be gone; then the one in use stays
+        self._event("backup_restored")
+        return True
+
+    @parents_only(False)
+    async def delete_backup(self, place: str, name: str):
+        return await asyncio.to_thread(self.backups.delete, place, name)
+
+    async def on_resume(self):
+        self._event("woke")
+        self.engine.pad.active_at = time.monotonic()
+        await self._remind_controllers()
+
+    # ------------------------------------------------------------ updates and the sister app
+    async def check_update(self, now: bool = False):
+        """GitHub is asked every six hours, or at once with `now`."""
+        t, error = time.monotonic(), None
+        if now or self.update["at"] is None or t - self.update["at"] >= UPDATE_EVERY_S:
+            self.update["at"] = t
+            try:
+                self.update["latest"] = await asyncio.to_thread(update.latest)
+            except update.UpdateError as e:
+                error = str(e)
+        latest = self.update["latest"]
+        return {"latest": latest, "available": update.newer(latest, VERSION), "error": error}
+
+    @parents_only({"error": "locked"})
+    async def download_app(self, sister: bool = False):
+        """Downloads and checks. Decky does the installing."""
+        try:
+            return await asyncio.to_thread(update.download, RUNTIME, None if sister else VERSION,
+                                           update.SISTER if sister else update.OURS)
+        except update.UpdateError as e:
+            self._event("download_failed", sister=sister, why=str(e))
+            return {"error": str(e)}
+
+    async def save_report(self):
+        s = self.settings
+        data = {"device": {**self.info, "app": VERSION},
+                "now": {**self._frame(), "sides_differ": s["sides"], "buttons_ok": self.buttons_ok,
+                        "temperature": self.engine.temp, "battery": self.engine.pct, "plugged_in": self.engine.plugged},
+                "lights": self._in_use("lights"), "buttons": self._in_use("buttons"),
+                "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
+                "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
+                "other plugins": self.rivals}
+        text = await asyncio.to_thread(system.report, self.s, data, list(self.events))
+        folder = os.path.join(HOME, "Desktop")
+        folder = folder if os.path.isdir(folder) else HOME
+        path = os.path.join(folder, time.strftime("glowy-legion-report-%Y%m%d-%H%M%S.txt"))
+        try:
+            with open(path, "w") as f:
+                f.write(text)
+            who = os.stat(HOME)
+            os.chown(path, who.st_uid, who.st_gid)
+        except OSError as e:
+            decky.logger.error(f"report: {e}")
+            return None
+        return path

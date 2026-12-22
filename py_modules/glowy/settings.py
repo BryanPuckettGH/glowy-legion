@@ -1,0 +1,113 @@
+"""What the person chose. One set for every game, and one for each game that got its own."""
+
+import copy
+import json
+import os
+
+from .colors import parse
+from .looks import LOOKS, MUSIC_STYLES, REACTS
+from .pad import BACK, JOBS
+
+MODES = (None, "look", "react", "dark")
+LIGHTS = {
+    "mode": None,            # None: Glowy Legion leaves the lights alone
+    "look": "solid", "react": "music",
+    "color": "#8b5cf6", "color2": "#ec4899",
+    "color_right": None,     # None: the same on both sides
+    "speed": 50, "brightness": 70, "music_style": "pulse", "sense": 50,
+}
+RANGES = {"speed": (1, 100), "brightness": (5, 100), "sense": (0, 100)}
+EVERYWHERE = {
+    "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "charge_glow": False,
+    "save_battery": False, "idle_min": 0,
+}
+DEFAULTS = {
+    "lights": LIGHTS, "buttons": {}, "games": {}, **EVERYWHERE,
+    "sides": None,           # can the two rings differ? None: nobody looked yet
+    # touched, originals: what has to go back one day. pad: the controller settings chosen here.
+    "covers": {}, "touched": [], "originals": {}, "pad": {}, "movie": "steam",
+}
+THIS_DEVICE = ("touched", "originals")      # never part of a backup
+IDLE = (0, 1, 3, 5, 10, 15, 30)
+KEEP_COVERS = 200
+
+
+def valid(key, v):
+    if key == "mode":
+        return v in MODES
+    if key == "look":
+        return v in LOOKS
+    if key == "react":
+        return v in REACTS
+    if key == "music_style":
+        return v in MUSIC_STYLES
+    if key in ("color", "color2"):
+        return parse(v) is not None
+    if key == "color_right":
+        return v is None or parse(v) is not None
+    lo, hi = RANGES[key]
+    return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def lights(raw):
+    out = dict(LIGHTS)
+    if isinstance(raw, dict):
+        out.update({k: raw[k] for k in LIGHTS if k in raw and _ok(k, raw[k])})
+    return out
+
+
+def _ok(k, v):
+    try:
+        return valid(k, v)
+    except TypeError:       # something that cannot even be compared
+        return False
+
+
+def buttons(raw):
+    return {b: j for b, j in raw.items() if b in BACK and isinstance(j, str) and j in JOBS} if isinstance(raw, dict) else {}
+
+
+def clean(raw):
+    s = copy.deepcopy(DEFAULTS)
+    if not isinstance(raw, dict):
+        return s
+    s["lights"], s["buttons"] = lights(raw.get("lights")), buttons(raw.get("buttons"))
+    for k, v in EVERYWHERE.items():
+        if isinstance(v, bool) and isinstance(raw.get(k), bool):
+            s[k] = raw[k]
+    if raw.get("idle_min") in IDLE and not isinstance(raw["idle_min"], bool):
+        s["idle_min"] = raw["idle_min"]
+    if raw.get("sides") in (True, False):
+        s["sides"] = bool(raw["sides"])
+    for appid, g in (raw.get("games") or {}).items() if isinstance(raw.get("games"), dict) else ():
+        if not isinstance(g, dict) or not str(appid).isdecimal():
+            continue
+        s["games"][str(appid)] = {"name": str(g.get("name") or "")[:100],
+                                  "lights": lights(g["lights"]) if isinstance(g.get("lights"), dict) else None,
+                                  "buttons": buttons(g["buttons"]) if isinstance(g.get("buttons"), dict) else None}
+    if isinstance(raw.get("covers"), dict):
+        s["covers"] = {str(k): list(v) for k, v in raw["covers"].items()
+                       if isinstance(v, list) and len(v) == 2 and all(parse(c) for c in v)}
+    if isinstance(raw.get("touched"), list):
+        s["touched"] = [b for b in BACK if b in raw["touched"]]
+    for k in ("originals", "pad"):
+        if isinstance(raw.get(k), dict):
+            s[k] = {str(n): v for n, v in raw[k].items() if isinstance(v, str)}
+    if isinstance(raw.get("movie"), str):
+        s["movie"] = raw["movie"]
+    return s
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return clean(json.load(f))
+    except (OSError, ValueError):
+        return clean(None)
+
+
+def save(path, s):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(s, f, indent=2)
+    os.replace(path + ".tmp", path)

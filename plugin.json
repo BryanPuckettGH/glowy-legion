@@ -1,0 +1,20 @@
+{
+  "name": "Glowy Legion",
+  "author": "Bryan Puckett",
+  "flags": [
+    "root"
+  ],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "legion go",
+      "rgb",
+      "lights",
+      "buttons",
+      "startup movie",
+      "root"
+    ],
+    "description": "Stick lights, back buttons and startup movies for the Legion Go.",
+    "image": ""
+  }
+}

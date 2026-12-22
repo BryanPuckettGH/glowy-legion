@@ -1,0 +1,248 @@
+"""The light engine: one thread that decides about 20 times a second what the rings
+show. It sends something only when the color really changes, and leaves looks that the
+controllers can do by themselves to the controllers."""
+
+import threading
+import time
+
+from . import colors as C, hw, looks
+
+FAST, SLOW = 0.05, 0.4         # seconds between two looks at the world
+CHECK_S = 2                    # is somebody else changing the lights?
+CONTESTED = 5                  # so many times within a minute, then we say so
+TRY_S = 12                     # a color being tried out goes away by itself
+LOW_BATTERY, VERY_HOT = 15, 90
+REMIND_S = 20                  # low battery and heat repeat their message this often
+SOUND = ("music", "mic")
+
+
+class Engine:
+    def __init__(self, s, rings, listener, rumble, pad, log=None, clock=time.monotonic, wall=time.time):
+        self.s, self.rings, self.listener, self.rumble, self.pad = s, rings, listener, rumble, pad
+        self.log, self.clock = log or (lambda msg: None), clock
+        self.wall = wall             # the time of day
+        self.cfg = None
+        self.trial, self.trial_until = None, 0.0
+        self.wake = threading.Event()
+        self.stopping = False
+        self.thread = None
+        self.shown = {"left": "#000000", "right": "#000000", "spin": False, "why": "off"}
+        self.problem = None
+        self.fixes = []            # when we had to repeat ourselves
+        self.guards = (looks.FlashGuard(), looks.FlashGuard())
+        self.began = self.clock()
+        self.key = None
+        self.sensors_at = -1e9
+        self.checked_at = 0.0
+        self.temp = self.pct = None
+        self.plugged = self.plugged_at = None
+        self.reminded = {}
+        self.redo_at = []
+
+    # -------------------------------------------------------- from the plugin
+    def start(self):
+        self.thread = threading.Thread(target=self._loop, name="glowy-lights", daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        """Ends the thread and gives the lights back."""
+        self.stopping = True
+        self.wake.set()
+        if self.thread:
+            self.thread.join(2)
+        self._rest()
+        return self.rings.give_back()
+
+    def configure(self, cfg):
+        self.cfg = cfg
+        self.trial = None
+        self.wake.set()
+
+    def try_out(self, change, seconds=TRY_S):
+        """Shows something else for a moment, while somebody is choosing."""
+        self.trial, self.trial_until = change, self.clock() + seconds
+        self.wake.set()
+
+    def end_trial(self):
+        self.trial = None
+        self.wake.set()
+
+    def redo(self, *delays):
+        """Say everything again: the controllers may have forgotten it."""
+        now = self.clock()
+        self.redo_at = [now + d for d in delays or (0,)]
+        self.wake.set()
+
+    # -------------------------------------------------------- the loop
+    def _loop(self):
+        while not self.stopping:
+            try:
+                pause = self.tick(self.clock())
+            except Exception as e:   # the lights are never worth a crash
+                self.log(f"lights: {type(e).__name__}: {e}")
+                self.problem, pause = "error", 2
+            self.wake.wait(pause)
+            self.wake.clear()
+
+    def _rest(self):
+        self.listener.listen(None)
+        self.rumble.close()
+
+    def tick(self, now):
+        cfg = self.cfg
+        trying = bool(cfg and self.trial and now < self.trial_until)
+        if trying:
+            cfg = {**cfg, **self.trial}
+        if not cfg or cfg["mode"] is None:
+            self._rest()
+            self.shown = {**self.shown, "left": "#000000", "right": "#000000", "spin": False, "why": "off"}
+            self.problem = None if self.rings.give_back() else "no_lights"
+            self.key = None
+            return 5
+        if not self.rings.find() or not self.rings.borrow():
+            self.problem = "no_lights"
+            return 2
+        self._look_around(now, cfg)
+        if self.redo_at and now >= self.redo_at[0]:
+            self.redo_at.pop(0)
+            self.rings.state = None
+        if not cfg["right_allowed"]:
+            self.rings.leave_sides()
+
+        if cfg["charge_glow"] and self.plugged and self.pct is not None and not trying:
+            cfg = {**cfg, "mode": "react", "react": "battery"}      # also when they are off otherwise
+        key = (cfg["mode"], cfg["look"], cfg["react"])
+        if key != self.key:
+            self.key, self.began = key, now
+        sound = cfg["react"] if cfg["mode"] == "react" and cfg["react"] in SOUND else None
+        vibration = cfg["mode"] == "react" and cfg["react"] == "vibration" or cfg["mode"] != "dark" and cfg["also_vibration"]
+        buttons = cfg["mode"] == "react" and cfg["react"] in ("buttons", "sticks")
+        idle = False
+        charging = cfg["charge_glow"] and self.plugged     # meant to be seen while it lies there
+        if (buttons or cfg["idle_min"]) and not charging:
+            self.pad.poll(now)
+            idle = bool(cfg["idle_min"]) and self.pad.error is None and now - self.pad.active_at > cfg["idle_min"] * 60
+        if cfg["mode"] == "dark" or idle:
+            self._rest()
+            return self._show_dark(cfg, idle)
+        self.listener.listen(sound, cfg["sense"])
+        level = self.rumble.read(now) if vibration else (0.0, 0.0)
+        if not vibration:
+            self.rumble.close()
+        self.problem = (self.listener.error if sound else None) or (self.rumble.error if vibration else None) or (
+            self.pad.error if buttons else None) or ("contested" if len(self.fixes) >= CONTESTED else None)
+        return self._show(now, cfg, level, vibration)
+
+    def _show_dark(self, cfg, idle):
+        ok = self.rings.dark()
+        self.shown = {"left": "#000000", "right": "#000000", "spin": False, "why": "idle" if idle else "dark"}
+        self.problem = None if ok else "no_lights"
+        return 0.25 if idle else 2
+
+    def _look_around(self, now, cfg):
+        if now - self.sensors_at >= 2:
+            self.sensors_at = now
+            t = hw.temperature(self.s)
+            # Temperature jumps around; the lights should not.
+            self.temp = t if t is None or self.temp is None else self.temp + (t - self.temp) * 0.4
+            self.pct, plugged = hw.battery(self.s)
+            if plugged and self.plugged is False:
+                self.plugged_at = now
+            self.plugged = plugged
+        if now - self.checked_at >= CHECK_S:
+            self.checked_at = now
+            self.rumble.moved()
+            self.fixes = [t for t in self.fixes if now - t < 60]
+            if self.rings.changed_by_someone():
+                self.fixes.append(now)
+                self.rings.state = None
+
+    def _message(self, now, cfg):
+        """Seconds into a message that goes on top of the look, with its color."""
+        def reminder(name, on):
+            if not on:
+                self.reminded.pop(name, None)
+                return None
+            at = self.reminded.setdefault(name, now)
+            if now - at >= REMIND_S:
+                at = self.reminded[name] = now
+            return now - at
+        for name, on, color in (
+                ("battery", cfg["also_battery"] and self.pct is not None and self.pct <= LOW_BATTERY and not self.plugged, looks.RED),
+                ("hot", cfg["also_hot"] and self.temp is not None and self.temp >= VERY_HOT, (1, 0.4, 0))):
+            since = reminder(name, on)
+            if since is not None and since < 1.8:
+                return since, color
+        if cfg["also_charger"] and self.plugged_at is not None and now - self.plugged_at < 1.8:
+            return now - self.plugged_at, looks.GREEN
+        return None
+
+    def _show(self, now, cfg, level, vibration):
+        t = now - self.began
+        apart = cfg["right_allowed"]
+        c1 = (C.parse(cfg["color"]), C.parse(cfg["color_right"]) if apart and cfg["color_right"] else C.parse(cfg["color"]))
+        c2 = (C.parse(cfg["color2"]),) * 2
+        brightness = cfg["brightness"] / 100 * (0.4 if cfg["save_battery"] and self.plugged is False else 1)
+        message = self._message(now, cfg)
+        busy = max(level) > 0 and cfg["also_vibration"] or message is not None
+        look, react = cfg["look"], cfg["react"]
+        moving = True
+        if cfg["mode"] == "look":
+            pair = looks.look(look, t, c1, c2, cfg["speed"])
+            effect = looks.LOOKS[look]
+            if effect and not busy and c1[0] == c1[1] and look != "solid":
+                return self._show_effect(cfg, look, effect, c1[0], brightness, pair, vibration)
+            moving = look != "solid"
+            pick = "brighter" if look == "storm" else "left"
+        else:
+            pick = "brighter"
+            if react in SOUND:
+                pair = looks.music(cfg["music_style"], self.listener.now, c1, c2)
+            elif react == "vibration":
+                pair = looks.vibration(level, c1, c2)
+            elif react == "buttons":
+                since = None if self.pad.press_at is None else now - self.pad.press_at
+                pair = looks.press(since, self.pad.press_name, c1)
+            elif react == "sticks":
+                pair = looks.sticks(self.pad.sticks, c1)
+            elif react == "daytime":
+                h = time.localtime(self.wall())
+                pair, moving = looks.daytime(h.tm_hour + h.tm_min / 60), False
+            elif react == "temperature":
+                pair, moving = looks.temperature(self.temp), False
+            elif react == "battery":
+                pair, moving = looks.battery(self.pct, self.plugged, t), bool(self.plugged)
+            else:
+                a, b = (C.parse(v) for v in cfg["cover"] or (cfg["color"], cfg["color2"]))
+                pair, pick = looks.look("duo", t, (a, a), (b, b), 25), "left"
+        if max(level) > 0 and cfg["also_vibration"] and not (cfg["mode"] == "react" and react == "vibration"):
+            pair, pick = looks.boost(level, pair), "brighter"      # either motor counts
+        if message:
+            pair = looks.pulses(*message, pair)
+        if not apart:
+            one = pair[0] if pick == "left" else max(pair, key=lambda c: C.luminance(C.linear(c)))
+            pair = (one, one)
+        out = [self._safe(g, now, C.linear(c, brightness)) for g, c in zip(self.guards, pair)]
+        bytes_ = [tuple(round(v * 255) for v in c) for c in out]
+        ok = self.rings.color(bytes_[0], bytes_[1] if apart else None)
+        self._remember(pair, False, ok)
+        # A color that the guard held back has to be let go again.
+        settling = any(abs(C.luminance(C.linear(c, brightness)) - g.last) > 0.01 for c, g in zip(pair, self.guards))
+        return FAST if moving or vibration or busy or settling else SLOW
+
+    def _show_effect(self, cfg, look, effect, color, brightness, pair, vibration):
+        rgb = tuple(round(v * 255) for v in C.linear(color))
+        ok = self.rings.effect(effect, rgb, cfg["speed"], max(1, round(brightness * 100)))
+        self._remember(pair, look == "spin", ok)
+        return FAST if vibration else 0.1
+
+    def _remember(self, pair, spin, ok):
+        self.shown = {"left": C.text(pair[0]), "right": C.text(pair[1]), "spin": spin, "why": "on"}
+        if not ok:
+            self.problem = "no_lights"
+
+    @staticmethod
+    def _safe(guard, now, lin):
+        want = C.luminance(lin)
+        may = guard.limit(now, want)
+        return lin if want <= may or want == 0 else tuple(v * may / want for v in lin)

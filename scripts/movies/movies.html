@@ -1,0 +1,126 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><canvas id="c" width="1280" height="800"></canvas>
+<script>
+// The three startup movies, drawn from scratch. `draw(name, t)` paints the moment t (seconds).
+const c = document.getElementById("c"), g = c.getContext("2d"), W = 1280, H = 800, TAU = Math.PI * 2;
+const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const part = (t, a, b) => ease((t - a) / (b - a));
+const rnd = (n) => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+const LENGTH = { Glow: 5, Aurora: 6, Rocket: 5.5 };
+
+function clear(top, bottom) {
+  const k = g.createLinearGradient(0, 0, 0, H);
+  k.addColorStop(0, top); k.addColorStop(1, bottom);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.fillStyle = k; g.fillRect(0, 0, W, H);
+}
+function fade(t, len) {
+  const k = 1 - Math.min(part(t, 0, 0.3), 1 - part(t, len - 0.6, len - 0.05));
+  if (k > 0) { g.globalCompositeOperation = "source-over"; g.globalAlpha = k; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+}
+function halo(x, y, r, color, a) {
+  const k = g.createRadialGradient(x, y, 0, x, y, r);
+  k.addColorStop(0, color); k.addColorStop(1, "transparent");
+  g.globalAlpha = a; g.fillStyle = k; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.globalAlpha = 1;
+}
+function ring(x, y, r, width, from, sweep, hue, a) {
+  if (sweep <= 0) return;
+  g.lineCap = "round";
+  for (const [w, k] of [[width * 3.4, 0.10], [width * 2.1, 0.2], [width, 1], [width * 0.35, 0.8]]) {
+    const colors = g.createConicGradient(from, x, y);
+    for (let i = 0; i <= 12; i++) colors.addColorStop(i / 12, `hsl(${hue(1 - Math.abs(i / 6 - 1))} 90% ${w < width ? 88 : 66}%)`);
+    g.globalAlpha = a * k; g.strokeStyle = colors; g.lineWidth = w;
+    g.beginPath(); g.arc(x, y, r, from, from + Math.min(sweep, TAU)); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+function glow(t) {
+  clear("#08060f", "#0d0a18");
+  g.globalCompositeOperation = "lighter";
+  // Two rings start apart, light up, turn, and become one.
+  const meet = part(t, 2.0, 3.1), gap = 270 * (1 - meet), pulse = Math.exp(-(((t - 3.15) / 0.22) ** 2));
+  for (const s of [-1, 1]) {
+    const on = part(t, s < 0 ? 0.3 : 0.65, s < 0 ? 1.3 : 1.65), x = W / 2 + s * gap;
+    halo(x, H / 2, 420, s < 0 ? "#7c5cf0" : "#ec4fa0", 0.32 * on * (1 - meet * 0.4));
+    ring(x, H / 2, 105 + 45 * meet, 17, -Math.PI / 2 + s * t * 1.6, TAU * on, (p) => (s < 0 ? 258 : 325) + (s < 0 ? 67 : -67) * meet * p, on * (1 - meet * 0.35));
+  }
+  if (t > 3) {
+    const out = part(t, 3.05, 4.4);
+    halo(W / 2, H / 2, 620, "#f4a6d8", 0.55 * pulse);
+    for (let i = 0; i < 3; i++) {
+      const k = Math.max(0, (t - 3.05 - i * 0.16) / 1.3);
+      if (k > 0 && k < 1) { g.globalAlpha = 0.5 * (1 - k); g.strokeStyle = ["#a78bfa", "#d28adf", "#f472b6"][i]; g.lineWidth = 5; g.beginPath(); g.arc(W / 2, H / 2, 150 + 560 * k, 0, TAU); g.stroke(); }
+    }
+    for (let i = 0; i < 70; i++) {
+      const a = rnd(i) * TAU, r = 160 + out * (140 + 420 * rnd(i + 99));
+      g.globalAlpha = (1 - out) * 0.9; g.fillStyle = `hsl(${258 + 70 * rnd(i + 7)} 90% 78%)`;
+      g.beginPath(); g.arc(W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r, 2 + 3 * rnd(i + 31), 0, TAU); g.fill();
+    }
+  }
+}
+
+function aurora(t) {
+  clear("#030714", "#0a1a2c");
+  for (let i = 0; i < 170; i++) {
+    g.globalAlpha = (0.35 + 0.65 * rnd(i + 5)) * (0.65 + 0.35 * Math.sin(t * (1 + 2 * rnd(i)) + i)) * part(t, 0.1 + rnd(i), 1 + rnd(i));
+    g.fillStyle = "#dfeaff"; g.beginPath(); g.arc(rnd(i + 200) * W, rnd(i + 400) * H * 0.75, 0.8 + 1.5 * rnd(i + 9), 0, TAU); g.fill();
+  }
+  g.globalCompositeOperation = "lighter";
+  const up = part(t, 0.5, 2.8);
+  for (let band = 0; band < 3; band++) {
+    for (let x = -20; x < W + 20; x += 6) {
+      const u = x / W, n = Math.sin(u * 5 + t * 0.7 + band * 2) + 0.6 * Math.sin(u * 11 - t * 0.9 + band);
+      const base = 470 - band * 95 + n * 48, tall = (190 + 90 * Math.sin(u * 7 + t * 0.8 + band * 3)) * up;
+      const bright = 0.13 + 0.11 * Math.sin(u * 23 + t * 1.7 + band * 5) + 0.07 * Math.sin(u * 61 - t * 2.1);
+      const hue = 150 + band * 45 + 25 * Math.sin(u * 4 + t * 0.5), k = g.createLinearGradient(0, base - tall, 0, base + 40);
+      k.addColorStop(0, `hsl(${hue + 60} 90% 60% / 0)`); k.addColorStop(0.65, `hsl(${hue + 15} 90% 58%)`); k.addColorStop(0.88, `hsl(${hue} 95% 66%)`); k.addColorStop(1, `hsl(${hue} 90% 50% / 0)`);
+      g.globalAlpha = Math.max(0, bright) * up * 1.5; g.fillStyle = k; g.fillRect(x, base - tall, 9, tall + 40);
+    }
+  }
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  for (const [y, h, col, f] of [[610, 120, "#0a1626", 1], [690, 95, "#050b14", 2.3]]) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W; x += 8) { const u = x / W; g.lineTo(x, y - h * (0.5 * Math.abs(Math.sin(u * 6 * f + f)) + 0.35 * Math.abs(Math.sin(u * 13 * f + 2)) + 0.08 * Math.sin(u * 47))); }
+    g.lineTo(W, H); g.fill();
+  }
+}
+
+const SHIP = ["....w....", "...www...", "...www...", "..wwwww..", "..wbbbw..", "..wbbbw..", "..wwwww..", "..wwwww..", ".pwwwwwp.", "ppwwwwwpp", "pp.vvv.pp", "p.......p"];
+const INK = { w: "#f3f0ff", b: "#5ec8ff", p: "#f472b6", v: "#8b5cf6" };
+function rocket(t) {
+  clear("#120b2a", "#2b1650");
+  const S = 12, go = Math.max(0, t - 1.5), climb = 560 * go * go * 0.55, speed = go * 520;
+  for (let i = 0; i < 80; i++) {     // square stars that rush past
+    const d = 0.25 + 0.75 * rnd(i), y = (rnd(i + 50) * H + (go * go * 330 + t * 14) * d) % (H + 60) - 30, s = d > 0.75 ? 8 : 4;
+    g.globalAlpha = 0.35 + 0.65 * d; g.fillStyle = i % 9 ? "#cfc4ff" : "#ffd76a";
+    g.fillRect(Math.round(rnd(i + 90) * W / 4) * 4, Math.round(y / 4) * 4, s, s + Math.min(60, speed * d * 0.08));
+  }
+  g.globalAlpha = 1;
+  const drop = go * go * 300, ground = 660 + drop;
+  if (ground < H + 60) {
+    g.fillStyle = "#43246f"; g.fillRect(0, ground, W, H); g.fillStyle = "#5a3391"; g.fillRect(0, ground, W, 12);
+    for (let i = 0; i < 9; i++) { g.fillStyle = "#381c61"; g.fillRect(60 + i * 145, ground + 34 + 24 * (i % 2), 60, 12); }
+  }
+  const shake = t > 0.9 && t < 2.4 ? Math.round(rnd(Math.floor(t * 30)) * 2 - 1) * 4 : 0;
+  const hover = Math.min(climb, 230) + Math.max(0, t - 3.6) ** 2 * 900;
+  const x0 = Math.round((W / 2 - 4.5 * S * 1.5) / 4) * 4 + shake, y0 = Math.round((ground - drop - SHIP.length * S * 1.5 - hover) / 4) * 4, Q = S * 1.5;
+  const fire = part(t, 0.9, 1.5);
+  g.globalCompositeOperation = "lighter"; halo(x0 + 4.5 * Q, y0 + 13 * Q, 330, "#ff8a3c", 0.5 * fire); g.globalCompositeOperation = "source-over";
+  for (let i = 0; i < 5; i++) {
+    const tall = Math.round((2 + 4 * rnd(Math.floor(t * 15) * 7 + i)) * (1 - Math.abs(i - 2) * 0.28) * fire * (go > 0 ? 1.4 : 0.7));
+    for (let j = 0; j < tall; j++) { g.fillStyle = j < tall * 0.35 ? "#fff3b0" : j < tall * 0.7 ? "#ffb13c" : "#ff5a4f"; g.fillRect(x0 + (2 + i) * Q, y0 + (11 + j) * Q, Q, Q); }
+  }
+  if (t > 0.9) for (let i = 0; i < 46; i++) {     // blocky smoke
+    const b = 0.9 + 1.5 * rnd(i + 300), age = t - b;
+    if (age < 0 || age > 1.5) continue;
+    const s = Math.round((3 - age) * 3) * 4;
+    g.globalAlpha = 0.75 * (1 - age / 1.5); g.fillStyle = i % 2 ? "#a99ad6" : "#d9d0f5";
+    g.fillRect(Math.round((W / 2 + (rnd(i + 20) - 0.5) * (120 + age * 620)) / 4) * 4, Math.round((ground - s * rnd(i + 3) * 1.6) / 4) * 4, s, s);
+  }
+  g.globalAlpha = 1;
+  SHIP.forEach((row, y) => [...row].forEach((k, x) => { if (INK[k]) { g.fillStyle = INK[k]; g.fillRect(x0 + x * Q, y0 + y * Q, Q, Q); } }));
+}
+
+const ALL = { Glow: glow, Aurora: aurora, Rocket: rocket };
+window.draw = (name, t) => { ALL[name](t); fade(t, LENGTH[name]); return c.toDataURL("image/jpeg", 0.95); };
+window.LENGTH = LENGTH;
+</script>
