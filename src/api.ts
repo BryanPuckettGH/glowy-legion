@@ -14,6 +14,28 @@ export type Lights = {
   brightness: number;
   music_style: string;
   sense: number;
+  /** The second level: only what was changed. `State.options` has all of them. */
+  opts: Partial<Record<keyof Options, Record<string, unknown> | null>>;
+};
+type Paint = { paint: "own" | "flow" | "beat"; pace: number };
+type Low = { low: number };
+type Fade = { fade: "short" | "normal" | "long" };
+type Mine = { mine: boolean };
+type Steps = { steps: [number, string][]; blend: boolean };
+type Sound = Paint & Low & Fade & { calm: string; middle: string; loud: string };
+export type Options = {
+  breathe: Paint & Low; heartbeat: Paint & Low; stars: Paint & Low;
+  fire: Mine; ocean: Mine; aurora: Mine; storm: Mine; party: Mine;
+  music: Sound; mic: Sound;
+  vibration: Paint & Low & Fade;
+  buttons: Paint & Low & Fade & { letters: boolean };
+  sticks: Low & { style: "wheel" | "tilt" };
+  cover: { pace: number };
+  battery: {
+    show: "color" | "dim" | "count"; charge: "pulse" | "fill" | "steady"; pace: number;
+    full: string; half: string; empty: string; half_at: number; empty_at: number;
+  };
+  temperature: Steps; daytime: Steps;
 };
 export type Extras = {
   also_vibration: boolean;
@@ -34,6 +56,8 @@ export type Frame = {
   listening: "music" | "mic" | null;
   heard: number;
   felt: boolean;
+  pct: number | null;
+  temp: number | null;
 };
 export type Kid = { on: boolean; locked: boolean; open_s: number; wait_s: number; forgot: boolean };
 export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble", string>>;
@@ -44,6 +68,7 @@ export type State = {
   game: { appid: number | null; name: string | null };
   scope: Scope;
   lights: Lights;
+  options: Options;
   buttons: Record<string, string>;
   own: { lights: boolean; buttons: boolean };
   extras: Extras;

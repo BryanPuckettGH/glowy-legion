@@ -5,7 +5,8 @@ import { webm, type Block } from "./webm";
 const W = 1280;
 const H = 800;
 const FPS = 30;
-const LONGEST = 15;      // seconds; Steam allows 30, but nobody wants to wait that long
+export const LENGTHS = [5, 10, 15];      // seconds; Steam allows 30, but nobody wants to wait that long
+const LONGEST = 15;
 const SHORTEST = 4;      // shorter GIFs go round again
 const PICTURE = 5;
 const RATE = 48000;
@@ -22,7 +23,7 @@ type Decoder = {
 
 export const canConvert = () => typeof VideoEncoder === "function" && "ImageDecoder" in window;
 
-async function picture(data: Uint8Array, type: string): Promise<Source> {
+async function picture(data: Uint8Array, type: string, longest: number): Promise<Source> {
   const Decoder = (window as unknown as { ImageDecoder: new (o: { data: Uint8Array; type: string }) => Decoder }).ImageDecoder;
   const decoder = new Decoder({ data, type });
   await decoder.tracks.ready;
@@ -47,7 +48,7 @@ async function picture(data: Uint8Array, type: string): Promise<Source> {
   }
   const { displayWidth: width, displayHeight: height } = await load(0);
   const still = ends.length === 1;
-  const seconds = still ? PICTURE : Math.min(LONGEST, total * Math.max(1, Math.ceil(SHORTEST / total)));
+  const seconds = still ? PICTURE : Math.min(longest, total * Math.max(1, Math.ceil(SHORTEST / total)));
   return {
     seconds, width, height, zoom: still,
     at: (t) => load(still ? 0 : Math.max(0, ends.findIndex((e) => t % total < e))),
@@ -92,7 +93,7 @@ async function openVideo(data: Uint8Array, type: string, page: Document) {
 /** Plays the video once and hands out its pictures, pausing whenever we are slower.
  * Jumping to each picture works too, but takes minutes with many videos. It is only
  * used when nothing arrives while playing, as in a window that is not shown. */
-async function film(data: Uint8Array, type: string, page: Document): Promise<Source> {
+async function film(data: Uint8Array, type: string, page: Document, longest: number): Promise<Source> {
   const { v, close } = await openVideo(data, type, page);
   if (!v.videoWidth) throw new Error("no picture in it");
   const length = Number.isFinite(v.duration) ? v.duration : LONGEST;
@@ -128,7 +129,7 @@ async function film(data: Uint8Array, type: string, page: Document): Promise<Sou
     return v;
   };
   return {
-    seconds: Math.max(0.5, Math.min(LONGEST, length)), width: v.videoWidth, height: v.videoHeight,
+    seconds: Math.max(0.5, Math.min(longest, length)), width: v.videoWidth, height: v.videoHeight,
     at: async (t) => {
       if (jumping) return jump(t);
       for (;;) {
@@ -245,16 +246,16 @@ function painter() {
 }
 
 /** A WebM that is short enough can stay as it is. */
-export async function isReady(data: Uint8Array, page: Document = document): Promise<boolean> {
+export async function isReady(data: Uint8Array, page: Document = document, longest = LONGEST): Promise<boolean> {
   const { v, close } = await openVideo(data, "video/webm", page);
-  const ok = v.videoWidth > 0 && (!Number.isFinite(v.duration) || v.duration <= 30);
+  const ok = v.videoWidth > 0 && (!Number.isFinite(v.duration) || v.duration <= longest + 0.5);
   close();
   return ok;
 }
 
-export async function convert(data: Uint8Array, kind: string, progress: (percent: number) => void, stop: () => boolean, page: Document = document): Promise<Uint8Array> {
+export async function convert(data: Uint8Array, kind: string, progress: (percent: number) => void, stop: () => boolean, page: Document = document, longest = LONGEST): Promise<Uint8Array> {
   const moving = kind === "mp4" || kind === "webm";
-  const src = await (moving ? film(data, `video/${kind}`, page) : picture(data, `image/${kind}`));
+  const src = await (moving ? film(data, `video/${kind}`, page, longest) : picture(data, `image/${kind}`, longest));
   const blocks: Block[] = [];
   let failed: unknown = null;
   const encoder = new VideoEncoder({

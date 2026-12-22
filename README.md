@@ -8,7 +8,7 @@ A [Decky Loader](https://decky.xyz/) plugin for the **original Lenovo Legion Go 
 
 *Screenshots come from a simulated Legion Go, not a real one.*
 
-> **Status:** version 1.2 passes its tests on a simulated Legion Go. On a real one the lights and the microphone work, the rest is not confirmed yet. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status:** version 1.3 passes its tests on a simulated Legion Go. On a real one the lights and the microphone work, the rest is not confirmed yet. See [What is not proven yet](#what-is-not-proven-yet).
 
 ## Install
 
@@ -36,6 +36,8 @@ Updates show up at the top of the panel as an **Update** button. It opens a wind
 
 **Or let the lights react** to the sound of the game, the microphone, vibration, button presses, the direction of the sticks, the colors of the game's cover, the battery, the heat, or the time of day.
 
+**Every look and reaction has its own settings:** rainbow or surprise colors with the sound, which color at which temperature or hour, how the battery shows its level and charging, how long a beat glows, and more.
+
 **Light messages** go on top: a glow with the vibration, the charge level while charging, a nearly empty battery, a plugged in charger, or a very hot device.
 
 **Back buttons** Y1, Y2, Y3, M2 and M3 can take over another button. M1 cannot; the controllers do not allow it.
@@ -55,13 +57,13 @@ Open **Startup movie**, then **Add your own**.
 - **From a phone:** scan the code, pick a GIF, a picture or a short video, and wait a moment. The phone has to be on the same Wi-Fi.
 - **From this device:** pick a file, for example from Downloads.
 
-GIF, JPG, PNG, WebP, MP4, MOV and WebM work. The app turns them into the WebM file that Steam wants. Up to 15 seconds are used, short GIFs repeat, and pictures zoom in slowly. The sound of a video is kept. iPhone videos in HEVC may not work; the app says so if a file cannot be read.
+GIF, JPG, PNG, WebP, MP4, MOV and WebM work. The app turns them into the WebM file that Steam wants. Up to 5, 10 or 15 seconds are used, short GIFs repeat, and pictures zoom in slowly. The sound of a video is kept. iPhone videos in HEVC may not work; the app says so if a file cannot be read.
 
 The page for the phone exists only while that window is open, for ten minutes at most, on your own network, at an address with a random key.
 
 ## Left and right
 
-Lenovo's newer controller software is known to keep both rings the same. When you choose **Different** for the first time, the app shows red on the left and blue on the right and asks what you see. Only then does it offer two colors. Single lights inside a ring cannot be set; there is no known command for that.
+Lenovo's newer controller software is known to keep both rings the same. When you choose **Different** for the first time, the app shows red on the left and blue on the right and asks what you see. Only then does it offer two colors. Single lights inside a ring cannot be set; there is no known command for that. So a ring cannot fill up like a gauge; the battery can blink its level instead.
 
 ## Privacy and safety
 
@@ -80,6 +82,7 @@ It runs as root and talks to the controllers partly through commands that are no
 - Two different sides, which depends on the controllers' software
 - Hearing the game, and feeling the vibration, on SteamOS
 - The headset microphone switch. The fault is reported on the Steam Deck; whether the Legion Go has it too is not known
+- Spin with sound: whether the turning rainbow keeps turning smoothly while its brightness changes
 - Startup movies outside the Steam Deck. If another movie plays, pick this one in Steam under Settings, Customization, Startup Movie
 - Turning files into movies inside Steam. It works in Chrome, which Steam's browser is based on
 - Whether the controllers write every color change to their own memory. That is why looks they can do by themselves are left to them
@@ -101,6 +104,7 @@ The zip is built by hand and committed. Raise the version in `package.json` with
 |---|---|
 | `py_modules/glowy/engine.py` | Decides what the rings show |
 | `py_modules/glowy/looks.py` | Every look and reaction, and the flash limit |
+| `py_modules/glowy/options.py` | The settings of each look and reaction |
 | `py_modules/glowy/rings.py` | The two ways to the lights, and giving them back |
 | `py_modules/glowy/sound.py`, `rumble.py`, `pad.py` | Hearing, vibration, buttons |
 | `py_modules/glowy/movies.py`, `phone.py` | Startup movies and the page for the phone |

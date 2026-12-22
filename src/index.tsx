@@ -131,7 +131,8 @@ function Content() {
     await refresh();
   };
   const set = (change: Partial<Lights>) => {
-    setState((s) => s && { ...s, lights: { ...s.lights, ...change } });     // at once, without waiting for the answer
+    const { opts, ...now } = change;      // the second level is merged by the backend
+    if (!opts) setState((s) => s && { ...s, lights: { ...s.lights, ...now } });     // at once, without waiting for the answer
     return api.setLight(change, state.scope);
   };
   const locked = kid.locked ? "gl-locked" : undefined;

@@ -4,10 +4,10 @@ import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FaDesktop, FaFilm, FaMobileAlt, FaPlus, FaRandom, FaSteamSymbol } from "react-icons/fa";
 import { api, type State } from "./api";
-import { canConvert, convert, isReady } from "./convert";
+import { canConvert, convert, isReady, LENGTHS } from "./convert";
 import { T } from "./strings";
 import { Styles } from "./styles";
-import { Card, Item, Note, Press, Row, type Act } from "./ui";
+import { Card, Item, Note, Press, Row, Tabs, type Act } from "./ui";
 
 const M = T.movies;
 const MINE = "my/";
@@ -47,12 +47,12 @@ async function read(choice: string): Promise<Uint8Array> {
 }
 
 /** The file that has just arrived becomes a startup movie. Returns an error code or null. */
-async function make(kind: string, page: Document, progress: (p: number) => void, stop: () => boolean): Promise<string | null> {
+async function make(kind: string, longest: number, page: Document, progress: (p: number) => void, stop: () => boolean): Promise<string | null> {
   try {
     const data = await read("incoming");
-    if (kind === "webm" && (await isReady(data, page))) return await api.finishMovie(true, true);
+    if (kind === "webm" && (await isReady(data, page, longest))) return await api.finishMovie(true, true);
     if (!canConvert()) throw new Error("Steam's browser cannot make videos here");
-    const movie = await convert(data, kind, progress, stop, page);
+    const movie = await convert(data, kind, progress, stop, page, longest);
     if (stop()) return null;
     for (let at = 0; at < movie.length; at += PIECE) {
       if (!(await api.putMovie(toBase64(movie.subarray(at, at + PIECE)), at === 0))) throw new Error("it could not be saved");
@@ -92,6 +92,9 @@ function AddModal({ home, closeModal, close, done }: { home: string; closeModal?
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const gone = useRef(false);
+  const [longest, setLongest] = useState(15);
+  const length = useRef(15);
+  length.current = longest;
   const leave = () => {
     gone.current = true;
     (closeModal ?? close)();
@@ -101,7 +104,7 @@ function AddModal({ home, closeModal, close, done }: { home: string; closeModal?
   const work = async (kind: string) => {
     setNote(null);
     setStep({ at: "making", percent: null });
-    const error = await make(kind, box.current?.ownerDocument ?? document, (percent) => setStep({ at: "making", percent }), () => gone.current);
+    const error = await make(kind, length.current, box.current?.ownerDocument ?? document, (percent) => setStep({ at: "making", percent }), () => gone.current);
     if (gone.current) return;
     if (error) setNote(problem(error));
     setStep(error ? { at: "start" } : { at: "ready" });
@@ -153,14 +156,18 @@ function AddModal({ home, closeModal, close, done }: { home: string; closeModal?
               <Card on={false} icon={<FaMobileAlt />} title={M.phone} text={M.phoneHelp} pick={() => run(phone)} />
               <Card on={false} icon={<FaDesktop />} title={M.device} text={M.deviceHelp} pick={() => run(device)} />
             </Focusable>
-            <div className="gl-note" style={{ marginTop: 12 }}>{M.how}</div>
+            <div className="gl-metric-label" style={{ marginTop: 14 }}>{M.longest}</div>
+            <Tabs list={LENGTHS.map((n) => [String(n), M.second(n)])} now={String(longest)} pick={(n) => setLongest(Number(n))} />
+            <div className="gl-note">{M.longestHelp} {M.how}</div>
           </>
         )}
         {step.at === "phone" && (
           <div className="gl-phone">
             <Code text={step.url} />
             <div>
-              <div className="gl-big" style={{ marginBottom: 12 }}>{M.scan}</div>
+              <div className="gl-big">{M.scan}</div>
+              <ol className="gl-how">{M.steps.map((t) => <li key={t}><span>{t}</span></li>)}</ol>
+              <div style={{ height: 12 }} />
               <div className="gl-note">{M.orType}</div>
               <div className="gl-address">{step.url}</div>
             </div>

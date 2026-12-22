@@ -8,6 +8,8 @@ import { Press, Ring, Row, Tap, type Act } from "./ui";
 
 const C = T.color;
 export type Slot = "color" | "color2" | "color_right";
+/** What the lights show while a color is looked at. */
+type Trial = (color: string) => Partial<Lights>;
 const QUICK = ["#ff2a3c", "#ff8a14", "#ffd21f", "#22d65a", "#1fc8e8", "#2f6bff", "#8b5cf6"];
 const MANY = [...QUICK, "#ec4899", "#ff5a5a", "#ffb070", "#c8f03c", "#5af0b0", "#7ad8ff", "#7a9cff", "#c8a0ff", "#ffffff"];
 
@@ -55,19 +57,19 @@ function Track({ value, max, step, background, set }: { value: number; max: numb
   );
 }
 
-function ColorModal({ slot, start, closeModal, close, use }: { slot: Slot; start: string; closeModal?: () => void; close: () => void; use: (c: string) => void }) {
+function ColorModal({ trial, start, closeModal, close, use }: { trial: Trial; start: string; closeModal?: () => void; close: () => void; use: (c: string) => void }) {
   const [[h, s], setHs] = useState(() => toHsv(start));
   const color = toHex(h, s);
   // The sticks show it while choosing. It is repeated, because a try ends by itself.
   useEffect(() => {
-    const show = () => void api.tryLight({ [slot]: color }).catch(() => undefined);
+    const show = () => void api.tryLight(trial(color)).catch(() => undefined);
     const soon = setTimeout(show, 60);
     const again = setInterval(show, 8000);
     return () => {
       clearTimeout(soon);
       clearInterval(again);
     };
-  }, [color, slot]);
+  }, [color]);
   const leave = (keep: boolean) => {
     (closeModal ?? close)();
     if (keep) use(color);
@@ -98,22 +100,21 @@ function ColorModal({ slot, start, closeModal, close, use }: { slot: Slot; start
   );
 }
 
+export function openColor(start: string, trial: Trial, use: (color: string) => void) {
+  const modal: { Close: () => void } = showModal(<ColorModal trial={trial} start={start} close={() => modal.Close()} use={use} />, window, { strTitle: C.title });
+}
+
 /** A row of colors, and the way to all the others. */
-export function ColorRow({ title, slot, value, act, set }: { title: string; slot: Slot; value: string; act: Act; set: (change: Partial<Lights>) => Promise<unknown> }) {
+export function Swatches({ title, value, trial, use, open }: { title: string; value: string; trial: Trial; use: (color: string) => void; open?: () => void }) {
   const known = QUICK.includes(value);
-  const open = () =>
-    act(async () => {
-      const modal: { Close: () => void } = showModal(
-        <ColorModal slot={slot} start={value} close={() => modal.Close()} use={(c) => void act(() => set({ [slot]: c }))} />, window, { strTitle: C.title });
-    });
   return (
     <Row>
       <div className="gl-metric-label">{title}</div>
       <Focusable className="gl-colors" flow-children="horizontal">
         {QUICK.map((c) => (
-          <Tap key={c} className={`gl-swatch${c === value ? " on" : ""}`} style={{ background: c, "--c": c } as CSSProperties} press={() => void act(() => set({ [slot]: c }))} />
+          <Tap key={c} className={`gl-swatch${c === value ? " on" : ""}`} style={{ background: c, "--c": c } as CSSProperties} press={() => use(c)} />
         ))}
-        <Tap className={`gl-swatch more${known ? "" : " on"}`} style={{ background: known ? undefined : value, "--c": value } as CSSProperties} press={() => void open()}>
+        <Tap className={`gl-swatch more${known ? "" : " on"}`} style={{ background: known ? undefined : value, "--c": value } as CSSProperties} press={open ?? (() => openColor(value, trial, use))}>
           <span>
             <FaPlus />
           </span>
@@ -121,4 +122,11 @@ export function ColorRow({ title, slot, value, act, set }: { title: string; slot
       </Focusable>
     </Row>
   );
+}
+
+/** One of the colors in the panel. */
+export function ColorRow({ title, slot, value, act, set }: { title: string; slot: Slot; value: string; act: Act; set: (change: Partial<Lights>) => Promise<unknown> }) {
+  const trial = (c: string) => ({ [slot]: c });
+  const use = (c: string) => void act(() => set({ [slot]: c }));
+  return <Swatches title={title} value={value} trial={trial} use={use} open={() => void act(async () => openColor(value, trial, use))} />;
 }

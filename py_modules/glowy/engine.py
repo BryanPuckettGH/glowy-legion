@@ -5,7 +5,7 @@ controllers can do by themselves to the controllers."""
 import threading
 import time
 
-from . import colors as C, hw, looks
+from . import colors as C, hw, looks, options
 
 FAST, SLOW = 0.05, 0.4         # seconds between two looks at the world
 CHECK_S = 2                    # is somebody else changing the lights?
@@ -14,6 +14,9 @@ TRY_S = 12                     # a color being tried out goes away by itself
 LOW_BATTERY, VERY_HOT = 15, 90
 REMIND_S = 20                  # low battery and heat repeat their message this often
 SOUND = ("music", "mic")
+KEEP = {"short": 0.0, "normal": 0.8, "long": 0.93}      # what is left of a beat after one round
+STAY = {"short": 0.3, "normal": 0.7, "long": 1.6}       # seconds a button press can be seen
+BEAT_S = 0.4                   # colors never jump more often than this
 
 
 class Engine:
@@ -36,6 +39,9 @@ class Engine:
         self.checked_at = 0.0
         self.temp = self.pct = None
         self.plugged = self.plugged_at = None
+        self.full = False
+        self.held = {}             # beats that are still fading
+        self.beats, self.beat_at, self.beat_on, self.beat_key = 0, -1e9, False, None
         self.reminded = {}
         self.redo_at = []
 
@@ -114,6 +120,7 @@ class Engine:
         key = (cfg["mode"], cfg["look"], cfg["react"])
         if key != self.key:
             self.key, self.began = key, now
+            self.held, self.beat_key = {}, None
         sound = cfg["react"] if cfg["mode"] == "react" and cfg["react"] in SOUND else None
         vibration = cfg["mode"] == "react" and cfg["react"] == "vibration" or cfg["mode"] != "dark" and cfg["also_vibration"]
         buttons = cfg["mode"] == "react" and cfg["react"] in ("buttons", "sticks")
@@ -149,6 +156,7 @@ class Engine:
             if plugged and self.plugged is False:
                 self.plugged_at = now
             self.plugged = plugged
+            self.full = bool(plugged) and hw.charged(self.s)
         if now - self.checked_at >= CHECK_S:
             self.checked_at = now
             self.rumble.moved()
@@ -177,6 +185,30 @@ class Engine:
             return now - self.plugged_at, looks.GREEN
         return None
 
+    def _hold(self, name, v, fade):
+        """Lets a beat fade more slowly."""
+        left = self.held.get(name, 0.0) * KEEP[fade]
+        self.held[name] = v = max(v, left if left > 0.02 else 0.0)
+        return v
+
+    def _beat(self, now, level=None, key=None):
+        """Counts beats: a level that rises, or something with a new `key`."""
+        if key is not None:
+            new = key != self.beat_key
+            self.beat_key = key
+        else:
+            new = level > 0.55 and not self.beat_on
+            self.beat_on = level > (0.3 if self.beat_on else 0.55)
+        if new and now - self.beat_at >= BEAT_S:
+            self.beats, self.beat_at = self.beats + 1, now
+
+    def _paint(self, cfg, o, t, c1, c2):
+        """The colors: the person's own, a slow rainbow, or a new one with every beat."""
+        if o.get("paint", "own") == "own":
+            return c1, c2
+        hue = t / looks.period(o["pace"], 60, 4) if o["paint"] == "flow" else self.beats * 0.382
+        return (C.hsv(hue),) * 2, (C.hsv(hue + 0.3),) * 2
+
     def _show(self, now, cfg, level, vibration):
         t = now - self.began
         apart = cfg["right_allowed"]
@@ -186,10 +218,18 @@ class Engine:
         message = self._message(now, cfg)
         busy = max(level) > 0 and cfg["also_vibration"] or message is not None
         look, react = cfg["look"], cfg["react"]
+        o = options.of(cfg["opts"], look if cfg["mode"] == "look" else react)
+        low = o.get("low", 0) / 100
         moving = True
         if cfg["mode"] == "look":
-            pair = looks.look(look, t, c1, c2, cfg["speed"])
+            if look in ("breathe", "heartbeat"):
+                # The color changes where the light is lowest.
+                self._beat(now, key=int(looks.breath(look, t, cfg["speed"])))
+            c1, c2 = self._paint(cfg, o, t, c1, c2)
+            pair = looks.look(look, t, c1, c2, cfg["speed"], low if "low" in o else None, o.get("mine", False))
             effect = looks.LOOKS[look]
+            if look == "breathe" and "breathe" in cfg["opts"] and (o["paint"] != "own" or o["low"] != 4):
+                effect = None                # the controllers know only the plain one
             if effect and not busy and c1[0] == c1[1] and look != "solid":
                 return self._show_effect(cfg, look, effect, c1[0], brightness, pair, vibration)
             moving = look != "solid"
@@ -197,24 +237,35 @@ class Engine:
         else:
             pick = "brighter"
             if react in SOUND:
-                pair = looks.music(cfg["music_style"], self.listener.now, c1, c2)
+                heard = {k: self._hold(k, v, o["fade"]) for k, v in self.listener.now.items()}
+                self._beat(now, self.listener.now["loud"])
+                if cfg["music_style"] == "spin" and not busy:
+                    return self._show_spin(now, cfg, low + (1 - low) * heard["loud"], brightness)
+                c1, c2 = self._paint(cfg, o, t, c1, c2)
+                pair = looks.music(cfg["music_style"], heard, c1, c2, low, [C.parse(o[k]) for k in ("calm", "middle", "loud")])
             elif react == "vibration":
-                pair = looks.vibration(level, c1, c2)
+                self._beat(now, max(level))
+                c1, c2 = self._paint(cfg, o, t, c1, c2)
+                pair = looks.vibration([self._hold(i, v, o["fade"]) for i, v in enumerate(level)], c1, c2, low)
             elif react == "buttons":
                 since = None if self.pad.press_at is None else now - self.pad.press_at
-                pair = looks.press(since, self.pad.press_name, c1)
+                self._beat(now, key=self.pad.press_at or 0)
+                c1, c2 = self._paint(cfg, o, t, c1, c2)
+                pair = looks.press(since, self.pad.press_name, c1, low, o["letters"], STAY[o["fade"]])
             elif react == "sticks":
-                pair = looks.sticks(self.pad.sticks, c1)
+                pair = looks.sticks(self.pad.sticks, c1, low, o["style"] == "wheel")
             elif react == "daytime":
                 h = time.localtime(self.wall())
-                pair, moving = looks.daytime(h.tm_hour + h.tm_min / 60), False
+                pair, moving = looks.daytime(h.tm_hour + h.tm_min / 60, self._steps(o), o["blend"]), False
             elif react == "temperature":
-                pair, moving = looks.temperature(self.temp), False
+                pair, moving = looks.temperature(self.temp, self._steps(o), o["blend"]), False
             elif react == "battery":
-                pair, moving = looks.battery(self.pct, self.plugged, t), bool(self.plugged)
+                charging = bool(self.plugged) and not self.full
+                o = {**o, **{k: C.parse(o[k]) for k in ("full", "half", "empty")}}
+                pair, moving = looks.battery(self.pct, charging, t, o), charging or o["show"] == "count"
             else:
                 a, b = (C.parse(v) for v in cfg["cover"] or (cfg["color"], cfg["color2"]))
-                pair, pick = looks.look("duo", t, (a, a), (b, b), 25), "left"
+                pair, pick = looks.look("duo", t, (a, a), (b, b), o["pace"]), "left"
         if max(level) > 0 and cfg["also_vibration"] and not (cfg["mode"] == "react" and react == "vibration"):
             pair, pick = looks.boost(level, pair), "brighter"      # either motor counts
         if message:
@@ -235,6 +286,19 @@ class Engine:
         ok = self.rings.effect(effect, rgb, cfg["speed"], max(1, round(brightness * 100)))
         self._remember(pair, look == "spin", ok)
         return FAST if vibration else 0.1
+
+    @staticmethod
+    def _steps(o):
+        return [(at, C.parse(c)) for at, c in o["steps"]]
+
+    def _show_spin(self, now, cfg, k, brightness):
+        """The controllers turn the rainbow, the sound only makes it brighter."""
+        k = self.guards[0].limit(now, k * brightness)
+        percent = round(k * 20) * 5            # in steps, so they are not asked for every bit of it
+        ok = self.rings.effect("rainbow", (255, 255, 255), cfg["speed"], percent)
+        level = C.dim((1, 1, 1), k)
+        self._remember((level, level), True, ok)
+        return FAST
 
     def _remember(self, pair, spin, ok):
         self.shown = {"left": C.text(pair[0]), "right": C.text(pair[1]), "spin": spin, "why": "on"}

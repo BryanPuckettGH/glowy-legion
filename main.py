@@ -12,7 +12,7 @@ import time
 from collections import deque
 
 import decky
-from glowy import colors, hw, settings as cfg, system, update
+from glowy import colors, hw, options, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.engine import Engine
 from glowy.headset import Headset
@@ -255,6 +255,7 @@ class Plugin:
             "version": VERSION, "supported": self.supported, "model": self.info["model"],
             "game": self.game, "scope": "game" if game else "all",
             "lights": s["lights"] if own["lights"] is None else own["lights"],
+            "options": {k: options.of((s if own["lights"] is None else own)["lights"]["opts"], k) for k in options.OPTIONS},
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {k: s[k] for k in cfg.EVERYWHERE},
@@ -269,7 +270,8 @@ class Plugin:
     def _frame(self):
         e = self.engine
         return {**e.shown, "problem": e.problem, "listening": e.listener.kind,
-                "heard": round(e.listener.now["loud"], 2), "felt": e.rumble.felt}
+                "heard": round(e.listener.now["loud"], 2), "felt": e.rumble.felt,
+                "pct": e.pct, "temp": None if e.temp is None else round(e.temp)}
 
     async def get_frame(self):
         return self._frame()
@@ -279,7 +281,8 @@ class Plugin:
         if not self.supported or not isinstance(change, dict) or not all(
                 k in cfg.LIGHTS and cfg._ok(k, v) for k, v in change.items()):
             return False
-        self._edit("lights", scope).update(change)
+        now = self._edit("lights", scope)
+        now.update(cfg.merge(now, change))
         self._save()
         self._event("lights", scope=scope, **change)
         self._configure()
@@ -290,7 +293,7 @@ class Plugin:
         """A color somebody is looking at but has not chosen yet."""
         if not change:
             self.engine.end_trial()
-        elif all(k in ("color", "color2", "color_right") and cfg._ok(k, v) for k, v in change.items()):
+        elif all(k in cfg.LIGHTS and k != "opts" and cfg._ok(k, v) for k, v in change.items()):
             self.engine.try_out(change)
         return True
 

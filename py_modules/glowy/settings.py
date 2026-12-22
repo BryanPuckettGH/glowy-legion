@@ -4,6 +4,7 @@ import copy
 import json
 import os
 
+from . import options
 from .colors import parse
 from .looks import LOOKS, MUSIC_STYLES, REACTS
 from .pad import BACK, JOBS
@@ -15,6 +16,7 @@ LIGHTS = {
     "color": "#8b5cf6", "color2": "#ec4899",
     "color_right": None,     # None: the same on both sides
     "speed": 50, "brightness": 70, "music_style": "pulse", "sense": 50,
+    "opts": {},              # the second level, see options.py
 }
 RANGES = {"speed": (1, 100), "brightness": (5, 100), "sense": (0, 100)}
 EVERYWHERE = {
@@ -41,6 +43,8 @@ def valid(key, v):
         return v in REACTS
     if key == "music_style":
         return v in MUSIC_STYLES
+    if key == "opts":
+        return options.change_ok(v)
     if key in ("color", "color2"):
         return parse(v) is not None
     if key == "color_right":
@@ -50,10 +54,16 @@ def valid(key, v):
 
 
 def lights(raw):
-    out = dict(LIGHTS)
+    out = copy.deepcopy(LIGHTS)
     if isinstance(raw, dict):
-        out.update({k: raw[k] for k in LIGHTS if k in raw and _ok(k, raw[k])})
+        out.update({k: raw[k] for k in LIGHTS if k != "opts" and k in raw and _ok(k, raw[k])})
+        out["opts"] = options.clean(raw.get("opts"))
     return out
+
+
+def merge(old, change):
+    """`old` lights with a change that was checked before."""
+    return {**old, **change, "opts": options.merge(old["opts"], change.get("opts", {}))}
 
 
 def _ok(k, v):

@@ -33,6 +33,8 @@ const CSS = `
 .gl-tab.gpfocus, .gl-tab:hover { outline: 2px solid #fff; }
 
 .gl-two { grid-template-columns: 1fr 1fr; }
+.gl-four { grid-template-columns: repeat(4, 1fr); }
+.gl-four .gl-tab { font-size: 12px; }
 
 .gl-credit { margin-top: 10px; padding: 10px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 600; border-top: 1px solid ${CARD_BORDER}; }
 .gl-credit small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--accent); }
@@ -97,6 +99,7 @@ const CSS = `
 .gl-hero circle.lit { transition: stroke .13s linear; }
 .gl-screen { position: absolute; left: 24.5%; right: 24.5%; top: 12%; height: 76%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; }
 .gl-screen b { font-size: 14px; line-height: 1.15; }
+.gl-value { font-size: 20px; font-weight: 700; color: var(--accent); }
 .gl-bars { display: flex; align-items: center; gap: 2px; height: 24px; }
 .gl-bars i { width: 4px; border-radius: 2px; background: linear-gradient(#f472b6, #a78bfa); transition: height .1s linear; }
 .gl-status { padding: 0 12px 10px; text-align: center; font-size: 12px; line-height: 1.35; color: ${TEXT_DIM}; }
@@ -132,8 +135,27 @@ const CSS = `
 .gl-ring.storm i::after { display: block; background: #dfe6ff; animation: gl-storm 5s linear infinite; }
 .gl-ring.party i { background: #ff3b9e; animation: gl-hue 4s steps(6) infinite; }
 
+/* What a reaction does, as a little show */
+.gl-demo { display: flex; align-items: center; gap: 12px; margin: 2px 0 8px; padding: 10px 12px; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; font-size: 13px; line-height: 1.4; }
+.gl-demo > div { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.gl-demo b { font-size: 11px; line-height: 1.2; min-height: 26px; }
+.gl-demo .gl-ring i { transition: background-color .25s linear; }
+
+/* Steps: from here on, this color */
+.gl-steps { margin: 6px 0; }
+.gl-step { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 13px; }
+.gl-step .gl-press { flex: none; min-width: 20px; padding: 8px 11px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
+.gl-step i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); }
+.gl-step b { min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
+.gl-step .gl-press:last-child:nth-child(6) { margin-left: auto; }
+
+.gl-how { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 9px; }
+.gl-how li { counter-increment: n; display: flex; gap: 10px; font-size: 13px; line-height: 1.4; }
+.gl-how li::before { content: counter(n); flex: none; width: 20px; height: 20px; border-radius: 50%; text-align: center; line-height: 20px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+
 /* Colors */
 .gl-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 6px 0 10px; }
+.gl-scroll .gl-colors { grid-template-columns: repeat(8, 32px); gap: 12px; }
 .gl-swatch { aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
 .gl-swatch.on { border-color: #fff; box-shadow: 0 0 9px var(--c); }
 .gl-swatch.gpfocus, .gl-swatch:hover { outline: 2px solid #fff; outline-offset: 2px; }
@@ -141,7 +163,7 @@ const CSS = `
 .gl-swatch.more span { display: inline-flex; padding: 4px; border-radius: 50%; background: rgba(0,0,0,.55); }
 .gl-picker { display: flex; align-items: center; gap: 20px; }
 .gl-picker .gl-ring { width: 96px; height: 96px; flex: none; margin: 8px; filter: drop-shadow(0 0 16px var(--glow)); }
-.gl-picker .gl-colors { flex: 1; gap: 10px; }
+.gl-scroll .gl-picker .gl-colors { flex: 1; gap: 10px; grid-template-columns: repeat(8, 1fr); }
 .gl-track { position: relative; flex: 5; height: 30px; border-radius: 15px; touch-action: none; }
 .gl-track i { position: absolute; top: -3px; width: 12px; height: 36px; margin-left: -6px; border-radius: 6px; border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 0 6px #000a; pointer-events: none; }
 

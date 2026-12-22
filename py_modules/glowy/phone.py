@@ -31,7 +31,7 @@ input:focus-visible+label{outline:3px solid #fff}
 #bar{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:22px 0 10px;visibility:hidden}
 #bar i{display:block;height:100%;width:0;background:#f472b6;transition:width .2s}#say{min-height:3em;color:#fff}
 </style><main><div class="ring"><i></i></div><h1>Your own startup movie</h1>
-<p>Pick a GIF, a picture or a short video. It plays each time the Legion Go starts.</p>
+<p>Pick a GIF, a picture or a short video. It goes straight to your Legion Go over Wi-Fi, not to the internet, and plays each time it starts.</p>
 <input id="f" type="file" accept="image/gif,image/jpeg,image/png,image/webp,video/*"><label for="f" id="l">Choose from this phone</label>
 <div id="bar"><i></i></div><div id="say" role="status"></div></main><script>
 const $=i=>document.getElementById(i),bar=$("bar"),say=t=>$("say").textContent=t;

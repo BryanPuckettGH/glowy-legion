@@ -71,6 +71,13 @@ def battery(s):
     return pct, any(s.read(f) == "1" for f in mains or supplies)
 
 
+def charged(s):
+    """Plugged in and done, also when it was told to stop before 100%."""
+    pct = battery(s)[0]
+    status = [s.read(f) for f in s.glob("/sys/class/power_supply/BAT*/status")]
+    return pct is not None and (pct >= 100 or "Full" in status or pct >= 75 and "Not charging" in status)
+
+
 def find_hidraw(s):
     """The controllers' configuration channel: it carries every button and takes the
     remapping commands. InputPlumber may have moved the node out of the way."""

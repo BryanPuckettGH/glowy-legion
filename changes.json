@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.3.0",
+    "date": "2026-12-22",
+    "changes": [
+      "New: every look and every reaction has its own settings window, with everything you can change about it.",
+      "New: rainbow colors, or a surprise color with every beat, for Game sound and Microphone. Also Spin, a rainbow that turns with the sound.",
+      "New: Battery pulses while charging and stays still when full. It can also blink the level: three blinks are about 75%.",
+      "New: choose your own temperatures and colors for Heat, and your own hours for Day and night.",
+      "New: Fire, Ocean, Aurora, Storm and Party can use your own two colors.",
+      "Better: each reaction says in plain words what it does and shows a little example.",
+      "Better: the startup movie window explains how the phone works, and lets you pick the length.",
+      "New logo."
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-22",
     "changes": [

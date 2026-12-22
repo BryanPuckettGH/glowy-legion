@@ -57,7 +57,11 @@ export function Hero({ state }: { state: State }) {
       clearTimeout(timer);
     };
   }, []);
+  const { lights } = state;
   const [title, text] = words(state, frame);
+  // Battery and heat also say the number that the color stands for.
+  const shows = frame.why === "on" && lights.mode === "react" ? lights.react : "";
+  const value = title === T.status.charging[0] || shows === "battery" ? frame.pct !== null && `${frame.pct}%` : shows === "temperature" && frame.temp !== null && `${frame.temp}°C`;
   const problem = frame.problem && (T.problems[frame.problem] ?? T.problems.error);
   // The newest sound is in the middle and runs outwards, like the music players of old.
   const bars = Array.from({ length: BARS }, (_, i) => heard.current[BARS - 1 - Math.abs(i - (BARS - 1) / 2)]);
@@ -111,6 +115,7 @@ export function Hero({ state }: { state: State }) {
             </div>
           )}
           <b>{title}</b>
+        {value && <span className="gl-value">{value}</span>}
         </div>
       </div>
       {(problem || text) && <div className={`gl-status${problem ? " warn" : ""}`}>{problem || text}</div>}

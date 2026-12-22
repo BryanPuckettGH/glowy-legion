@@ -3,6 +3,8 @@ import { useEffect, type ReactNode } from "react";
 import { FaArrowsAlt, FaBatteryThreeQuarters, FaCloudSun, FaGamepad, FaMicrophone, FaMusic, FaPalette, FaThermometerHalf, FaWaveSquare } from "react-icons/fa";
 import { api, type Lights, type State } from "./api";
 import { ColorRow } from "./color";
+import { Demo } from "./demo";
+import { hasOptions, MoreOptions, PaintTabs } from "./options";
 import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 import { Item, Note, Press, Ring, Row, Slide, Tabs, Tap, Toggle, type Act } from "./ui";
@@ -80,6 +82,7 @@ export function ScopeChoice({ state, show, act }: { state: State; show: (game: b
 function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; act: Act; set: Set }) {
   const S = T.sides;
   const apart = l.color_right !== null && state.sides === true;
+  const painted = (state.options[l.look as "breathe"]?.paint ?? "own") !== "own";
   const split = () => {
     const other = { color_right: l.color2 };
     if (state.sides === null) void act(async () => openSideTest(act, () => set(other)));
@@ -99,9 +102,10 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
       </Row>
       {ONE.includes(l.look) && (
         <>
-          <ColorRow title={apart ? T.color.left : T.color.one} slot="color" value={l.color} act={act} set={set} />
-          {apart && <ColorRow title={T.color.right} slot="color_right" value={l.color_right!} act={act} set={set} />}
-          {TWO.includes(l.look) && <ColorRow title={T.color.two} slot="color2" value={l.color2} act={act} set={set} />}
+          {painted && <Note>{T.options.painted}</Note>}
+          {!painted && <ColorRow title={apart ? T.color.left : T.color.one} slot="color" value={l.color} act={act} set={set} />}
+          {!painted && apart && <ColorRow title={T.color.right} slot="color_right" value={l.color_right!} act={act} set={set} />}
+          {!painted && TWO.includes(l.look) && <ColorRow title={T.color.two} slot="color2" value={l.color2} act={act} set={set} />}
           <Row>
             <div className="gl-metric-label">{S.title}</div>
             {state.sides === false ? (
@@ -114,6 +118,7 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
         </>
       )}
       {l.look !== "solid" && <Slide label={T.speed} value={l.speed} min={5} max={100} step={5} save={(v) => act(() => set({ speed: v }))} />}
+      {hasOptions(l.look) && <MoreOptions item={l.look} state={state} act={act} set={set} />}
     </>
   );
 }
@@ -121,6 +126,7 @@ function Looks({ lights: l, state, act, set }: { lights: Lights; state: State; a
 function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; act: Act; set: Set }) {
   const M = T.music;
   const C = T.color;
+  const painted = (state.options[l.react as "music"]?.paint ?? "own") !== "own";
   const hears = l.react === "music" || l.react === "mic";
   return (
     <>
@@ -133,7 +139,7 @@ function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; 
             </Tap>
           ))}
         </Focusable>
-        <div className="gl-note" style={{ paddingBottom: 6 }}>{T.reacts.find(([id]) => id === l.react)?.[2]}</div>
+        <Demo lights={l} options={state.options} />
       </Row>
       {hears && (
         <>
@@ -142,7 +148,9 @@ function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; 
             <Tabs list={M.list.map(([id, name]) => [id, name])} now={l.music_style} pick={(id) => void act(() => set({ music_style: id }))} />
             <div className="gl-note" style={{ paddingBottom: 6 }}>{M.list.find(([id]) => id === l.music_style)?.[2]}</div>
           </Row>
-          {l.music_style === "pulse" && (
+          {l.music_style === "pulse" && <PaintTabs item={l.react as "music" | "mic"} state={state} act={act} set={set} />}
+          {l.music_style === "spin" && <Slide label={T.speed} value={l.speed} min={5} max={100} step={5} save={(v) => act(() => set({ speed: v }))} />}
+          {l.music_style === "pulse" && !painted && (
             <>
               <ColorRow title={C.bass} slot="color" value={l.color} act={act} set={set} />
               <ColorRow title={C.high} slot="color2" value={l.color2} act={act} set={set} />
@@ -152,14 +160,15 @@ function Reacts({ lights: l, state, act, set }: { lights: Lights; state: State; 
           {l.react === "mic" && <Note>{M.headset}</Note>}
         </>
       )}
-      {l.react === "vibration" && (
+      {l.react === "vibration" && !painted && (
         <>
           <ColorRow title={C.calm} slot="color" value={l.color} act={act} set={set} />
           <ColorRow title={C.strong} slot="color2" value={l.color2} act={act} set={set} />
         </>
       )}
-      {l.react === "buttons" && <ColorRow title={C.one} slot="color" value={l.color} act={act} set={set} />}
+      {(l.react === "buttons" && !state.options.buttons.letters && !painted || l.react === "sticks" && state.options.sticks.style === "tilt") && <ColorRow title={C.one} slot="color" value={l.color} act={act} set={set} />}
       {l.react === "cover" && !state.has_cover && <Note>{T.noCover}</Note>}
+      {hasOptions(l.react) && <MoreOptions item={l.react} state={state} act={act} set={set} />}
     </>
   );
 }

@@ -144,7 +144,10 @@ class Rings:
         new = (name, rgb, speed, brightness)
         if new == self.state:
             return True
-        ok = self._prepare(name, rgb, speed, brightness)
+        if self.state and self.state[:3] == new[:3]:
+            ok = self._set("brightness", brightness)      # the rest goes on as it is
+        else:
+            ok = self._prepare(name, rgb, speed, brightness)
         self.state = new if ok else None
         return ok
 
