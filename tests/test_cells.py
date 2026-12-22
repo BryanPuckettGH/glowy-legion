@@ -71,7 +71,7 @@ def test_in_the_app(app):  # noqa: F811
         assert await p.set_extra("also_cells", True) and await p.set_light({"mode": "look", "look": "solid", "color": "#0000ff", "brightness": 100})
         assert await until(lambda: decky.emitted)
         assert decky.emitted == [("glowy_controller_low", "left", 12)]
-        assert await until(lambda: s.color()[0] > 60 and s.color()[2] < 30)        # the red pulse
+        assert await until(lambda: (c := s.color()) and c[0] > 60 and c[2] < 30)        # the red pulse
     run(app, job)
 
 

@@ -17,7 +17,7 @@ import decky
 from glowy import colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.cells import Cells
-from glowy.controls import Controls
+from glowy.controls import OTHER, UNSURE, Controls
 from glowy.engine import Engine
 from glowy.gamepad import Gamepad
 from glowy.headset import Headset
@@ -64,9 +64,9 @@ class Plugin:
         self.s = hw.Sys(log=decky.logger.warning)
         self.info = system.device(self.s)
         self.device = devices.detect(self.s.read)
-        self.gear = gear.of(self.device)          # None on a handheld nobody has described
-        self.supported = self.gear is not None
-        self.controls = Controls(self.s, self.gear.usb[0] if self.supported and self.gear.usb else None)
+        self.gear = gear.of(self.device)
+        self.supported = self.device["id"] is not None      # False: nobody has described it, so only what every handheld has
+        self.controls = Controls(self.s, self.gear.controls, self.gear.usb)
         self.settings = cfg.load(SETTINGS)
         self.game = {"appid": None, "name": None}
         self.update = {"latest": None, "at": None}
@@ -78,8 +78,8 @@ class Plugin:
         self.backups = Backups(update.OURS, self.info["model"], HOME)
         self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
         self.rings = gear.make_rings(self.gear, self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
-        rumble = Rumble(self.s, decky.logger.info, *(self.gear.rumble if self.supported and self.gear.rumble else ()))
-        reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads if self.supported else None)
+        rumble = Rumble(self.s, decky.logger.info, *(self.gear.rumble or ()))
+        reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads)
         self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), rumble,
                              reads and reads(self.s, decky.logger.info), decky.logger.error)
         self.cells = Cells(self.s, decky.logger.info)
@@ -96,8 +96,6 @@ class Plugin:
         self._event("started", version=VERSION, handheld=self.device["name"], **self.info)
         self.task = None
         self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
-        if not self.supported:
-            return
         await asyncio.to_thread(self.rings.find, True)
         self._configure()
         self.engine.start()
@@ -115,7 +113,7 @@ class Plugin:
     async def _unload(self):
         """Decky allows five seconds. Lights and buttons go back to how they were, the
         choices stay saved. The startup movie stays too: it has to survive a restart."""
-        if not getattr(self, "supported", False):
+        if not hasattr(self, "task"):          # it never started
             return
         self.stopping = True
         if self.task:
@@ -133,7 +131,7 @@ class Plugin:
     async def _uninstall(self):
         """Decky calls this for an update too. The choices stay in the settings, and
         the next start brings them back."""
-        if getattr(self, "supported", False):
+        if hasattr(self, "task"):
             await self._pad_back()
             await asyncio.to_thread(self.movies.use, "steam")
 
@@ -194,7 +192,7 @@ class Plugin:
 
     def _sides(self):
         """Can the two sticks differ? The original has to be asked, see side_test."""
-        return self.gear.sides if self.supported and self.gear.sides is not None else self.settings["sides"]
+        return self.gear.sides if self.gear.sides is not None else self.settings["sides"]
 
     def _configure(self):
         s, self.fitted = self.settings, self._can()
@@ -265,7 +263,7 @@ class Plugin:
 
     async def _apply_buttons(self, wanted=None):
         """Sends only what changed. A button we never touched is never written to."""
-        if not self.supported or not self.gear.remap:
+        if not self.gear.remap:
             return
         async with self.buttons_lock:
             wanted = self._in_use("buttons") if wanted is None else wanted
@@ -300,6 +298,7 @@ class Plugin:
     async def _pad_again(self):
         """The controller settings chosen here, after a start or a reconnect."""
         async with self.pad_lock:
+            self.controls.forget()
             now = await asyncio.to_thread(self.controls.read)
             for name, value in list(self.settings["pad"].items()):
                 if name in now and now[name] != value:
@@ -466,7 +465,7 @@ class Plugin:
     @parents_only(False)
     async def side_test(self, answer=None):
         """None: show red on the left and blue on the right. Then: were they different?"""
-        if not self.supported or self.gear.sides is not None:
+        if self.gear.sides is not None:
             return False
         if answer is None:
             self.engine.try_out(SIDE_TEST, 90)
@@ -485,6 +484,9 @@ class Plugin:
 
     async def read_pad(self):
         self.pad = await asyncio.to_thread(self.controls.read)
+        for name in UNSURE:                       # shown only once it was chosen here
+            if name in self.pad and name not in self.settings["pad"]:
+                self.pad[name] = OTHER
         return self.pad
 
     @parents_only(False)
@@ -502,8 +504,6 @@ class Plugin:
 
     @parents_only("locked")
     async def set_movie(self, choice: str):
-        if not self.supported:
-            return "failed"
         try:
             error = await asyncio.to_thread(self.movies.use, choice)
         except OSError as e:
@@ -593,8 +593,6 @@ class Plugin:
     @parents_only(False)
     async def put_back(self):
         """Everything the way it was before Glowy Legion."""
-        if not self.supported:
-            return False
         s = self.settings
         s["lights"]["mode"], s["buttons"], s["games"], s["pad"] = None, {}, {}, {}
         s["mic"] = "steam"
@@ -620,7 +618,7 @@ class Plugin:
     @parents_only(False)
     async def restore_backup(self, place: str, name: str):
         raw = await asyncio.to_thread(self.backups.load, place, name)
-        if not self.supported or raw is None:
+        if raw is None:
             return False
         await self._pad_back()
         new = cfg.clean(raw)
@@ -641,8 +639,6 @@ class Plugin:
 
     async def on_resume(self):
         self._event("woke")
-        if not self.supported:
-            return
         self.asleep = hw.slept()
         await self._remind_controllers()
 
@@ -694,8 +690,7 @@ class Plugin:
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
                 "microphone level": self.engine.listener.levels or self.ears.levels or {},
                 "microphones": await asyncio.to_thread(self.headset.describe), "other plugins": self.rivals}
-        usb = self.gear.usb if self.supported else None
-        text = await asyncio.to_thread(report.write, self.s, data, list(self.events), usb)
+        text = await asyncio.to_thread(report.write, self.s, data, list(self.events), self.gear.usb)
         folder = os.path.join(HOME, "Desktop")
         folder = folder if os.path.isdir(folder) else HOME
         path = os.path.join(folder, time.strftime("glowy-legion-report-%Y%m%d-%H%M%S.txt"))

@@ -11,6 +11,8 @@ RIVALS = {
     "Ally Center": "lights",
     "Ally Companion": "lights",
     "Ally LEDs": "lights",
+    "X20 Control Center": "lights",
+    "Ally X20 RGB Control": "lights",
     "Panel de Control": "lights",
     "Legion Go 2 Companion": "lights",
     "Legion Go S Control": "lights",

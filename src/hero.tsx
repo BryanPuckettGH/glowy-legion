@@ -83,7 +83,7 @@ export function Hero({ state }: { state: State }) {
 
   let title: string, text: string, value: string | false = false;
   let problem: string | null = null;
-  if (!state.supported) [title, text] = [device.name ?? T.unknown.nameless, T.unknown.safe];
+  if (!state.supported && state.movie === "steam") [title, text] = [device.name ?? T.unknown.nameless, T.unknown.safe];
   else if (!can.lights) {
     title = state.movie === "steam" ? T.movies.title : movieName(state.movie);
     text = can.missing ? T.status.missing[0] : state.movie === "steam" ? T.status.movie[0] : T.status.movie[1];
@@ -94,7 +94,7 @@ export function Hero({ state }: { state: State }) {
     value = title === T.status.charging[0] || shows === "battery" ? frame.pct !== null && `${frame.pct}%` : shows === "temperature" && frame.temp !== null && `${frame.temp}°C`;
     problem = frame.problem && (frame.problem === "no_lights" && can.detach ? T.problems.detached : T.problems[frame.problem] ?? T.problems.error);
   }
-  const picture = !can.lights && state.supported ? poster(state.movie) : null;
+  const picture = !can.lights ? poster(state.movie) : null;
   // The newest sound is in the middle and runs outwards, like the music players of old.
   const bars = Array.from({ length: BARS }, (_, i) => heard.current[BARS - 1 - Math.abs(i - (BARS - 1) / 2)]);
   const [x, y, w, h] = shape.screen;

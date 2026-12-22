@@ -66,6 +66,8 @@ def legion_go(root, product="83E1", cap=100):
         put(root, f"{LED}/{k}", v)
     put(root, f"{HID}/rumble_intensity", "medium")
     put(root, f"{HID}/left_handle/rumble_mode", "standard")
+    put(root, f"{HID}/left_handle/auto_sleep_time", "10")
+    put(root, f"{HID}/right_handle/auto_sleep_time", "0")
     put(root, f"{HID}/right_handle/rumble_mode", "standard")
     put(root, f"{HID}/touchpad/enabled", "true")
     put(root, f"{HID}/touchpad/vibration_enabled", "true")

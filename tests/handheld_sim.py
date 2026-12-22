@@ -21,13 +21,18 @@ What it copies from the kernel source, because plain files hide these mistakes:
   to the profile's own watts (the last two: Handheld Daemon writes everything again then, so we assume it)
 - ROG Ally: changing the profile switches both fan curves off; so does writing one curve point
   (for that fan), and so does "2" or "3" on either fan
+- ROG Ally: above the last temperature of an own fan curve the fan runs at full speed (measured on an Ally X)
 - ROG Ally: k.feature() is the controller's own command for lights, which has no blue trap. After sleep the driver
   shows its stored color again
 - ROG Ally lights take four packed numbers, and current kernels cut each one at 255 (= only blue)
+- ROG Ally: Kernel(..., older=True) is Linux 7.2.7 or older, where vibration_intensity takes 64 at most (newer: 100)
+- Zotac Zone: colors are packed and cut like the ROG Ally's, and each color or brightness goes into permanent memory
 - Claw and OneXPlayer lights wait 50 ms after a write and start again at the next one, so fast writing shows nothing
 - OneXPlayer: a color is only shown while `effect` is monocolor (the OneXPlayer 3 switches to it by itself)
 - Legion lights take nothing useful before `profile` was written. After the controllers restart (k.pads_restart())
   that is so again: `profile` cannot be read, writes are accepted and read back right, and nothing shows
+- Legion Go S: writing "dynamic" into the lights' `mode` takes nothing and answers 0 (a driver fault in Linux 7.2 and
+  7.3), and Python's f.write() then tries for ever. "dynamic" is the Windows sync, so a device can start with it
 - Legion Go family: the color it starts with (36 34 153) is above the limit newer kernels set (100)
 - Legion Go 2: k.charge_conflict() makes charge_types unreadable, while writing it still works
 - Xbox Ally (RC73YA): it has watts files that take values and do nothing. SteamOS uses power1_cap there
@@ -37,11 +42,13 @@ What it copies from the kernel source, because plain files hide these mistakes:
   watts="missing" leaves them out, as older kernels do
 - Xbox Ally X20: the driver's own way to show a still color leaves the right ring dark, k.feature() lights both
 - ROG Ally: `0` as the charge limit is about 80 %, only 100 is no limit (SteamOS writes 0 for "no limit")
-- Claw A8 (MS-1T8K): starts with watts files at 0 and the profile "custom", which is not in its choices
+- Claw A8 (MS-1T8K): starts with watts files at 0 and a mode the driver has no name for. In SteamOS 3.9.10's source
+  reading `profile` then fails (EINVAL) until a mode is chosen; an owner saw "custom", not in its choices (older=True)
 - Claw A8 and 8 EX AI+: the watts files repeat what was asked and the chip keeps its own (owners' reports)
 - Go S and Go 2: k.battery(15) makes Lenovo hold 15 watts at most, what others write is dropped (owners' reports)
 - Go S: k.slow_reads counts reads in the app's main loop of files that can take seconds there
 - After a sleep with processor boost off, switching it on is not enough, see k.slow_cores (measured on two ROG models)
+- Claw: fan speeds are kept in whole percent, so a file reads back up to 3 less than what was written (128 reads 127)
 - Claw: one switch for both fan curves, and "2" puts the factory points back
 - Steam Deck: Valve's fan program writes over the fan target while it runs
 - Steam Deck: after 44 seconds or more of sleep on the charger with a full enough battery the fan stays dead
@@ -51,6 +58,7 @@ NOT copied: anything about noise, heat or real watts. Limits marked assumed in d
 
 import errno
 import glob
+import inspect
 import os
 import shutil
 import threading
@@ -83,12 +91,14 @@ LENOVO_STOCK = {"83E1": ((8, 15, 20), (15, 25, 30), (20, 32, 35)), "83N": ((8, 1
 
 
 class Kernel:
-    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False, watts="work", without=()):
+    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False, watts="work", without=(), older=False):
         self.root, self.code, self.lights_cut = str(root), code, lights_cut
         self.one_memory = one_memory      # Lenovo: some BIOS versions have one set of watts for all modes
         self.watts = watts                # "work", "ignored", "unreadable" or "missing"
+        self.older = older                # ROG Ally: Linux 7.2.7 or older (SteamOS before about 3.9.8). Claw A8: names an unknown mode "custom"
         self.log, self.readonly, self.unreadable = [], set(), set()
         self.lights_deaf = self.low = False
+        self.one_at_a_time = threading.RLock()
         self.rings = {"by": "files", "level": 3, "next": None, "color": (0, 0, 0), "mode": 0}      # ROG Ally: what the controller shows
         self.slow_cores = set()
         self.slept = 0                    # seconds asleep so far: the clock that counts sleep is ahead by this much
@@ -98,6 +108,9 @@ class Kernel:
         self.kind = ""
         self.chip = None
         self.led_at = self.led_since = 0.0
+        self.saved = 0
+        self.patient = False
+        self.vibration = None             # ROG Ally: sent straight to the controller, the file does not show it
         self.led_notes = []
         self.maker = ("valve" if code in ("Jupiter", "Galileo") else "lenovo" if code.startswith("83") else
                       "asus" if code.startswith("RC") else "msi" if code.startswith("MS-") else
@@ -118,8 +131,10 @@ class Kernel:
     def put(self, path, value, ro=False):
         full = self.root + path
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w") as f:
+        half = f"{self.root}/half-written-{threading.get_ident()}"     # a real driver never shows an empty moment
+        with open(half, "w") as f:
             f.write(str(value))
+        os.replace(half, os.path.realpath(full))
         if ro:
             self.readonly.add(path)
 
@@ -205,7 +220,7 @@ class Kernel:
 
     def _part(self, part):
         """The files of one part of the device. Older kernels and other systems lack some of them."""
-        found = {"fan": [getattr(self, "fan", "/none")], "light": [getattr(self, "led", "/none")], "profile": [os.path.dirname(PP)],
+        found = {"fan": [getattr(self, "fan", "/none")], "light": [getattr(self, "led", "/none").rsplit("_", 1)[0] + "*"], "profile": [os.path.dirname(PP)],
                  "gpu": ["/sys/class/drm"], "boost": ["/sys/devices/system/cpu/cpufreq/boost", "/sys/devices/system/cpu/cpufreq/policy*/boost"],
                  "charge": [f"{self.bat}/charge_*", f"{getattr(self, 'fan', '/none')}/max_battery*"], "battery": [self.bat],
                  "charger": [self.ac], "coolers": ["/sys/class/thermal"], "sensors": ["/sys/class/hwmon/*/temp*", "/sys/class/hwmon/*/power1_a*"],
@@ -232,7 +247,7 @@ class Kernel:
         self.put(f"{self.led}/max_brightness", top, ro=True)
         self.put(f"{self.led}/brightness", top // 2)
         for k, v in more.items():
-            self.put(f"{self.led}/{k}", v, ro=k.endswith(("_index", "_range")))
+            self.put(f"{self.led}/{k.replace('__', '/')}", v, ro=k.endswith(("_index", "_range")))
 
     def _usb(self, vendor, product, **attrs):
         """The controller's USB and HID entries. `attrs`: file name, with __ for a folder."""
@@ -269,7 +284,8 @@ class Kernel:
             self._usb("1a86", "e310", touchpad__enabled="true", os_mode="linux", gamepad__poll_rate="500")
         else:
             self._usb("17ef", "61eb", rumble_intensity="medium", left_handle__rumble_mode="standard",
-                      right_handle__rumble_mode="standard", touchpad__enabled="true", touchpad__vibration_enabled="true")
+                      right_handle__rumble_mode="standard", touchpad__enabled="true", touchpad__vibration_enabled="true",
+                      left_handle__auto_sleep_time="10", right_handle__auto_sleep_time="10")
 
     def _asus(self):
         self._profile("asus-wmi", "low-power balanced performance")
@@ -323,6 +339,10 @@ class Kernel:
             self.led_notes.append(f"light: a report of {len(d)} bytes starting with {d[:1].hex()}, the controller takes 64 starting with 5a")
         elif d[1:4] == bytes([0xBA, 0xC5, 0xC4]):
             r["level"] = d[4]
+        elif d[1:4] == bytes([0xD1, 0x06, 0x02]):       # vibration, 0 to 100 on every version (Armoury Tweaks)
+            if max(d[4:6]) > 100:
+                self.led_notes.append(f"vibration: {d[4]} {d[5]} sent directly, 100 is the most")
+            self.vibration = tuple(d[4:6])
         elif d[1] == 0xB3:
             r["next"] = (d[3], tuple(d[4:7]))
         elif d[1] in (0xB4, 0xB5) and r["next"]:
@@ -341,6 +361,8 @@ class Kernel:
         self._rails("msi-wmi-platform", MSI_LIMITS[self.code])
         if self.code == "MS-1T8K":
             self.put(f"{PP}/profile", "custom")
+            if not self.older:
+                self.unreadable.add(f"{PP}/profile")
             for r in RAILS:
                 self.put(f"{self.attrs}/{r}/current_value", 0)
         self.chip = {"MS-1T8K": [20, 20, 20], "MS-1T91": [17, 17]}.get(self.code)      # whatever is asked
@@ -361,12 +383,18 @@ class Kernel:
         self._profile("zotac_zone_platform", "low-power balanced performance custom")
         self._rails("zotac_zone_platform", ((8, 28),) * 3)
         self.fan = self._hwmon("zotac_platform", fan1_input=3000, pwm1=100, pwm1_enable=2)
+        for zone in (0, 1):     # ten lights each, packed like the ROG Ally's and cut the same way
+            self._led(f"zotac:rgb:spectra_zone_{zone}", " ".join(["rgb"] * 10), " ".join(["0"] * 10), 255,
+                      rgb__effect="0", rgb__speed="1", rgb__brightness="2")
 
     def _gpd(self):
         self.fan = self._hwmon("gpdfan", fan1_input=3000, pwm1=100, pwm1_enable=2)
 
     def _oxp(self):
-        self.fan = self._hwmon("oxp_ec", fan1_input=3000, pwm1=100, pwm1_enable=2)
+        if self.code == "OXP-APEX":       # the fan and battery driver (oxpec) of SteamOS 3.9.10 does not know the OneXPlayer 3
+            self.fan = self._hwmon("oxp_ec", fan1_input=3000, pwm1=100, pwm1_enable=2)
+            self.put(f"{self.bat}/charge_control_end_threshold", 100)
+            self.put(f"{self.bat}/charge_behaviour", "[auto] inhibit-charge inhibit-charge-awake")
         if self.code == "OXP-3":
             for extra in ("guide_button", "rear_logo"):
                 self._led(f"oxp:rgb:{extra}", "red green blue", "255 255 255", 100, effect="monocolor", effect_index="monocolor breathing")
@@ -374,7 +402,7 @@ class Kernel:
                   effect_index="aurora birthday_cake flowing_light chroma_popping neon monocolor", speed_range="0-9",
                   enabled_index="false true")
         self.put(f"{self.led}/multi_max_intensity", "255 255 255", ro=True)
-        self._usb("1a2c", "b001", gamepad_mode="xinput", rumble_intensity="5")
+        self._usb("1a86", "fe00", gamepad_mode="xinput", rumble_intensity="5", rumble_intensity_range="0-5")
 
     def _other(self):
         pass
@@ -382,14 +410,15 @@ class Kernel:
     # ------------------------------------------------------------ the kernel's side of a write
     def write(self, path, value):
         value = str(value).strip()
-        try:
-            value = self._check(path, value)
-        except OSError as e:
-            self.log.append((path, value, errno.errorcode[e.errno]))
-            raise
-        self.log.append((path, value, "ok"))
-        if value is not None:
-            self.put(path, value)
+        with self.one_at_a_time:
+            try:
+                value = self._check(path, value)
+            except OSError as e:
+                self.log.append((path, value, errno.errorcode[e.errno]))
+                raise
+            self.log.append((path, value, "ok"))
+            if value is not None:
+                self.put(path, value)
 
     def _check(self, path, value):
         def no(code):
@@ -403,12 +432,13 @@ class Kernel:
         if folder == getattr(self, "led", None) and name == "profile" and self.maker == "lenovo":
             self.lights_deaf = False
             self.unreadable.discard(path)
-        if folder == getattr(self, "led", None):
+        if folder == getattr(self, "led", None) or folder.startswith("/sys/class/leds/zotac:") and not folder.endswith("/rgb"):
             self.rings["by"] = "files"
             self._led_timing(name)
         if path == f"{PP}/profile":
             if value not in self.get(f"{PP}/choices").split():
                 no(errno.EINVAL)
+            self.unreadable.discard(path)
             if self.maker == "lenovo":
                 self._other_watts(value)
             if self.maker == "asus":
@@ -464,11 +494,30 @@ class Kernel:
                 tops = [0xFFFFFF] * 4
             self._x20_half(any(int(p) for p in parts))
             return " ".join(str(min(int(v), int(t))) for v, t in zip(parts, tops))
+        elif name == "vibration_intensity":
+            parts = value.split()
+            if len(parts) != 2 or not all(p.isdecimal() and int(p) <= (64 if self.older else 100) for p in parts):
+                no(errno.EINVAL)
+        elif name == "rumble_intensity" and self.maker == "oxp":
+            if value not in "012345" or not value:
+                no(errno.EINVAL)
+        elif self.maker == "zotac" and folder.endswith("/rgb"):
+            if value not in {"effect": ("0", "1", "2", "3", "4", "240"), "speed": ("0", "1", "2"), "brightness": tuple("01234")}[name]:
+                no(errno.EINVAL)
+            self._zotac_saves(name == "brightness")
         elif name == "brightness" and self.get(f"{folder}/max_brightness"):
             if not value.isdecimal():
                 no(errno.EINVAL)
             return min(int(value), int(self.get(f"{folder}/max_brightness")))
         elif name == "effect" and value not in self.get(f"{folder}/effect_index").split():
+            no(errno.EINVAL)
+        elif name == "mode" and self.kind == "go_s" and folder == self.led and value == "dynamic":
+            # A fault in the driver (Linux 7.2 to 7.3): it takes nothing and answers 0, so Python's f.write() tries
+            # again for ever. Only os.write() comes back.
+            if not self.patient:
+                self.led_notes.append("light: mode \"dynamic\" was written on a Legion Go S, on the real one that write never ends")
+            return self.get(path)
+        elif name == "mode" and folder == getattr(self, "led", None) and value not in ("dynamic", "custom"):
             no(errno.EINVAL)
         elif name == "speed":
             lo, hi = self.get(f"{folder}/speed_range").split("-")
@@ -480,9 +529,17 @@ class Kernel:
             return None      # reading it back gives the table, not the command
         return value
 
+    def _zotac_saves(self, saves):
+        """Its driver has the controller keep each new color or brightness in permanent memory. Counts them."""
+        self.saved += saves
+        if self.saved == 100:
+            self.led_notes.append("light: a hundred colors or more were written into the controller's permanent memory")
+
     def _led_timing(self, name):
         """Notes mistakes that a file does not show."""
         t = time.monotonic()
+        if self.maker == "zotac":
+            self._zotac_saves(True)
         if self.maker in ("msi", "oxp"):
             if t - self.led_at > 0.07:
                 self.led_since = t
@@ -528,11 +585,11 @@ class Kernel:
     def _stock(self, mode=None):
         """The ROG Ally's chip goes by the profile, and the watts files do not notice."""
         if self.code in ASUS_LIMITS:
-            mode = mode or self.get(f"{PP}/profile")
+            mode = mode or self.get(f"{PP}/profile") or "balanced"
             self.chip = list(ALLY_STOCK["ac" if self.plugged else "dc"][("low-power", "balanced", "performance").index(mode)])
 
     def _curves_off(self):
-        for fan in (1, 2):
+        for fan in (1, 2) if self.get(f"{self.fan}/name") else ():
             self.put(f"{self.fan}/pwm{fan}_enable", 2)
 
     def _curve(self, folder, name, value, no):
@@ -554,11 +611,14 @@ class Kernel:
                     self.put(f"{folder}/pwm{i}_enable", value)
         elif self.maker == "asus":
             self.put(f"{folder}/pwm{fan}_enable", 2)
+        elif name.endswith("_pwm"):
+            return 255 * (100 * int(value) // 255) // 100       # kept in whole percent, both ways rounded down
         return value
 
     # ------------------------------------------------------------ things that happen
     def attach(self, app_sys):
         """Gives the app's own Sys object the kernel's behaviour on writes."""
+        self.patient = "os.write" in inspect.getsource(getattr(app_sys, "write", self.write))      # a write that takes nothing does not hold it up
         def write(path, value):
             try:
                 self.write(path, value)
@@ -582,7 +642,8 @@ class Kernel:
     def battery(self, percent):
         """At 20% or less Lenovo's BIOS holds 15 watts at most and drops what others write. Seen by owners on the
         Go S and the Go 2."""
-        self.put(f"{self.bat}/capacity", percent, ro=True)
+        if self.get(f"{self.bat}/type"):
+            self.put(f"{self.bat}/capacity", percent, ro=True)
         low = self.maker == "lenovo" and self.kind != "83E1" and percent <= 20 and not self.plugged
         if low != self.low:
             self.low = low
@@ -591,7 +652,8 @@ class Kernel:
     def lights_gone(self, gone):
         """Ally X: some seconds after the start the controller drops out, and its files go away and come back."""
         here, there = self.root + self.led, self.root + "/gone-lights"
-        os.rename(*((here, there) if gone else (there, here)))
+        with self.one_at_a_time:
+            os.rename(*((here, there) if gone else (there, here)))
 
     def charge_conflict(self):
         self.unreadable.add(f"{self.bat}/charge_types")
@@ -617,7 +679,7 @@ class Kernel:
         A Steam Deck that is plugged in with a full enough battery can wake up with a dead fan, see its sheet.
         Lenovo's firmware puts its own watts back (owners of the Go 2; assumed for the others)."""
         self.slept += slept
-        if self.get("/sys/devices/system/cpu/cpufreq/boost") == "0":
+        if self.get("/sys/devices/system/cpu/cpufreq/boost") == "0" and self.get("/sys/class/thermal/cooling_device0/type"):
             self.slow_cores = {f"/sys/class/thermal/cooling_device{n}" for n in (0, 1)}
         self.rings["by"] = "files"            # the driver sends its own stored color
         self._stock()
@@ -633,6 +695,30 @@ class Kernel:
         """A demanding game: the processor uses all the watts that it may."""
         if self.chip and self.get(f"{self.gpu}/power1_average"):
             self.put(f"{self.gpu}/power1_average", self.chip[0] * 10**6)
+
+    def heat(self, temp, floor=0, stuck=None, hotter=0):
+        """The processor gets this warm, and the fans of a ROG Ally or a Claw follow their curve, own or factory.
+        `floor`: with an own curve never slower than this percent (measured on an Xbox Ally X: 50).
+        `stuck`: this many turns a minute, whatever is asked. `hotter`: the fan's own sensor shows this much more."""
+        for chip in glob.glob(self.root + "/sys/class/hwmon/hwmon*/name"):
+            folder = os.path.dirname(chip)[len(self.root):]
+            if self.get(f"{folder}/name") in ("k10temp", "coretemp", "amdgpu") and self.get(f"{folder}/temp1_input"):
+                self.put(f"{folder}/temp1_input", temp * 1000, ro=True)
+        percent = 0
+        for fan in (1, 2):
+            own = self.get(f"{self.fan}/pwm{fan}_enable") == "1"
+            curve = [(int(self.get(f"{self.fan}/pwm{fan}_auto_point{p}_temp")), int(self.get(f"{self.fan}/pwm{fan}_auto_point{p}_pwm")))
+                     if own else (self.factory[f"pwm{fan}_auto_point{p}_temp"], self.factory[f"pwm{fan}_auto_point{p}_pwm"])
+                     for p in range(1, (8 if self.maker == "asus" else 6) + 1)]
+            speed = 255 if own and self.maker == "asus" else curve[-1][1]       # above its last point: full speed
+            for (t0, v0), (t1, v1) in zip([(0, curve[0][1]), *curve], curve):
+                if temp + hotter <= t1:
+                    speed = v0 + (v1 - v0) * (temp + hotter - t0) / max(1, t1 - t0)
+                    break
+            percent = max(percent, speed / 2.55, floor if own else 0)
+        for f in glob.glob(self.root + "/sys/class/hwmon/hwmon*/fan[12]_input"):
+            self.put(f[len(self.root):], round(percent * 80) if stuck is None else stuck, ro=True)
+        return percent
 
     def full_enough(self):
         """On the charger, but the battery is at its limit."""

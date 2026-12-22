@@ -23,7 +23,7 @@ BOARDS = {
         "RC72L": ("ally_x", "ROG Ally X"),
         "RC73YA": ("xbox_ally", "ROG Xbox Ally"),
         "RC73XA": ("xbox_ally_x", "ROG Xbox Ally X"),
-        "RC74XA": ("xbox_ally_x", "ROG Xbox Ally X"),
+        "RC74XA": ("xbox_ally_x20", "ROG Xbox Ally X20"),
     }),
     "Valve": ("deck", {
         "Jupiter": ("deck_lcd", "Steam Deck LCD"),
@@ -41,7 +41,7 @@ BOARDS = {
         "G1A1W": ("zotac_zone", "Zotac Zone"),
     }),
 }
-# By maker, then product name. The longest beginning that fits wins.
+# By maker, then product or board name. The longest beginning that fits wins.
 PRODUCTS = {
     "GPD": ("gpd", {
         "G1617-01": ("gpd_win_mini", "GPD Win Mini"),
@@ -74,7 +74,9 @@ PRODUCTS = {
         "ONEXPLAYER F1": ("onexplayer_f1", "OneXFly F1"),
         "ONEXPLAYER 2": ("onexplayer_2", "ONEXPLAYER 2"),
         "ONEXPLAYER 3": ("onexplayer_3", "ONEXPLAYER 3"),
+        "OXP-3": ("onexplayer_3", "ONEXPLAYER 3"),
         "ONEXPLAYER APEX": ("onexplayer_apex", "ONEXPLAYER APEX"),
+        "OXP-APEX": ("onexplayer_apex", "ONEXPLAYER APEX"),
         "ONEXPLAYER X2Mini": ("onexplayer_x2_mini", "ONEXPLAYER X2 Mini"),
         "ONEXPLAYER X1": ("onexplayer_x1", "ONEXPLAYER X1"),
         "ONEXPLAYER G1": ("onexplayer_g1", "ONEXPLAYER G1"),
@@ -108,7 +110,7 @@ def detect(read):
             if fits:
                 return found(family, board, *boards[fits[0]])
     for maker, (family, products) in PRODUCTS.items():
-        fits = [p for p in products if product.startswith(p)] if vendor.startswith(maker) else []
+        fits = [p for p in products if product.startswith(p) or board.startswith(p)] if vendor.startswith(maker) else []
         if fits:
             return found(family, product, *products[max(fits, key=len)])
     return found(None, None, None, product or None)

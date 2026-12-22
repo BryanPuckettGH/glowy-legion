@@ -142,7 +142,7 @@ function OptionsModal({ item, start, options, can, set, closeModal, close }: { i
     <ConfirmModal strTitle={O.title(name(item))} strOKButtonText={T.done} bAlertDialog onOK={leave} onCancel={leave} closeModal={() => undefined}>
       <div className="gl gl-scroll">
         <Styles />
-        <div className="gl-note">{O.hint}</div>
+        <div className="gl-note" style={{ paddingBottom: 6 }}>{O.hint}</div>
         {fields(item, can).map(show)}
         {v.mine === true && (<>{own("color")}{own("color2")}</>)}
         {(touched || item in start.opts) && (

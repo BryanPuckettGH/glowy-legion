@@ -1,6 +1,6 @@
 # Handhelds
 
-The app looks up which handheld it is on, and shows only what that one can do. On one it does not know it changes nothing at all.
+The app looks up which handheld it is on, and shows only what that one can do. On one it does not know, the lights and buttons are left alone. Startup movies and the choice of microphone belong to SteamOS, so they are there everywhere.
 
 **Only the original Legion Go was ever tried for real.** Everything else comes from the source code of SteamOS and its Linux drivers, and from makers of other apps who measured their own handheld (see the credits in the [README](../README.md#credits)). It was then tested on simulated devices that refuse the same things as the real drivers do. Reports from owners are what moves a line from "expected" to "works".
 
@@ -14,32 +14,37 @@ The app looks up which handheld it is on, and shows only what that one can do. O
 | ROG Ally, Ally X, Xbox Ally | 12 | 9 | Yes | 4 strengths | | |
 | ROG Xbox Ally X | 12, the newest 11 | 9 | Yes, not on the newest | 4 strengths | | |
 | MSI Claw | 4 | 3 | | 4 strengths | | |
-| OneXPlayer | 11 | 9 | | | | |
+| OneXPlayer | 11 | 9 | | 4 strengths | | |
 | Steam Deck, Zotac Zone, GPD, AYANEO, AYN Loki | | | | | | |
 
-Startup movies, the choice of microphone, backups and the report are there on every handheld in this list.
+Startup movies, the choice of microphone, backups and the report are there on every handheld, also on those that are not in this list.
 
 ## Good to know
 
 **Legion Go.** Lenovo's newer controller software keeps both rings the same. When you choose **Different** for the first time, the app shows red on the left and blue on the right and asks what you see. Only then does it offer two colors. Single lights inside a ring cannot be set; there is no known command for that. So a ring cannot fill up like a gauge; the battery can blink its level instead.
 
+**Controllers that come off** (Legion Go and Legion Go 2). Each one has a battery of its own, and tells its level in the same messages that carry the buttons. The app only listens. The minutes until a detached one turns itself off are a setting of the Linux driver, which needs the controller software of 2025 or newer. If the driver says "never" before your first change, **Put everything back** leaves the minutes you chose: it says the same when a controller did not answer, and one that never turns off runs empty.
+
 **Legion Go 2.** It uses the same Linux driver as the first one. The direct commands for the back buttons and for two different sides were only ever seen working on the first one, so they are left out until somebody reports that they work.
 
-**Legion Go S.** Steam can already use its two back buttons, in the controller settings of each game.
+**Legion Go S.** Steam can already use its two back buttons, in the controller settings of each game. If its lights followed Lenovo's Windows app before, that one setting is not put back: the Linux driver never answers when it is told so.
 
-**ROG Ally family.** Each stick has two lights, and the app sends the colors straight to the controllers. That is on purpose: several versions of SteamOS cut the colors, and then only blue is left. Spin is drawn by the app, so nothing is stored in the controllers. On the newest Xbox Ally X (RC74XA) both sticks always have the same color, because its right stick goes dark otherwise. **Lights off while it sleeps** is under Advanced, if the driver offers it.
+**ROG Ally family.** Each stick has two lights, and the app sends the colors straight to the controllers. That is on purpose: several versions of SteamOS cut the colors, and then only blue is left. Spin is drawn by the app, so nothing is stored in the controllers. On the newest Xbox Ally X (RC74XA) both sticks always have the same color, because its right stick goes dark otherwise. **Lights off while it sleeps** is under Advanced, if the driver offers it. SteamOS before 3.9.8 refuses a vibration of more than 64 of 100; there the app tells the controllers directly.
 
-**MSI Claw.** Its controllers write every change of the lights into their permanent memory. That memory wears out, so the app never draws moving pictures there. It offers only what the controllers do by themselves or what rarely changes: Solid, Breathe, Rainbow and Spin, and as reactions the battery, the game's cover and the time of day.
+**MSI Claw.** Its controllers write every change of the lights into their permanent memory. That memory wears out, so the app never draws moving pictures there. It offers only what the controllers do by themselves or what rarely changes: Solid, Breathe, Rainbow and Spin, and as reactions the battery, the game's cover and the time of day. The app also finds them on CachyOS, where they have another name.
 
 **OneXPlayer.** Only the models whose lights SteamOS has a driver for. On the others the app says that it cannot find them.
 
 **Steam Deck.** It has no stick lights. The app shows its startup movies first.
 
-**GPD, AYANEO, Zotac Zone, AYN Loki.** SteamOS has no driver for their lights. Other apps write to the chip that also steers the fan and the charging. That is not something to try without the device on the table.
+**Zotac Zone.** SteamOS has a driver for its lights, but each color goes into their permanent memory, and most colors come out blue. So they are left alone for now.
+
+**GPD, AYANEO, AYN Loki.** SteamOS has no driver for their lights. Other apps write to the chip that also steers the fan and the charging. That is not something to try without the device on the table.
 
 ## What is not proven yet
 
 - Everything on any handheld other than the original Legion Go
+- The battery of each controller and their turning off, in this app. Other makers read both on real devices
 - Two different sides on the Legion Go, which depends on the controllers' software
 - Hearing the game, and feeling the vibration, on SteamOS
 - The choice of microphone. The faults are reported on the Steam Deck; whether others have them too is not known

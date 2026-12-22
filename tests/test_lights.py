@@ -406,12 +406,34 @@ def test_the_old_lights_come_back_even_right_after_a_start(go, monkeypatch):
     assert go.rings.give_back() and go.s.color() == (10, 20, 30)
 
 
+def test_controllers_that_leave_while_being_remembered(go, monkeypatch):
+    """Half a memory would bring back nothing. So it waits until they are there again."""
+    was = go.s.read(f"{LED}/multi_intensity")
+    write = go.s.write
+
+    def leave(path, value):
+        done = write(path, value)
+        if path.endswith("/profile"):
+            os.rename(go.root / LED[1:], go.root / "gone")
+            monkeypatch.setattr(go.s, "write", write)
+        return done
+    monkeypatch.setattr(go.s, "write", leave)
+    go.e.configure({**cfg.LIGHTS, **cfg.EVERYWHERE, "right_allowed": False, "cover": None, "mode": "look", "brightness": 100, "color": "#ff0000"})
+    go.e.tick(go.t)
+    os.rename(go.root / "gone", go.root / LED[1:])
+    assert go.s.read(f"{LED}/multi_intensity") == was
+    go.t += 5
+    go.run(5)
+    assert go.s.read(f"{LED}/multi_intensity") == "100 0 0"
+    assert go.rings.give_back() and go.s.read(f"{LED}/multi_intensity") == was and go.s.read(f"{LED}/profile") == "1"
+
+
 def test_no_light_during_steam_s_fade_is_not_remembered(go, monkeypatch):
     monkeypatch.setattr(rings, "FADE_S", 0.2)
     put(go.root, f"{LED}/brightness", "0")
     go.s.profiles["3"]["brightness"] = "0"
     go.set(color="#ff0000")
-    assert go.e.problem is None and not os.path.exists(go.rings.memory)
+    assert go.e.problem is None and not go.rings._whole(go.rings._remembered())
     go.s.profiles["3"]["brightness"] = "19"              # that is where Steam ends up
     go.run(0.1)
     go.set(mode=None)

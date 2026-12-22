@@ -1,6 +1,6 @@
 import { ConfirmModal, Navigation, showModal } from "@decky/ui";
 import type { ReactNode } from "react";
-import { FaFilm, FaGamepad, FaGithub, FaLightbulb, FaWaveSquare } from "react-icons/fa";
+import { FaFilm, FaGamepad, FaGithub, FaLightbulb, FaMicrophone, FaWaveSquare } from "react-icons/fa";
 import type { State } from "./api";
 import { GlowyLogo, SteamyLogo } from "./logo";
 import { CoffeeCard } from "./coffee";
@@ -10,7 +10,7 @@ import { Tap } from "./ui";
 import { useSister } from "./update";
 
 const A = T.about;
-const ICONS: Record<string, ReactNode> = { lights: <FaLightbulb />, calm: <FaLightbulb />, remap: <FaGamepad />, controls: <FaWaveSquare />, movie: <FaFilm /> };
+const ICONS: Record<string, ReactNode> = { lights: <FaLightbulb />, calm: <FaLightbulb />, remap: <FaGamepad />, controls: <FaWaveSquare />, movie: <FaFilm />, mic: <FaMicrophone /> };
 
 /** Closes whatever is open and shows the page in Steam's browser. */
 export function openWeb(address: string) {
@@ -38,9 +38,8 @@ export function SisterCard({ installed, before }: { installed: boolean | null; b
 
 function AboutModal({ state, closeModal, close }: { state: State; closeModal?: () => void; close: () => void }) {
   const { can, device, version, sister } = state;
-  // On a handheld we don't know, everything the app could do elsewhere.
-  const points = !state.supported ? ["lights", "remap", "movie"] : [
-    ...(can.lights ? [can.drawn ? "lights" : "calm"] : []), ...(can.remap ? ["remap"] : can.controls.length ? ["controls"] : []), "movie"];
+  const points = [
+    ...(can.lights ? [can.drawn ? "lights" : "calm"] : []), ...(can.remap ? ["remap"] : can.controls.length ? ["controls"] : []), "movie", ...(can.lights ? [] : ["mic"])];
   const leave = closeModal ?? close;
   const visit = () => {
     leave();
@@ -55,7 +54,7 @@ function AboutModal({ state, closeModal, close }: { state: State; closeModal?: (
           <div>
             <div className="gl-about-name">{T.name}</div>
             <span className="gl-chip">{A.version(version)}{state.supported && device.name ? ` · ${device.name}` : ""}</span>
-            <div className="gl-note" style={{ marginTop: 6 }}>{A.what}</div>
+            <div className="gl-note" style={{ marginTop: 6 }}>{can.lights ? A.what : A.whatDark}</div>
           </div>
         </div>
         <div className="gl-about-list">

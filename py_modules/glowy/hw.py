@@ -41,10 +41,15 @@ class Sys:
             return None
 
     def write(self, path, value):
+        """Once, and True if it was taken. A driver may answer that it took nothing at all,
+        and Python's own files would then ask again for ever."""
+        data = str(value).encode()
         try:
-            with open(self.root + path, "w") as f:
-                f.write(str(value))
-            return True
+            fd = os.open(self.root + path, os.O_WRONLY | os.O_TRUNC)
+            try:
+                return os.write(fd, data) == len(data) or not data
+            finally:
+                os.close(fd)
         except OSError as e:
             self.log(f"write {path}={value} failed: {e}")
             return False

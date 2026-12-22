@@ -14,15 +14,15 @@ Made for the Lenovo Legion Go. Its partner [Steamy Legion](https://github.com/Br
 
 | Handheld | Stick lights | Vibration, touchpad, buttons | Startup movies, microphone | Tried on a real one |
 |---|---|---|---|---|
-| **Legion Go** | 12 looks, 9 reactions | Vibration, touchpad, back buttons | Yes | **Yes**, lights and microphone |
-| **Legion Go 2** | 12 looks, 9 reactions | Vibration, touchpad | Yes | Not yet |
+| **Legion Go** | 12 looks, 9 reactions | Vibration, touchpad, back buttons, battery of each controller | Yes | **Yes**, lights and microphone |
+| **Legion Go 2** | 12 looks, 9 reactions | Vibration, touchpad, battery of each controller | Yes | Not yet |
 | **Legion Go S** | 12 looks, 9 reactions | Touchpad | Yes | Not yet |
 | **ROG Ally, Ally X, Xbox Ally, Xbox Ally X** | 12 looks, 9 reactions, two colors at once | Vibration strength | Yes | Not yet |
 | **MSI Claw** (all models) | 4 calm looks, 3 reactions | Vibration strength | Yes | Not yet |
 | **Steam Deck** LCD and OLED | It has none | | Yes | Not yet |
-| **OneXPlayer** with lights that SteamOS knows | 11 looks, 9 reactions | | Yes | Not yet |
-| **Zotac Zone, GPD, AYANEO, AYN Loki** | SteamOS cannot reach them yet | | Yes | Not yet |
-| Anything else | | | | Nothing is changed. You can send a report |
+| **OneXPlayer** with lights that SteamOS knows | 11 looks, 9 reactions | Vibration strength | Yes | Not yet |
+| **Zotac Zone, GPD, AYANEO, AYN Loki** | Not yet | | Yes | Not yet |
+| Anything else | Left alone. You can send a report | | Yes | |
 
 "Not yet" means: built from the source code of SteamOS and from what other makers measured, and tested on a simulated one. The app says so too. **You can change that:** press **Tell us** in the app, or open [a report](https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml). What each model can and cannot do, and why, is in [docs/HANDHELDS.md](docs/HANDHELDS.md).
 
@@ -54,15 +54,17 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 *Pictures come from simulated handhelds, not real ones.*
 
-**Pick a look.** Solid, Breathe, Two colors, Rainbow, Spin, Heartbeat, Fire, Ocean, Aurora, Stars, Storm and Party, with any color, speed and brightness.
+**Pick a look.** Solid, Breathe, Two colors, Rainbow, Spin, Heartbeat, Fire, Ocean, Aurora, Stars, Storm and Party, with any color, speed and brightness. Press **Keep as favorite** on the ones you like, and they are one press away.
 
 **Or let the lights react** to the sound of the game, the microphone, vibration, button presses, the direction of the sticks, the colors of the game's cover, the battery, the heat, or the time of day. Every look and reaction has its own settings, for example which color at which temperature.
 
-**Light messages** go on top: a glow with the vibration, the charge level while charging, a nearly empty battery, a plugged in charger, or a very hot device.
+**Light messages** go on top: a glow with the vibration, the charge level while charging, a nearly empty battery, a nearly empty controller of the Legion Go or Legion Go 2, a plugged in charger, or a very hot device.
 
 **Startup movie.** Three come with it, or add your own from a GIF, a picture or a short video.
 
 **Back buttons** on the Legion Go: Y1, Y2, Y3, M2 and M3 can take over another button. M1 cannot; the controllers do not allow it.
+
+**Battery of each controller** on the Legion Go and Legion Go 2: under the picture at the top. Steam itself does not show it, and a controller that runs empty just stops. Under **Advanced** you choose after how many minutes a detached one turns itself off.
 
 **Vibration and touchpad:** strength, feel, and turning the touchpad off, where the handheld offers it.
 
@@ -114,6 +116,6 @@ The app is free. If it helped you, you can buy me a coffee: press the button, or
 
 The commands for the back buttons and the sides of the Legion Go come from [LegionGoRemapper](https://github.com/aarron-lee/LegionGoRemapper) by Aarron Lee, BSD-3-Clause. Parts of the panel come from [Legion of Fans](https://github.com/marcodifatta/legion-of-fans) by marcodifatta, BSD-3-Clause, by way of Steamy Legion. The QR code is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. Their notices are in [LICENSE](LICENSE).
 
-What the other handhelds understand was learned from [HueSync](https://github.com/honjow/HueSync), [Ally LEDs](https://github.com/Arardeth/ally-leds), [Ally Companion](https://github.com/bassobr/Decky-Ally-Companion), [Legion Go 2 Companion](https://github.com/Rayekkk/LegionGo2Companion), [x20-control-center](https://github.com/kdryja/x20-control-center), [Legate](https://github.com/Maikuh/legate), [Handheld Daemon](https://github.com/hhd-dev/hhd), [InputPlumber](https://github.com/ShadowBlip/InputPlumber) and the Linux drivers. No code was copied from them. Thank you for measuring and sharing.
+What the other handhelds understand was learned from [HueSync](https://github.com/honjow/HueSync), [Ally LEDs](https://github.com/Arardeth/ally-leds), [Armoury Tweaks](https://github.com/decky-slopware/decky-armoury-tweaks), [Ally Companion](https://github.com/bassobr/Decky-Ally-Companion), [decky-controller-battery](https://github.com/tobipjuk/decky-controller-battery), [Legion Go 2 Companion](https://github.com/Rayekkk/LegionGo2Companion), [x20-control-center](https://github.com/kdryja/x20-control-center), [Legate](https://github.com/Maikuh/legate), [Handheld Daemon](https://github.com/hhd-dev/hhd), [InputPlumber](https://github.com/ShadowBlip/InputPlumber) and the Linux drivers. No code was copied from them. Thank you for measuring and sharing.
 
 None of these projects endorse this one. Not made by Lenovo, ASUS, MSI or Valve.

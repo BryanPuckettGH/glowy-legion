@@ -74,57 +74,51 @@ function Content() {
       <PanelSection>
         <KidBanner kid={kid} refresh={again} />
         {update.available && !kid.locked && update.ui}
-        {!state.supported ? (
-          <>
+        {state.rivals.map((r) => (
+          <Note key={r.name} warn>{T.rival(r.name, r.controls)}</Note>
+        ))}
+        <Row>
+          <Hero state={state} />
+        </Row>
+        {state.supported ? <FirstOne state={state} /> : <Unknown />}
+        <div className={locked}>
+          {(can.lights || can.remap) && <ScopeChoice state={state} show={setWantGame} act={act} />}
+          {can.lights && <Favorites state={state} act={act} />}
+          {/* The key: a slider that still has to save does so before the other choices are shown. */}
+          {can.lights && <LightChoice key={`${state.scope}${state.game.appid}`} state={state} act={act} set={set} />}
+          {!can.lights && (
+            <>
+              <Row><div className="gl-metric-label" style={{ paddingTop: 4 }}>{T.movies.title}</div></Row>
+              <MovieList state={state} act={act} />
+            </>
+          )}
+          {can.lights && state.lights.mode !== null && (
             <Row>
-              <Hero state={state} />
+              <Focusable className="gl-links" flow-children="row">
+                {state.lights.mode !== "dark" && <Star state={state} act={act} />}
+                <Tap className="gl-link" press={() => void act(() => set({ mode: null }))}>
+                  {T.main.leave}
+                  <small>{device.family === "ally" ? T.main.leaveLater : T.main.leaveHelp(device.name ?? T.thisOne)}</small>
+                </Tap>
+              </Focusable>
             </Row>
-            <Unknown />
-          </>
-        ) : (
-          <>
-            {state.rivals.map((r) => (
-              <Note key={r.name} warn>{T.rival(r.name, r.controls)}</Note>
-            ))}
-            <Row>
-              <Hero state={state} />
-            </Row>
-            <FirstOne state={state} />
-            <div className={locked}>
-              {(can.lights || can.remap) && <ScopeChoice state={state} show={setWantGame} act={act} />}
-              {can.lights && <Favorites state={state} act={act} />}
-              {/* The key: a slider that still has to save does so before the other choices are shown. */}
-              {can.lights && <LightChoice key={`${state.scope}${state.game.appid}`} state={state} act={act} set={set} />}
-              {!can.lights && <MovieList state={state} act={act} />}
-              {can.lights && state.lights.mode !== null && (
-                <Row>
-                  <Focusable className="gl-links" flow-children="row">
-                    {state.lights.mode !== "dark" && <Star state={state} act={act} />}
-                    <Tap className="gl-link" press={() => void act(() => set({ mode: null }))}>
-                      {T.main.leave}
-                      <small>{device.family === "ally" ? T.main.leaveLater : T.main.leaveHelp(device.name ?? T.thisOne)}</small>
-                    </Tap>
-                  </Focusable>
-                </Row>
-              )}
-              {can.lights && <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>
-                <Messages state={state} act={act} />
-              </Section>}
-              {can.remap && <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
-                <BackButtons state={state} act={act} />
-              </Section>}
-              {can.controls.length > 0 && <Section id="pad" icon={vibration ? <FaWaveSquare /> : <FaHandPointer />} title={T.pad.title(vibration, can.controls.includes("touchpad"))}>
-                <PadSettings state={state} act={act} refresh={again} />
-              </Section>}
-              {can.lights && <Section id="movie" icon={<FaFilm />} title={T.movies.title} hint={state.movie === "steam" ? undefined : <span className="gl-clip">{movieName(state.movie)}</span>}>
-                <MovieList state={state} act={act} />
-              </Section>}
-              <Section id="advanced" icon={<FaSlidersH />} title={T.advanced.title}>
-                <Advanced state={state} act={act} refresh={again} />
-              </Section>
-            </div>
-          </>
-        )}
+          )}
+          {can.lights && <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>
+            <Messages state={state} act={act} />
+          </Section>}
+          {can.remap && <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
+            <BackButtons state={state} act={act} />
+          </Section>}
+          {can.controls.length > 0 && <Section id="pad" icon={vibration ? <FaWaveSquare /> : <FaHandPointer />} title={T.pad.title(vibration, can.controls.includes("touchpad"))}>
+            <PadSettings state={state} act={act} refresh={again} />
+          </Section>}
+          {can.lights && <Section id="movie" icon={<FaFilm />} title={T.movies.title} hint={state.movie === "steam" ? undefined : <span className="gl-clip">{movieName(state.movie)}</span>}>
+            <MovieList state={state} act={act} />
+          </Section>}
+          <Section id="advanced" icon={<FaSlidersH />} title={T.advanced.title}>
+            <Advanced state={state} act={act} refresh={again} />
+          </Section>
+        </div>
         {!update.available && update.ui}
         <Row>
           <SisterCard installed={state.sister} />

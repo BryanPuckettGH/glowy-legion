@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { FaMicrophone, FaSave, FaUndo } from "react-icons/fa";
 import { api, type State } from "./api";
 import { openBackups } from "./backup";
+import { usePad } from "./buttons";
 import { HelpRow } from "./help";
 import { openSideTest } from "./lights";
 import { openMicTest } from "./mic";
@@ -14,12 +15,13 @@ const A = T.advanced;
 
 export function Advanced({ state, act, refresh }: { state: State; act: Act; refresh: () => void }) {
   const { can, extras, pad } = state;
-  const sleeps = can.controls.includes("sleep_dark");
+  const reads = can.controls.includes("sleep_dark") || can.controls.includes("auto_off");
   useEffect(() => {
-    if (sleeps) void api.readPad().then(refresh, () => undefined);
-  }, [sleeps]);
+    if (reads) void api.readPad().then(refresh, () => undefined);
+  }, [reads]);
   const [sure, setSure] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [setPad, padNote] = usePad(act);
   const back = () => {
     if (!sure) return setSure(true);
     setSure(false);
@@ -36,7 +38,7 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
         <Group title={A.groups.battery}>
           <Toggle label={A.save} help={A.saveHelp} on={extras.save_battery} set={(v) => void act(() => api.setExtra("save_battery", v))} />
           {pad.sleep_dark !== undefined && (
-            <Toggle label={A.sleepDark} help={A.sleepDarkHelp} on={pad.sleep_dark === "true"} set={(v) => void act(() => api.setPad("sleep_dark", String(v)))} />
+            <Toggle label={A.sleepDark} help={A.sleepDarkHelp} on={pad.sleep_dark === "true"} set={(v) => setPad("sleep_dark", String(v))} />
           )}
           {can.extras.includes("idle_min") && (
             <Row>
@@ -49,6 +51,19 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
               />
             </Row>
           )}
+          {pad.auto_off !== undefined && (
+            <Row>
+              <DropdownItem
+                label={A.autoOff}
+                description={A.autoOffHelp}
+                layout="below"
+                rgOptions={[...(pad.auto_off === "other" ? [["other", T.pad.other]] : []), ...A.autoOffOptions].map(([data, label]) => ({ data, label }))}
+                selectedOption={pad.auto_off}
+                onChange={(o) => o.data !== "other" && setPad("auto_off", o.data)}
+              />
+            </Row>
+          )}
+          {padNote}
         </Group>
       )}
       {can.sides === null && (

@@ -14,7 +14,7 @@ from glowy import devices, gear, hw, rumble, settings as cfg
 from glowy.gamepad import EVENT, Gamepad
 from glowy.rings_ally import AllyRings
 from glowy.rings_plain import PlainRings
-from test_plugin import app, run, until         # noqa: F401  (app is a fixture)
+from test_plugin import MOVIES, NAME, app, run, until         # noqa: F401  (app is a fixture)
 
 GO = ("83E1", "83N0", "83N1")
 GO_S = ("83L3", "83N6", "83Q2", "83Q3")
@@ -104,24 +104,28 @@ def test_everything_comes_and_goes_without_a_trace(on, code):
     before = {p: k.get(p) for p in tracked(k)}
     if code in GO + GO_S:                  # above what the driver takes; the same color comes back in its range
         before[f"{k.led}/multi_intensity"] = "24 22 100"
+    if code in GO_S:                       # the driver never answers when it is told "dynamic"
+        before[f"{k.led}/mode"] = "custom"
+
+    pause = 0.12 if code.startswith("OXP") else 0.05       # that driver waits for a quiet moment
 
     async def job(p):
         can = (await p.get_state())["can"]
         for look in can["looks"]:
             assert await p.set_light({"mode": "look", "look": look})
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(pause)
         for react in can["reacts"]:
             assert await p.set_light({"mode": "react", "react": react})
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(pause)
         for name, value in (await p.read_pad()).items():
-            other = {"true": "false", "false": "true", "medium": "low", "standard": "fps", "100": "50"}[value]
+            other = {"true": "false", "false": "true", "medium": "low", "standard": "fps", "100": "50", "other": "15"}[value]
             assert await p.set_pad(name, other) and (await p.read_pad())[name] == other
         assert await p.set_light({"mode": "dark"}) == can["lights"]
         await asyncio.sleep(0.1)
         await p.put_back()
         await p._uninstall()
     go(job)
-    assert k.refused() == []
+    assert k.refused() == [] and k.led_notes == []
     assert {p: k.get(p) for p in tracked(k)} == before
     if code in DARK or devices.detect(s.read)["id"] is None:
         assert k.log == [] and s.sent == []
@@ -132,19 +136,23 @@ def tracked(k):
     return [os.path.join(d, f)[len(root):] for top in ("/sys/class/leds", "/sys/bus/hid") for d, _, files in os.walk(root + top) for f in files if f != "report_descriptor"]
 
 
-def test_an_unknown_one_refuses_everything(on):
+def test_an_unknown_one_has_only_what_belongs_to_steam(on):
     k, s, go = on("UNKNOWN")
 
     async def job(p):
         assert not await p.set_light({"mode": "look"}) and not await p.set_button("Y1", "a") and not await p.side_test()
-        assert not await p.set_pad("rumble", "off") and await p.set_movie("one") == "failed"
+        assert not await p.set_pad("rumble", "off")
         await p.try_light({"color": "#ff0000"})
         await p.set_running_game(4, "x")
-        assert not await p.put_back()
-        assert (await p.get_state())["device"]["name"] == "Example Handheld"
+        st = await p.get_state()
+        assert st["device"]["name"] == "Example Handheld" and not st["supported"] and not any(
+            st["can"][k] for k in ("lights", "missing", "looks", "reacts", "extras", "sides", "remap", "controls", "detach"))
+        assert not (s.home / ".local/share/Steam/config").exists()        # until somebody picks a movie
+        assert await p.set_movie("one") is None and (s.home / MOVIES / NAME).read_bytes().endswith(b"one")
+        assert await p.set_extra("mic", "built_in") and (await p.get_state())["extras"]["mic"] == "built_in"
+        assert await p.put_back() and not (s.home / MOVIES / NAME).exists()
     go(job)
     assert k.log == [] and s.sent == []
-    assert not (s.home / ".local/share/Steam/config").exists()
 
 
 # ---------------------------------------------------------------- Legion Go 2, Legion Go S
@@ -159,7 +167,7 @@ def test_legion_family(on, code):
         assert await p.set_light({"look": "spin", "speed": 80})
         assert await until(lambda: led(k, "effect") == "rainbow" and led(k, "speed") == "80")
         pad = await p.read_pad()
-        assert set(pad) == ({"touchpad"} if code in GO_S else {"rumble", "rumble_style", "touchpad", "touchpad_rumble"})
+        assert set(pad) == ({"touchpad"} if code in GO_S else {"rumble", "rumble_style", "touchpad", "touchpad_rumble", "auto_off"})
         if code != "83E1":                 # nothing goes to the controllers directly
             assert not await p.set_button("Y1", "a") and not await p.side_test()
             await p.set_light({"look": "solid", "color_right": "#0000ff"})
@@ -202,6 +210,26 @@ def test_ally_shows_two_colors_with_the_driver_s_own_message(on, code):
     go(job)
     assert {node for node, _ in s.sent} == {"hidraw3"}       # only the lights' own channel
     assert not [m for _, m in s.sent if m[1] == 0xB4]        # nothing is stored for good
+
+
+def test_full_vibration_on_an_older_steamos(on):
+    """Its driver refuses more than 64, so the controllers are told themselves, again after each sleep."""
+    k, s, go = on("RC72LA", older=True)
+    file = s.glob("/sys/bus/hid/devices/*:0B05:*/vibration_intensity")[0]
+    told = lambda: [d[4:6] for n, d in s.sent if d[:4] == bytes([0x5A, 0xD1, 6, 2]) and len(d) == 64]
+
+    async def job(p):
+        assert (await p.read_pad())["strength"] == "100"
+        assert await p.set_pad("strength", "50") and k.get(file) == "50 50" and told() == []
+        assert await p.set_pad("strength", "75") and k.get(file) == "64 64" and told() == [bytes([75, 75])]
+        assert (await p.read_pad())["strength"] == "75"
+        await p.on_resume()
+        assert await until(lambda: len(told()) >= 2) and (await p.read_pad())["strength"] == "75"
+        await p.put_back()
+        assert told()[-1] == bytes([100, 100]) and "strength" not in p.settings["originals"]
+        s.deaf = True
+        assert not await p.set_pad("strength", "75")
+    go(job)
 
 
 def test_the_newest_xbox_ally_x_never_names_the_sides(on):
@@ -328,6 +356,20 @@ def test_claw_offers_only_what_it_may(on):
         assert not await p.set_light({"mode": "look", "look": "fire"}) and not await p.set_light({"mode": "react", "react": "music"})
         assert await p.set_light({"mode": "react"})         # then it is something the Claw can do
         assert (await p.get_state())["lights"]["react"] == "battery"
+    go(job)
+
+
+def test_claw_on_cachyos(on, tmp_path):
+    """There its lights have the name of a Legion Go's, and they are stored for good just the same."""
+    k, s, go = on("MS-1T52")
+    os.rename(f"{k.root}/sys/class/leds/msi_claw:rgb:joystick_rings", f"{k.root}/sys/class/leds/go:rgb:joystick_rings")
+    k.led = "/sys/class/leds/go:rgb:joystick_rings"
+
+    async def job(p):
+        can = (await p.get_state())["can"]
+        assert can["lights"] and not can["missing"] and not can["drawn"] and "fire" not in can["looks"]
+        assert await p.set_light({"mode": "look", "look": "solid", "color": "#ff0000", "brightness": 100})
+        assert await until(lambda: led(k, "multi_intensity") == "100 0 0")
     go(job)
 
 

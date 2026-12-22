@@ -58,6 +58,7 @@ class Lights:
         self.told = {}           # how the controllers themselves put it, if they round
         self.faded = 0           # how many times in a row it was another one
         self.zero_at = None
+        self.was = self.read_at = None           # the memory, and when that file was written
 
     def _look(self):
         """The folder of the light, or None."""
@@ -65,7 +66,7 @@ class Lights:
 
     def find(self, wait=False):
         """`wait`: for the moment that a light needs after it turned up."""
-        if self.path and self._get("multi_intensity") is not None and self.s.born(self.path) == self.born:
+        if self.path and self._same():
             return True
         self.state = self.sent = self.lit = None
         there = self._look()
@@ -81,6 +82,10 @@ class Lights:
             self.born = self.s.born(self.path)
             self._found()
         return bool(self.path)
+
+    def _same(self):
+        """Still the light that was found? Controllers can go away at any moment."""
+        return self._get("multi_intensity") is not None and self.s.born(self.path) == self.born
 
     def _found(self):
         """Learns what a light that just turned up can do."""
@@ -101,17 +106,37 @@ class Lights:
 
     def borrow(self):
         """Remembers how the lights were, once, before the first change."""
-        if os.path.exists(self.memory):
+        if self._whole(self._remembered()):
             return True
         was = self._as_it_was()
-        if was is None or self._fading(was.get("ours", was).get("brightness")):
+        if was is None or not self._same() or self._fading(was.get("ours", was).get("brightness")):
             return False
         self.zero_at = None
+        return self._remember(was)
+
+    def _remembered(self):
+        """What the file says, or None."""
+        try:
+            stamp = os.stat(self.memory).st_mtime_ns
+            if self.read_at != stamp:
+                with open(self.memory) as f:
+                    self.was = json.load(f)
+                self.read_at = stamp
+            return self.was
+        except (OSError, ValueError):
+            return None
+
+    @staticmethod
+    def _whole(was):
+        return was is not None
+
+    def _remember(self, was):
         try:
             os.makedirs(os.path.dirname(self.memory), exist_ok=True)
             with open(self.memory + ".tmp", "w") as f:
                 json.dump(was, f)
             os.replace(self.memory + ".tmp", self.memory)
+            self.was, self.read_at = was, os.stat(self.memory).st_mtime_ns
         except OSError as e:
             self.log(f"could not remember the lights: {e}")
             return False
@@ -131,10 +156,8 @@ class Lights:
 
     def give_back(self):
         """Puts the lights back the way they were. True if there is nothing left to do."""
-        try:
-            with open(self.memory) as f:
-                was = json.load(f)
-        except (OSError, ValueError):
+        was = self._remembered()
+        if was is None:
             return True
         if not self.find(wait=True):
             return False
@@ -188,26 +211,31 @@ class Rings(Lights):
 
     def _as_it_was(self):
         """The driver has to be told a profile before anything else: until then it would
-        write elsewhere."""
-        was = {k: self._get(k) for k in ("profile", "mode", "enabled")}
-        if not self._set("profile", PROFILE):
+        write elsewhere. That is a change already, so what was there is remembered first."""
+        was = self._remembered() or {k: self._get(k) for k in ("profile", "mode", "enabled")}
+        if not self._same() or not self._remember(was) or not self._set("profile", PROFILE):
             return None
         # Reading the effect makes the driver fetch the whole profile from the controllers.
         return {**was, "ours": {k: self._get(k) for k in ("effect", "multi_intensity", "brightness", "speed")}}
 
+    @staticmethod
+    def _whole(was):
+        return was is not None and "ours" in was
+
     def _put_back(self, was):
-        ok = self._set("profile", PROFILE)
-        old = (was["ours"].get("multi_intensity") or "").split()
+        ok, ours = self._set("profile", PROFILE), dict(was.get("ours", {}))
+        old = (ours.get("multi_intensity") or "").split()
         if old and all(v.isdecimal() for v in old) and max(map(int, old)) > self.top:
             # From before the driver had a limit. The same color again, as bright as it goes.
-            was["ours"]["multi_intensity"] = " ".join(str(round(int(v) * self.top / max(map(int, old)))) for v in old)
+            ours["multi_intensity"] = " ".join(str(round(int(v) * self.top / max(map(int, old)))) for v in old)
         for k in ("speed", "multi_intensity", "brightness", "effect"):
-            if was["ours"].get(k):
-                ok = self._set(k, was["ours"][k]) and ok
+            if ours.get(k):
+                ok = self._set(k, ours[k]) and ok
         if was.get("profile") in ("1", "2", "3"):
             ok = self._set("profile", was["profile"]) and ok
         for k in ("mode", "enabled"):
-            if was.get(k) not in NOTHING:
+            # The Go S takes every mode but "dynamic", which follows Lenovo's Windows app.
+            if was.get(k) not in NOTHING and not (k == "mode" and was[k] == "dynamic" and "go_s" in self.path):
                 ok = self._set(k, was[k]) and ok
         return ok
 

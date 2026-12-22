@@ -149,7 +149,7 @@ export const T = {
   favorites: {
     title: "Favorites",
     keep: "Keep as favorite",
-    keepHelp: "Come back to it with one press",
+    keepHelp: "One press brings it back",
     drop: "A favorite",
     dropHelp: "Press to remove it",
     full: (most: number) => `${most} is the most. Remove one first.`,
@@ -201,6 +201,9 @@ export const T = {
     touchpadRumble: "Touchpad vibration",
     missing: "Your SteamOS does not offer these settings yet.",
     failed: "The controllers did not take that setting.",
+    failedWhy: {
+      auto_off: "Are both of them attached and awake?",
+    } as Record<string, string>,
   },
 
   movies: {
@@ -246,6 +249,8 @@ export const T = {
     title: "Advanced",
     groups: { battery: "Saving battery", sides: "Left and right", mic: "Microphone in games", yours: "Your settings", help: "Help" },
     save: "Dimmer on battery", saveHelp: "Less than half as bright without the charger",
+    autoOff: "Detached controllers turn off", autoOffHelp: "Only when nobody uses them. It saves their own battery.",
+    autoOffOptions: [["0", "Never"], ["5", "After 5 minutes"], ["10", "After 10 minutes"], ["15", "After 15 minutes"], ["30", "After 30 minutes"], ["60", "After 1 hour"]] as [string, string][],
     idle: "Lights off when nobody plays", idleOptions: { 0: "Never", 1: "After 1 minute", 3: "After 3 minutes", 5: "After 5 minutes", 10: "After 10 minutes", 15: "After 15 minutes", 30: "After 30 minutes" } as Record<number, string>,
     sides: { yes: "Your sticks can have two colors.", no: "Your sticks always have the same color.", unknown: "Not tested yet." },
     test: "Test the two sides",
@@ -281,9 +286,9 @@ export const T = {
     tell: "Tell us", ok: "Got it",
   },
   unknown: {
-    nameless: "A new handheld", safe: "Nothing has been changed here.",
+    nameless: "A new handheld", safe: "Nothing has been changed yet.",
     title: "This one is new to us",
-    text: "Glowy Legion does not know this handheld yet, so it leaves everything alone. You can help: a report shows us what its lights and buttons can do.",
+    text: "Glowy Legion does not know its lights and buttons yet, so it leaves them alone. Startup movies and the microphone below work anyway. You can help: a report shows us what this one can do.",
     press: "Send a report",
   },
 
@@ -309,12 +314,14 @@ export const T = {
     title: "About this app",
     version: (v: string) => `Version ${v}`,
     what: "Stick lights, buttons and startup movies for handhelds with SteamOS.",
+    whatDark: "Startup movies and a choice of microphone. On handhelds that have them, also stick lights and buttons.",
     points: {
       lights: ["Lights with a life of their own", "Twelve looks, and lights that move with sound, vibration, buttons or the battery. Everything has its own settings."],
       calm: ["Lights with a life of their own", "Calm looks, or a color that shows the battery, the game or the time of day."],
       remap: ["Buttons that do what you want", "Give the back buttons another job, for all games or only one."],
       controls: ["Controls that feel right", "Set the vibration and the touchpad the way you like them."],
       movie: ["Your own start", "Turn a GIF, a picture or a video into the startup movie, straight from a phone."],
+      mic: ["Heard in every game", "Pick the headset's microphone, or always the built-in one."],
     } as Record<string, [string, string]>,
     sister: "Made to go together",
     thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Valve or by the maker of your handheld.",

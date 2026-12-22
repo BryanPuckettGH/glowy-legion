@@ -4,7 +4,8 @@ touchpad, and what the lights do while the device sleeps.
 They stay in the controllers, so how they were is remembered before the first change.
 """
 
-LENOVO, GO_S, ASUS, MSI = "17ef", "1a86", "0b05", "0db0"          # makers, by their USB number
+from . import hw
+
 YES_NO = {"true": "true", "false": "false"}
 PERCENT = ("25", "50", "75", "100")
 OTHER = "other"            # the controllers hold something that is not one of our choices
@@ -16,37 +17,44 @@ def same(*words):
 
 # Which of the controllers' parts has the settings: a pattern, and a file only that part has.
 PLACES = {
-    LENOVO: ("*:17EF:61E*", "rumble_intensity"), GO_S: ("*:1A86:E31*", "touchpad/enabled"),
-    ASUS: ("*:0B05:*", "vibration_intensity"), MSI: ("*:0DB0:190*", "rumble_intensity_left"),
+    "lenovo": ("*:17EF:61E*", "rumble_intensity"), "go_s": ("*:1A86:E31*", "touchpad/enabled"),
+    "asus": ("*:0B05:*", "vibration_intensity"), "msi": ("*:0DB0:190*", "rumble_intensity_left"),
+    "oxp": ("*:1A86:FE00*", "rumble_intensity"),
 }
-# maker: {name: (files, {our word: what the file says})}. A file with a slash in front is somewhere else.
+# kind: {name: (files, {our word: what the file says})}. A file with a slash in front is somewhere else.
 CONTROLS = {
-    LENOVO: {
+    "lenovo": {
         "rumble": (("rumble_intensity",), same("off", "low", "medium", "high")),
         "rumble_style": (("left_handle/rumble_mode", "right_handle/rumble_mode"), same("standard", "fps", "racing", "spg", "rpg")),
         "touchpad": (("touchpad/enabled",), YES_NO),
         "touchpad_rumble": (("touchpad/vibration_enabled",), YES_NO),
+        "auto_off": (("left_handle/auto_sleep_time", "right_handle/auto_sleep_time"), same("0", "5", "10", "15", "30", "60")),
     },
-    GO_S: {"touchpad": (("touchpad/enabled",), YES_NO)},
-    ASUS: {
+    "go_s": {"touchpad": (("touchpad/enabled",), YES_NO)},
+    "asus": {
         "strength": (("vibration_intensity",), {p: f"{p} {p}" for p in PERCENT}),
         "sleep_dark": (("/sys/class/leds/ally:rgb:joystick_rings*/sleep_animation",), {"true": "0", "false": "1"}),
     },
-    MSI: {"strength": (("rumble_intensity_left", "rumble_intensity_right"), same(*PERCENT))},
+    "msi": {"strength": (("rumble_intensity_left", "rumble_intensity_right"), same(*PERCENT))},
+    "oxp": {"strength": (("rumble_intensity",), dict(zip(PERCENT, "1345")))},
 }
 # An Xbox Ally X answers like this until somebody has set it. Writing it back would switch the vibration off.
 NOT_SET_YET = {"0 0": "100 100"}
+# The driver also says this when a controller did not answer. So it is never put back: for
+# minutes until a controller turns off, 0 means never, and a forgotten one would run empty.
+UNSURE = {"auto_off": "0"}
 
 
 class Controls:
-    def __init__(self, s, maker):
-        self.s, self.maker, self.all = s, maker, CONTROLS.get(maker, {})
+    def __init__(self, s, kind, usb=None):
+        self.s, self.kind, self.usb, self.all = s, kind, usb, CONTROLS.get(kind, {})
+        self.sent = {}             # file: (what it says, what the controllers were told past it)
 
     def _files(self, name):
         """The files of a setting, or an empty list if they are not there (yet)."""
         out = []
         for f in self.all[name][0]:
-            pattern, only = PLACES[self.maker]
+            pattern, only = PLACES[self.kind]
             found = self.s.glob(f) if f[0] == "/" else [
                 f"{p[:-len(only) - 1]}/{f}" for p in self.s.glob(f"/sys/bus/hid/devices/{pattern}/{only}")]
             out += found[:1]
@@ -55,7 +63,9 @@ class Controls:
     def _ask(self, file):
         """The controllers can answer with their answer to the question before. Two equal ones are right."""
         a, b = self.s.read(file), self.s.read(file)
-        return a if a == b else self.s.read(file)
+        said = a if a == b else self.s.read(file)
+        behind, told = self.sent.get(file, (None, None))
+        return told if behind is not None and behind == said else said
 
     def raw(self, name):
         """What the files say, to put it back one day. None if there is nothing to read."""
@@ -75,10 +85,29 @@ class Controls:
         return word in self.all.get(name, ((), ()))[1] and self._write(name, [self.all[name][1][word]])
 
     def put_back(self, name, raw):
-        return name in self.all and self._write(name, raw.split("|"))
+        return name in self.all and self._write(name, [None if v == UNSURE.get(name) else v for v in raw.split("|")])
 
     def _write(self, name, texts):
-        """Only what differs: the controllers buzz each time their vibration is set."""
+        """Only what differs: the controllers buzz each time their vibration is set. None: leave it."""
         files = self._files(name)
         texts = texts if len(texts) == len(files) else texts[:1] * len(files)
-        return bool(files) and all([self._ask(f) == t or self.s.write(f, t) for f, t in zip(files, texts)])
+        return bool(files) and all([t is None or self._ask(f) == t or self._tell(f, t) for f, t in zip(files, texts)])
+
+    def _tell(self, file, text):
+        self.sent.pop(file, None)
+        return self.s.write(file, text) or self.kind == "asus" and file.endswith("vibration_intensity") and self._past(file, text)
+
+    def _past(self, file, text):
+        """Until SteamOS 3.9.8 the driver refused more than 64 of 100. The controllers take it
+        with the same message that the driver sends (seen on an Ally X, see README)."""
+        node = hw.find_hidraw(self.s, self.usb)
+        if not node or not self.s.write(file, "64 64"):
+            return False
+        ok = self.s.feature(node, bytes([0x5A, 0xD1, 0x06, 0x02, *map(int, text.split())]).ljust(64, b"\0"))
+        if ok:
+            self.sent[file] = self.s.read(file), text
+        return ok
+
+    def forget(self):
+        """After sleep or a reconnect the driver has sent its own number again."""
+        self.sent.clear()

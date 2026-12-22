@@ -33,6 +33,15 @@ body:
       placeholder: "The colors are right, Spin works, but Vibration does nothing."
     validations:
       required: true
+  - type: dropdown
+    id: vibration
+    attributes:
+      label: Does it vibrate in games?
+      description: On a few Legion Go S the vibration was off inside the controller. We want to know how common that is.
+      options:
+        - "Yes"
+        - "No"
+        - I did not try
   - type: textarea
     id: report
     attributes:

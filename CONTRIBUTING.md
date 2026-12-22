@@ -47,6 +47,7 @@ Once it is on `main`, every installed copy offers it as an update. GitHub runs t
 | `py_modules/glowy/goodbye.py` | Makes sure that everything is put back when Decky stops the app |
 | **The panel** | |
 | `src/index.tsx` | The panel from top to bottom |
+| `src/favorites.tsx` | The lights somebody wants to come back to |
 | `src/hero.tsx`, `shapes.tsx` | The drawing at the top, one for each kind of handheld |
 | `src/convert.ts`, `webm.ts` | Turning files into startup movies |
 | `src/strings.ts` | Every visible word, ready for translation |

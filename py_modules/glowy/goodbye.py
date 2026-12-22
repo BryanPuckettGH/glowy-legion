@@ -10,6 +10,7 @@ Used unchanged by Steamy Legion and Glowy Legion. Call it as soon as main.py is 
 """
 
 import asyncio
+import inspect
 import os
 import signal
 import sys
@@ -22,7 +23,7 @@ def patch():
     module = next((m for name, m in list(sys.modules.items()) if name.endswith("localplatform.localsocket")), None)
     socket = getattr(module, "UnixSocket", None)
     read = getattr(socket, "_read_single_line", None)
-    if not asyncio.iscoroutinefunction(read):
+    if not inspect.iscoroutinefunction(read):
         return False
     decky = os.getppid()
 

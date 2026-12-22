@@ -17,6 +17,7 @@ LENOVO = ("17ef", ("6182", "6183", "6184", "6185", "61eb", "61ec", "61ed", "61ee
 GO_S = ("1a86", ("e310", "e311"))
 CLAW = ("0db0", ("1901", "1902", "1903"))
 ALLY = ("0b05", ("1abe", "1b4c"))
+OXP = ("1a86", ("fe00",))
 XBOX = ("045e", ("028e",))               # how the first ROG Ally's buttons call themselves
 
 # On a device that writes every change into its permanent memory, lights must not be
@@ -35,6 +36,7 @@ class Gear:
     reads: str = None           # where button presses come from: the controllers, or SteamOS's own gamepad
     rumble: tuple = None        # (kind of message, USB ids)
     usb: tuple = None           # to notice controllers that come and go
+    controls: str = None        # the settings of its controllers, see controls.py
     detach: bool = False        # controllers that come off, with batteries of their own
     rare: bool = False          # SteamOS has no driver for these lights; somebody may have added one
 
@@ -43,33 +45,34 @@ class Gear:
         return self.rings is not None
 
 
-GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, detach=True)
+GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, controls="lenovo", detach=True)
 # Same driver and same messages, but nobody has seen it take the direct commands (back
 # buttons, two sides). So those stay with the original until a report says they work.
 GO_2 = replace(GO, sides=False, remap=False)
 NONE = Gear()
 FAMILIES = {
-    "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", GO_S), usb=GO_S),
-    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("asus", ALLY), usb=ALLY),
-    "claw": Gear("plain", ("msi_claw:rgb:joystick_rings",), calm=True, usb=CLAW),
-    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX)),
+    "legion": Gear("lenovo", ("go_s:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", GO_S), usb=GO_S, controls="go_s"),
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus"),
+    "claw": Gear("plain", ("msi_claw:rgb:joystick_rings", "go:rgb:joystick_rings"), calm=True, usb=CLAW, controls="msi"),
+    "onexplayer": Gear("plain", ("oxp:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), usb=OXP, controls="oxp"),
     "ayaneo": Gear("plain", ("ayaneo:rgb:joystick_rings",), reads="gamepad", rumble=("xbox", XBOX), rare=True),
     "deck": NONE, "zotac": NONE, "gpd": NONE, "ayn": NONE,
 }
 MODELS = {
     "go1": GO, "go2": GO_2,
-    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY),
+    "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY, controls="asus"),
 }
 # The newest Xbox Ally X: its right stick goes dark when the two sides are named.
-CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), reads="gamepad", rumble=("asus", ALLY), usb=ALLY)}
+CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus")}
 
 
 def of(device):
-    """None on a handheld nobody has described: then nothing is changed."""
+    """On a handheld nobody has described: nothing of its own. Startup movies and the microphone
+    belong to SteamOS, so they are there on every one."""
     if not device["id"]:
-        return None
+        return NONE
     by_code = next((g for code, g in CODES.items() if (device["code"] or "").startswith(code)), None)
-    return by_code or MODELS.get(device["id"]) or FAMILIES.get(device["family"])
+    return by_code or MODELS.get(device["id"]) or FAMILIES.get(device["family"], NONE)
 
 
 def looks(gear, effects):
@@ -109,7 +112,7 @@ def can(gear, effects, found=True):
         return {**can(replace(gear, rings=None), effects), "missing": not gear.rare}
     return {"lights": lights, "missing": False, "looks": looks(gear, effects), "reacts": reacts(gear), "extras": extras(gear),
             "drawn": lights and not gear.calm, "sides": gear.sides if gear else False,
-            "remap": bool(gear and gear.remap), "controls": list(CONTROLS.get(gear.usb[0], ())) if gear and gear.usb else [], "detach": bool(gear and gear.detach)}
+            "remap": bool(gear and gear.remap), "controls": list(CONTROLS.get(gear.controls, ())) if gear else [], "detach": bool(gear and gear.detach)}
 
 
 def fit(lights, can):

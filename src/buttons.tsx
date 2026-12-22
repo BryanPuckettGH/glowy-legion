@@ -1,5 +1,5 @@
 import { ConfirmModal, DropdownItem, Focusable, showModal } from "@decky/ui";
-import { useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, type Pad, type State } from "./api";
 import { T } from "./strings";
 import { Styles } from "./styles";
@@ -79,6 +79,13 @@ export function BackButtons({ state, act }: { state: State; act: Act }) {
   );
 }
 
+/** Changes a setting of the controllers, and says so when they did not take it. */
+export function usePad(act: Act): [set: (name: keyof Pad, value: string) => void, note: ReactNode] {
+  const [failed, setFailed] = useState<keyof Pad | null>(null);
+  const set = (name: keyof Pad, value: string) => void act(async () => setFailed((await api.setPad(name, value)) ? null : name));
+  return [set, failed && <Note warn>{T.pad.failed} {T.pad.failedWhy[failed]}</Note>];
+}
+
 export function PadSettings({ state, act, refresh }: { state: State; act: Act; refresh: () => void }) {
   const P = T.pad;
   const { pad } = state;
@@ -86,7 +93,7 @@ export function PadSettings({ state, act, refresh }: { state: State; act: Act; r
   useEffect(() => {
     void api.readPad().then(refresh, () => undefined);      // only looks, so Kid Mode does not mind
   }, []);
-  const set = (name: keyof Pad, value: string) => void act(() => api.setPad(name, value));
+  const [set, note] = usePad(act);
   const list = (name: "rumble" | "rumble_style", label: string, names: Record<string, string>) =>
     pad[name] !== undefined && (
       <Row>
@@ -98,6 +105,7 @@ export function PadSettings({ state, act, refresh }: { state: State; act: Act; r
   if (!Object.keys(pad).length) return <Note>{P.missing}</Note>;
   return (
     <>
+      {note}
       {strength !== undefined && (
         <Row>
           <div className="gl-metric-label" style={{ paddingTop: 6 }}>{P.rumble}</div>

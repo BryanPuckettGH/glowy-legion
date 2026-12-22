@@ -181,6 +181,32 @@ def test_controller_settings_and_an_update(app):
     run(app, later)
 
 
+def test_controllers_that_turn_off(app):
+    """0 is also what the driver says for a controller that did not answer, so it is neither shown nor put back."""
+    _, s = app
+    read = lambda: [s.read(f"{HID}/{side}_handle/auto_sleep_time") for side in ("left", "right")]
+
+    async def job(p):
+        assert (await p.read_pad())["auto_off"] == "other" and read() == ["10", "0"]
+        assert await p.set_pad("auto_off", "15") and read() == ["15", "15"]
+        assert (await p.get_state())["pad"]["auto_off"] == "15"
+        assert not await p.set_pad("auto_off", "other") and not await p.set_pad("auto_off", "7")
+        assert await p.put_back()
+        assert read() == ["10", "15"] and (await p.read_pad())["auto_off"] == "other"
+    run(app, job)
+
+
+def test_a_file_that_takes_nothing(tmp_path, monkeypatch):
+    """Some drivers answer 0. Asking again and again would never end."""
+    from fakes import put
+    from glowy import hw
+    put(tmp_path, "/sys/x", "long ago")
+    s, asked = hw.Sys(str(tmp_path)), []
+    assert s.write("/sys/x", "new") and s.read("/sys/x") == "new" and not s.write("/sys/y", "new")
+    monkeypatch.setattr(hw.os, "write", lambda fd, data: asked.append(data) or 0)
+    assert not s.write("/sys/x", "dynamic") and asked == [b"dynamic"]
+
+
 def test_movies(app):
     _, s = app
     target = s.home / MOVIES / NAME

@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-22",
+    "changes": [
+      "New: Favorites. Press \"Keep as favorite\" on lights you like, and they are one press away at the top. There is room for six.",
+      "New: the battery of each controller of the Legion Go and Legion Go 2, under the picture at the top. The lights and a message can tell you before one runs empty. Turn that on under Light messages.",
+      "New: choose when detached controllers turn themselves off, under Advanced, Saving battery.",
+      "New: startup movies and the choice of microphone work on every handheld now, also on one the app does not know.",
+      "Better on other handhelds: vibration strength on OneXPlayer and on a ROG Ally with an older SteamOS, and the lights of an MSI Claw with CachyOS.",
+      "Fixed: on a Legion Go S the app could hang when it was switched off.",
+      "Fixed: the lights could keep our colors if a controller came off in the very first moment.",
+      "Better: every window fits when the text in Steam is set to large."
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-22",
     "changes": [

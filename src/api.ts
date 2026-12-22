@@ -64,7 +64,7 @@ export type Frame = {
 };
 export type Kid = { on: boolean; locked: boolean; open_s: number; wait_s: number; forgot: boolean };
 /** The controllers' own settings. Which ones there are depends on the handheld. */
-export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble" | "strength" | "sleep_dark", string>>;
+export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble" | "strength" | "sleep_dark" | "auto_off", string>>;
 export type Device = { id: string | null; name: string | null; family: string | null; code: string | null; tested: boolean };
 /** What this handheld can do. The panel shows nothing else. */
 export type Can = {

@@ -148,6 +148,8 @@ const CSS = `
 .gl-ring.storm i::after { display: block; background: #dfe6ff; animation: gl-storm 5s linear infinite; }
 .gl-ring.party i { background: #ff3b9e; animation: gl-hue 4s steps(6) infinite; }
 
+@media (prefers-reduced-motion: reduce) { .gl-ring i, .gl-ring i::after { animation: none !important; } }
+
 /* What a reaction does, as a little show */
 .gl-demo { display: flex; align-items: center; gap: 12px; margin: 2px 0 8px; padding: 10px 12px; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; font-size: 13px; line-height: 1.4; }
 .gl-demo > div { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
