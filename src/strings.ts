@@ -274,6 +274,11 @@ export const T = {
     thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Lenovo or Valve.",
   },
   credit: { by: "Created by Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  coffee: {
+    title: "Buy me a coffee",
+    text: "This app is free. To say thanks, point your phone's camera at the code.",
+    link: "buymeacoffee.com/builtbyaveteran",
+  },
 
   kid: {
     on: "Kid Mode is on", onHelp: "Enter the PIN to change settings",

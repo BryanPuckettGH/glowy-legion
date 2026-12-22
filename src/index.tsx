@@ -7,6 +7,7 @@ import { openAbout, openWeb, SisterCard } from "./about";
 import { api, type Lights, type Scope, type State } from "./api";
 import { openBackups } from "./backup";
 import { BackButtons, PadSettings } from "./buttons";
+import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
 import { Hero } from "./hero";
 import { KidBanner, openPin } from "./kid";
@@ -203,6 +204,9 @@ function Content() {
             {T.credit.by}
             <small>{T.credit.link}</small>
           </Tap>
+        </Row>
+        <Row>
+          <CoffeeCard />
         </Row>
       </PanelSection>
     </div>

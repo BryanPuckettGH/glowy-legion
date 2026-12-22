@@ -2,6 +2,7 @@ import { ConfirmModal, Navigation, showModal } from "@decky/ui";
 import type { ReactNode } from "react";
 import { FaFilm, FaGamepad, FaGithub, FaLightbulb } from "react-icons/fa";
 import { GlowyLogo, SteamyLogo } from "./logo";
+import { CoffeeCard } from "./coffee";
 import { T } from "./strings";
 import { Styles } from "./styles";
 import { Tap } from "./ui";
@@ -65,6 +66,7 @@ function AboutModal({ version, sister, closeModal, close }: { version: string; s
         </div>
         <div className="gl-metric-label" style={{ marginBottom: 6 }}>{A.sister}</div>
         <SisterCard installed={sister} before={leave} />
+        <CoffeeCard wide before={leave} />
         <Tap className="gl-credit gl-credit-card" press={visit}>
           <FaGithub size={22} />
           <div>

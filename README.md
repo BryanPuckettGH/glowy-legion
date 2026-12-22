@@ -8,7 +8,9 @@ A [Decky Loader](https://decky.xyz/) plugin for the **original Lenovo Legion Go 
 
 *Screenshots come from a simulated Legion Go, not a real one.*
 
-> **Status:** version 1.3 passes its tests on a simulated Legion Go. On a real one the lights and the microphone work, the rest is not confirmed yet. See [What is not proven yet](#what-is-not-proven-yet).
+> **Status:** version 1.4 passes its tests on a simulated Legion Go. On a real one the lights and the microphone work, the rest is not confirmed yet. See [What is not proven yet](#what-is-not-proven-yet).
+
+<a href="https://www.buymeacoffee.com/builtbyaveteran"><img src="docs/images/coffee-button.png" width="217" height="50" alt="Buy me a coffee"></a>
 
 ## Install
 
@@ -112,6 +114,14 @@ The zip is built by hand and committed. Raise the version in `package.json` with
 | `src/strings.ts` | Every visible word, ready for translation |
 | `scripts/movies/` | How the three movies were made |
 | `tests/fakes.py` | The simulated Legion Go |
+
+## Say thanks
+
+The app is free. If it helped you, you can buy me a coffee: press the button, or scan the code with a phone.
+
+<a href="https://www.buymeacoffee.com/builtbyaveteran"><img src="docs/images/coffee-button.png" width="217" height="50" alt="Buy me a coffee"></a>
+
+<a href="https://www.buymeacoffee.com/builtbyaveteran"><img src="docs/images/coffee-qr.png" width="200" alt="QR code for buymeacoffee.com/builtbyaveteran"></a>
 
 ## Credits
 
