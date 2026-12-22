@@ -106,6 +106,7 @@ export type State = {
   headset: { state: "off" | "ready" | "other" | "none" | "failed" | "no_sound"; name: string | null };
   sides: boolean | null;
   movie: string;
+  movie_files?: string[];
   movies: string[];
   my_movies: string[];
   has_cover: boolean;

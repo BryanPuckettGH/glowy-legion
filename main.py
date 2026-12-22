@@ -73,7 +73,7 @@ class Plugin:
         self.plugins, self.rivals = {}, []
         self.sender = Pad(self.s, decky.logger.warning)
         self.movies = Movies(HOME, os.path.join(decky.DECKY_PLUGIN_DIR, "movies"), RUNTIME,
-                             os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "my-movies"))
+                             os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "my-movies"), system.is_steamos(self.s))
         self.kid = KidMode(os.path.join(decky.DECKY_HOME, "settings"))
         self.backups = Backups(update.OURS, self.info["model"], HOME)
         self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
@@ -330,7 +330,7 @@ class Plugin:
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {**{k: s[k] for k in cfg.EVERYWHERE}, "headset_mic": s["mic"] == "headset"},      # older pages read the last one
             "home": HOME, "headset": self.headset.now,
-            "sides": self._sides(), "movie": s["movie"], "movies": self.movies.built_in(), "my_movies": self.movies.own(),
+            "sides": self._sides(), "movie": s["movie"], "movie_files": self.movies.names, "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
             "sister": self.plugins.get(update.SISTER), "frame": self._frame(),

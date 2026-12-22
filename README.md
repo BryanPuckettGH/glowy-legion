@@ -87,7 +87,7 @@ Open **Startup movie**, then **Add your own**.
 
 GIF, JPG, PNG, WebP, MP4, MOV and WebM work. The app turns them into the WebM file that Steam wants. Up to 5, 10 or 15 seconds are used, short GIFs repeat, and pictures zoom in slowly. The sound of a video is kept. iPhone videos in HEVC may not work; the app says so if a file cannot be read.
 
-If another movie plays, pick this one in Steam under Settings, Customization, Startup Movie.
+The movie plays by itself at the next start. If you once picked another one in Steam's own settings, the app says so and opens them. There Steam can also play it after sleep: **Use as Wake Movie**.
 
 ## Privacy and safety
 

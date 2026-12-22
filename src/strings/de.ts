@@ -253,7 +253,10 @@ export const de: Strings = {
       locked: "Der Kindermodus ist an.",
       failed: "Aus dieser Datei ließ sich kein Video machen. Versuch eine andere.",
     },
-    hint: "Läuft ein anderes Video? Dann wähle dieses in Steam unter Einstellungen, Personalisierung, Startvideo.",
+    other: "Steam spielt ein anderes Video",
+    otherPicked: (place) => `Es ist in den Einstellungen von Steam ausgewählt. Drück hier und nimm dort das erste unter „${place}“.`,
+    otherShuffle: (shuffle) => `Es wählt zufällig. Drück hier für die Einstellungen und schalte „${shuffle}“ aus.`,
+    steamShuffle: "Zufälliges Startvideo",
   },
 
   advanced: {

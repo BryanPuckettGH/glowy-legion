@@ -254,7 +254,10 @@ export const en = {
       locked: "Kid Mode is on.",
       failed: "That file could not be turned into a movie. Try another one.",
     } as Record<string, string>,
-    hint: "If another movie plays, pick this one in Steam under Settings, Customization, Startup Movie.",
+    other: "Steam plays another movie",
+    otherPicked: (place: string) => `It was picked in Steam's settings. Press to open them, then take the first one under "${place}".`,
+    otherShuffle: (shuffle: string) => `It picks one by chance. Press to open its settings, then turn off "${shuffle}".`,
+    steamShuffle: "Shuffle Startup Movie",
   },
 
   advanced: {

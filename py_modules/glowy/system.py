@@ -55,9 +55,17 @@ def rivals(s, installed):
     return out
 
 
+def _release(s):
+    return {k: v.strip('"') for k, _, v in (x.partition("=") for x in (s.read("/etc/os-release") or "").splitlines())}
+
+
+def is_steamos(s):
+    return _release(s).get("NAME") == "SteamOS"
+
+
 def device(s):
-    release = dict(x.split("=", 1) for x in (s.read("/etc/os-release") or "").splitlines() if "=" in x)
+    release = _release(s)
     return {"model": s.read("/sys/class/dmi/id/product_name"),
             "bios": s.read("/sys/class/dmi/id/bios_version"),
-            "os": " ".join(release.get(k, "").strip('"') for k in ("NAME", "VERSION_ID", "BUILD_ID")).strip(),
+            "os": " ".join(release.get(k, "") for k in ("NAME", "VERSION_ID", "BUILD_ID")).strip(),
             "kernel": platform.release()}

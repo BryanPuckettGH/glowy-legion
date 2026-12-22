@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import hashlib
 import html
 import importlib
 import json
@@ -13,7 +14,7 @@ import pytest
 
 from fakes import HID, LED, commands, legion_go
 from glowy import hw, pages, phrases, settings as cfg
-from glowy.movies import NAME, kind, title
+from glowy.movies import NAMES, OTHERS, PICKED, STEAMOS as NAME, Movies, kind, title
 from glowy.pad import job_command
 
 WEBM = b"\x1a\x45\xdf\xa3"
@@ -249,6 +250,32 @@ def test_movies(app):
     assert target.read_bytes().endswith(b"another app")
 
 
+@pytest.mark.parametrize("steamos", [True, False])
+def test_a_movie_plays_whether_or_not_it_was_picked_in_steam(tmp_path, steamos):
+    """Steam looks for one name by itself. Older versions had only another one, which people had to pick."""
+    folder = tmp_path / ".local/share/Steam/config/uioverrides/movies"
+    folder.mkdir(parents=True)
+    for d in ("ours", "run"):
+        (tmp_path / d).mkdir()
+    for n in ("one", "two"):
+        (tmp_path / f"ours/{n}.webm").write_bytes(WEBM + n.encode())
+    (folder / OTHERS).write_bytes(WEBM + b"the system's")
+    (folder / PICKED).write_bytes(WEBM + b"placed by 1.6.0")
+    (tmp_path / "run/movie.json").write_text(json.dumps({"sha256": hashlib.sha256(WEBM + b"placed by 1.6.0").hexdigest()}))
+    m = Movies(str(tmp_path), str(tmp_path / "ours"), str(tmp_path / "run"), str(tmp_path / "my"), steamos)
+
+    def there():
+        return {f.name: f.read_bytes()[len(WEBM):].decode() for f in folder.iterdir()}
+    assert m.at_start("one") and there() == {NAME: "one", PICKED: "one", OTHERS: "the system's" if steamos else "one"}
+    assert m.at_start("one") and m.use("two") is None and set(there().values()) == ({"two", "the system's"} if steamos else {"two"})
+    assert m.use("steam") is None and there() == {OTHERS: "the system's"} and not os.path.exists(m.note)
+    for _ in range(9):
+        assert m.use("shuffle") is None and len({there()[n] for n in m.names}) == 1      # drawn once for all names
+    (folder / PICKED).write_bytes(WEBM + b"another app's")
+    assert not m.at_start("shuffle") and there() == {PICKED: "another app's", OTHERS: "the system's"}
+    assert set(m.names) <= set(NAMES)
+
+
 def test_a_gif_is_handed_to_the_panel_and_comes_back_as_a_movie(app):
     _, s = app
     gif = b"GIF89a" + bytes(range(256)) * 3000
@@ -264,7 +291,7 @@ def test_a_gif_is_handed_to_the_panel_and_comes_back_as_a_movie(app):
         assert await p.put_movie(base64.b64encode(b"rest").decode())
         assert not await p.put_movie("not base64!")
         assert await p.finish_movie() is None
-        assert (s.home / MOVIES / NAME).read_bytes() == WEBM + b"rest"
+        assert all((s.home / MOVIES / n).read_bytes() == WEBM + b"rest" for n in (NAME, PICKED))
         assert (await p.get_state())["movie"] == "my/party cat"
         assert await p.finish_movie() == "failed"           # nothing new arrived
         assert os.listdir(os.path.dirname(p.movies.incoming)).count("incoming") == 0

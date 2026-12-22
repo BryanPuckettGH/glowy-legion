@@ -253,7 +253,10 @@ export const fr: Strings = {
       locked: "Le mode enfant est activé.",
       failed: "Impossible de faire une vidéo avec ce fichier. Essaies-en un autre.",
     },
-    hint: "Si une autre vidéo passe, choisis celle-ci dans Steam : Paramètres, Personnalisation, Vidéo de démarrage.",
+    other: "Steam passe une autre vidéo",
+    otherPicked: (place) => `Elle est choisie dans les paramètres de Steam. Appuie pour les ouvrir et prends la première sous « ${place} ».`,
+    otherShuffle: (shuffle) => `Il en choisit une au hasard. Appuie pour ouvrir ses paramètres et désactive « ${shuffle} ».`,
+    steamShuffle: "Vidéo de démarrage aléatoire",
   },
 
   advanced: {

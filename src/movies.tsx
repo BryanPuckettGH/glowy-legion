@@ -1,10 +1,11 @@
 import { FileSelectionType, openFilePicker } from "@decky/api";
-import { ConfirmModal, Focusable, showModal } from "@decky/ui";
+import { ConfirmModal, Focusable, Navigation, showModal } from "@decky/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FaDesktop, FaFilm, FaMobileAlt, FaPlus, FaRandom, FaSteamSymbol } from "react-icons/fa";
 import { api, type State } from "./api";
 import { canConvert, convert, isReady, LENGTHS } from "./convert";
 import { Code } from "./qr";
+import { otherMovie, steamWord } from "./steam";
 import { T } from "./strings";
 import { Styles } from "./styles";
 import { Card, Item, Note, Press, Row, Tabs, type Act } from "./ui";
@@ -268,6 +269,11 @@ export function MovieList({ state, act }: { state: State; act: Act }) {
   const item = (choice: string, poster: ReactNode, press: () => void, text?: string) => (
     <Item key={choice} on={state.movie === choice} icon={<span className="gl-poster">{poster}</span>} title={movieName(choice)} text={text} press={press} />
   );
+  const other = state.movie !== "steam" && otherMovie(state.movie_files ?? []);
+  const openSettings = () => {
+    Navigation.CloseSideMenus?.();
+    Navigation.Navigate("/settings/customization");
+  };
   return (
     <>
       <Note>{M.about(state.device.name ?? T.thisOne)}</Note>
@@ -279,7 +285,12 @@ export function MovieList({ state, act }: { state: State; act: Act }) {
         {item("steam", <FaSteamSymbol size={18} />, () => use("steam"))}
       </Row>
       {note && <Note warn>{note}</Note>}
-      {state.movie !== "steam" && <Note>{M.hint}</Note>}
+      {other && (
+        <Row>
+          <Item opens icon={<FaSteamSymbol size={18} color="#ffb86b" />} title={M.other} press={openSettings}
+            text={other === "shuffle" ? M.otherShuffle(steamWord("Settings_Customization_StartupVideo_Shuffle", M.steamShuffle)) : M.otherPicked(steamWord("Settings_Customization_StartupVideo", M.title))} />
+        </Row>
+      )}
     </>
   );
 }

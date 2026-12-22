@@ -253,7 +253,10 @@ export const es: Strings = {
       locked: "El modo infantil está activado.",
       failed: "Ese archivo no se ha podido convertir. Prueba con otro.",
     },
-    hint: "Si se ve otro vídeo, elige este en Steam: Ajustes, Personalización, Vídeo de inicio.",
+    other: "Steam pone otro vídeo",
+    otherPicked: (place) => `Está elegido en los ajustes de Steam. Pulsa para abrirlos y toma el primero en «${place}».`,
+    otherShuffle: (shuffle) => `Elige uno al azar. Pulsa para abrir sus ajustes y apaga «${shuffle}».`,
+    steamShuffle: "Vídeo de inicio aleatorio",
   },
 
   advanced: {

@@ -253,7 +253,10 @@ export const zh: Strings = {
       locked: "儿童模式已打开。",
       failed: "这个文件做不成动画。请换一个试试。",
     },
-    hint: "如果播放的是别的动画，请在 Steam 的“设置”里找到“自定义”和“启动影片”，选这一个。",
+    other: "Steam 播放的是别的动画",
+    otherPicked: (place) => `Steam 的设置里选了别的。按这里打开设置，在“${place}”里选第一个。`,
+    otherShuffle: (shuffle) => `它在随机挑选。按这里打开 Steam 的设置，关掉“${shuffle}”。`,
+    steamShuffle: "随机播放启动影片",
   },
 
   advanced: {

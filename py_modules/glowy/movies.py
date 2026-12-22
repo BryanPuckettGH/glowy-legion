@@ -1,5 +1,6 @@
 """The movie Steam plays when the device starts. Steam looks for its own replacement
-in one folder; nothing in the system itself is changed.
+in one folder; nothing in the system itself is changed. In that folder it looks for one
+name by itself, unless somebody picked a file in its settings.
 
 Steam only plays WebM. GIFs, pictures and other videos are turned into that by the
 panel (src/convert.ts), because Steam's own browser can do it on every device, while
@@ -14,7 +15,10 @@ import random
 import shutil
 import urllib.parse
 
-NAME = "deck_startup.webm"
+PICKED = "deck_startup.webm"             # what older versions of this app asked people to pick in Steam
+STEAMOS = "steam_os_startup.webm"        # what Steam looks for on SteamOS, also on a Legion Go
+OTHERS = "bigpicture_startup.webm"       # and on other systems
+NAMES = (STEAMOS, PICKED, OTHERS)
 MAX_BYTES = 200_000_000
 CHUNK = 384 * 1024
 MINE = "my/"           # how a movie of one's own is written in the settings
@@ -62,8 +66,9 @@ def names(folder):
 
 
 class Movies:
-    def __init__(self, home, ours, runtime, mine):
+    def __init__(self, home, ours, runtime, mine, steamos=True):
         self.home, self.ours, self.my = home, ours, mine
+        self.names = NAMES[:2] if steamos else NAMES
         self.note = os.path.join(runtime, "movie.json")
         self.before = os.path.join(runtime, "movie-before.webm")
         self.incoming = os.path.join(runtime, "incoming")     # as it came from the phone or a folder
@@ -147,12 +152,17 @@ class Movies:
         return bool(path)
 
     # ------------------------------------------------------------ Steam's folder
-    def _placed_by_us(self, target):
+    def _notes(self):
+        """What we put there: name of the file, and what was in it."""
         try:
             with open(self.note) as f:
-                return json.load(f)["sha256"] == digest(target)
+                note = json.load(f)
+            return dict(note["files"]) if "files" in note else {PICKED: note["sha256"]}      # until 1.6.0 there was one
         except (OSError, ValueError, KeyError, TypeError):
-            return False
+            return {}
+
+    def _before(self, name):
+        return self.before if name == PICKED else self.before[:-5] + f"-{name}"
 
     def at_start(self, choice):
         """Decky removes the old version during an update, and that takes the movie away.
@@ -161,11 +171,12 @@ class Movies:
         folder = self.folder()
         if choice == "steam" or not folder:
             return True
-        target = os.path.join(folder, NAME)
-        there, noted = os.path.lexists(target), os.path.exists(self.note)
-        if there and noted and not self._placed_by_us(target):
+        notes = self._notes()
+        there = {n: os.path.join(folder, n) for n in self.names if os.path.lexists(os.path.join(folder, n))}
+        if any(n in notes and digest(path) != notes[n] for n, path in there.items()):
+            self.use("steam")
             return False
-        if choice == "shuffle" or not there or not noted:
+        if choice == "shuffle" or any(n not in there or n not in notes for n in self.names):
             self.use(choice)
         return True
 
@@ -174,13 +185,13 @@ class Movies:
         folder = self.folder()
         if not folder:
             return "no_steam"
-        target = os.path.join(folder, NAME)
-        ours = os.path.lexists(target) and self._placed_by_us(target)
+        notes = self._notes()
+        ours = {n for n, was in notes.items() if n in NAMES and digest(os.path.join(folder, n)) == was}
         if choice == "steam":
-            if ours:
-                os.remove(target)
-                if os.path.lexists(self.before):
-                    shutil.move(self.before, target)
+            for n in ours:
+                os.remove(os.path.join(folder, n))
+                if os.path.lexists(self._before(n)):
+                    shutil.move(self._before(n), os.path.join(folder, n))
             if os.path.exists(self.note):
                 os.remove(self.note)
             return None
@@ -195,14 +206,18 @@ class Movies:
             d = os.path.dirname(d)
         os.makedirs(folder, exist_ok=True)
         os.makedirs(os.path.dirname(self.note), exist_ok=True)
-        shutil.copyfile(source, target + ".tmp")
-        if os.path.lexists(target) and not ours:      # somebody's own movie: keep it safe
-            if os.path.lexists(self.before):
-                os.remove(self.before)
-            shutil.move(target, self.before)
-        with open(self.note, "w") as f:
-            json.dump({"sha256": digest(target + ".tmp")}, f)
-        os.replace(target + ".tmp", target)
-        for p in (*new, target):
+        for n in self.names:
+            target = os.path.join(folder, n)
+            shutil.copyfile(source, target + ".tmp")
+            if os.path.lexists(target) and n not in ours:      # somebody's own movie: keep it safe
+                if os.path.lexists(self._before(n)):
+                    os.remove(self._before(n))
+                shutil.move(target, self._before(n))
+            notes[n] = digest(target + ".tmp")
+            with open(self.note, "w") as f:
+                json.dump({"files": notes}, f)
+            os.replace(target + ".tmp", target)
+            new.append(target)
+        for p in new:
             os.chown(p, owner.st_uid, owner.st_gid)
         return None
