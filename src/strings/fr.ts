@@ -5,7 +5,7 @@ import type { Strings } from "./en";
 const la = (d: string) => (/^Steam Deck/.test(d) ? `console ${d}` : d);
 
 export const fr: Strings = {
-  name: "Glowy Legion",
+  name: "Glowy Lights",
   done: "OK",
   cancel: "Annuler",
   close: "Fermer",
@@ -321,7 +321,7 @@ export const fr: Strings = {
   unknown: {
     nameless: "Une nouvelle console", safe: "Rien n'a encore été changé.",
     title: "Celle-ci est nouvelle pour nous",
-    text: "Glowy Legion ne connaît pas encore ses lumières ni ses boutons, alors elle n'y touche pas. Les vidéos de démarrage et le micro ci-dessous marchent quand même. Si tu sais laquelle c'est, choisis-la. Si elle n'est pas dans la liste, un rapport nous montre ce qu'elle sait faire.",
+    text: "Glowy Lights ne connaît pas encore ses lumières, alors elle n'y touche pas. Les vidéos de démarrage et le micro ci-dessous marchent quand même. Si tu sais laquelle c'est, choisis-la. Si elle n'est pas dans la liste, un rapport nous montre ce qu'elle sait faire.",
     press: "Envoyer un rapport",
     unfit: (d) => `Rien de la ${la(d)} n'a été trouvé ici`,
     unfitText: "As-tu choisi la bonne ? L'application ne touche qu'à ce qu'elle trouve vraiment. Les vidéos de démarrage et le micro marchent quand même.",
@@ -385,8 +385,18 @@ export const fr: Strings = {
   },
 
   sister: {
-    name: "Steamy Legion", what: "Ventilateur et puissance", get: "Obtenir", open: "Ouvrir", off: "Désactivée dans Decky",
+    name: "Steamy Power", what: "Ventilateur et puissance", get: "Obtenir", open: "Ouvrir", off: "Désactivée dans Decky",
     getting: "Téléchargement ...",
+  },
+  heir: {
+    name: "Remappy Buttons", what: "Boutons arrière, vibration, pavé tactile", moved: "Tes boutons sont là-bas maintenant",
+    get: "Les boutons ont maintenant leur propre application. Tes réglages suivent.",
+  },
+
+  renamed: {
+    two: "L'application est là deux fois, dont une avec son ancien nom. L'ancienne est en train d'être retirée. Tes réglages restent.",
+    stuck: "L'application est là deux fois. Ouvre les réglages de Decky, puis Plugins, et désinstalle Glowy Legion. Tes réglages restent.",
+    listed: "La liste de Decky affiche encore Glowy Legion. Cela change au prochain redémarrage.",
   },
 
   update: {
@@ -413,8 +423,8 @@ export const fr: Strings = {
   about: {
     title: "À propos",
     version: (v) => `Version ${v}`,
-    what: "Lumières des sticks, boutons et vidéos de démarrage pour consoles portables avec SteamOS.",
-    whatDark: "Vidéos de démarrage et choix du micro. Sur les consoles qui en ont, aussi lumières des sticks et boutons.",
+    what: "Lumières des sticks et vidéos de démarrage pour consoles portables avec SteamOS.",
+    whatDark: "Vidéos de démarrage et choix du micro. Sur les consoles qui en ont, aussi lumières des sticks.",
     points: {
       lights: ["Des lumières bien vivantes", "Douze styles, et des lumières qui suivent le son, la vibration, les boutons ou la batterie. Tout a ses propres réglages."],
       calm: ["Des lumières bien vivantes", "Des styles calmes, ou une couleur qui montre la batterie, le jeu ou l'heure."],
@@ -438,10 +448,10 @@ export const fr: Strings = {
     on: "Le mode enfant est activé", onHelp: "Entre le code PIN pour changer des réglages",
     open: (left) => `Mode enfant ouvert pendant ${left}`, lockNow: "Appuie ici pour verrouiller maintenant",
     seconds: (s) => `${s} secondes`, minutes: (m) => `${m} minutes`,
-    title: "Entre le code PIN", text: "Cela ouvre les réglages pendant 5 minutes, aussi dans Steamy Legion.",
+    title: "Entre le code PIN", text: "Cela ouvre les réglages pendant 5 minutes, aussi dans Steamy Power.",
     wrong: "Ce n'était pas le bon. Réessaie.", wait: (left) => `Trop d'essais. Attends ${left}.`,
     failed: "Ça n'a pas marché. Réessaie.",
-    forgot: "Code PIN oublié ? Demande à un adulte de désinstaller Steamy Legion dans les réglages de Decky, puis de la réinstaller. Les réglages enregistrés pourront être repris ensuite.",
+    forgot: "Code PIN oublié ? Demande à un adulte de désinstaller Steamy Power dans les réglages de Decky, puis de la réinstaller. Les réglages enregistrés pourront être repris ensuite.",
   },
 
   backup: {

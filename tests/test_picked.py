@@ -126,7 +126,7 @@ def test_controllers_that_come_later(on, monkeypatch):
 
 @pytest.mark.parametrize("left", ("gos", "one of a newer version"))
 def test_a_pick_that_means_nothing_here_starts_nothing_again(on, monkeypatch, left):
-    """The app has learned to recognize the handheld since, or Steamy Legion knows one that this version does not."""
+    """The app has learned to recognize the handheld since, or Steamy Power knows one that this version does not."""
     k, s, go = on("83N6")
     import decky
     import main
@@ -169,7 +169,7 @@ def test_kid_mode_locks_it(on, tmp_path, monkeypatch):
 
     async def job(p):
         import decky
-        p.plugins = {"Steamy Legion": True}
+        p.plugins = {"Steamy Power": True}
         kid = kidmode.KidMode(decky.DECKY_HOME + "/settings")
         kid.setup("2468")
         kid.lock()

@@ -2,7 +2,7 @@
 import type { Strings } from "./en";
 
 export const pt: Strings = {
-  name: "Glowy Legion",
+  name: "Glowy Lights",
   done: "Pronto",
   cancel: "Cancelar",
   close: "Fechar",
@@ -318,7 +318,7 @@ export const pt: Strings = {
   unknown: {
     nameless: "Um console novo", safe: "Nada foi mudado ainda.",
     title: "Este é novo para nós",
-    text: "O Glowy Legion ainda não conhece as luzes e os botões dele, então não mexe neles. Os vídeos de início e o microfone abaixo funcionam mesmo assim. Se você sabe qual é, escolha. Se não estiver na lista, um relatório mostra o que ele pode fazer.",
+    text: "O Glowy Lights ainda não conhece as luzes dele, então não mexe nelas. Os vídeos de início e o microfone abaixo funcionam mesmo assim. Se você sabe qual é, escolha. Se não estiver na lista, um relatório mostra o que ele pode fazer.",
     press: "Enviar um relatório",
     unfit: (d) => `Nada do ${d} foi encontrado aqui`,
     unfitText: "Você escolheu o certo? O app só mexe no que encontra de verdade. Os vídeos de início e o microfone funcionam mesmo assim.",
@@ -382,8 +382,18 @@ export const pt: Strings = {
   },
 
   sister: {
-    name: "Steamy Legion", what: "Ventoinha e potência", get: "Instalar", open: "Abrir", off: "Desligado no Decky",
+    name: "Steamy Power", what: "Ventoinha e potência", get: "Instalar", open: "Abrir", off: "Desligado no Decky",
     getting: "Baixando ...",
+  },
+  heir: {
+    name: "Remappy Buttons", what: "Botões traseiros, vibração, touchpad", moved: "Seus botões agora ficam lá",
+    get: "Os botões agora têm um app próprio. Seus ajustes vão junto.",
+  },
+
+  renamed: {
+    two: "O app está aqui duas vezes, uma com o nome antigo. O antigo está sendo removido. Suas configurações ficam.",
+    stuck: "O app está aqui duas vezes. Abra as configurações do Decky, depois Plugins, e desinstale o Glowy Legion. Suas configurações ficam.",
+    listed: "A lista do Decky ainda mostra Glowy Legion. Isso muda no próximo reinício.",
   },
 
   update: {
@@ -410,8 +420,8 @@ export const pt: Strings = {
   about: {
     title: "Sobre este app",
     version: (v) => `Versão ${v}`,
-    what: "Luzes dos analógicos, botões e vídeos de início para consoles portáteis com SteamOS.",
-    whatDark: "Vídeos de início e escolha do microfone. Nos consoles que têm, também luzes dos analógicos e botões.",
+    what: "Luzes dos analógicos e vídeos de início para consoles portáteis com SteamOS.",
+    whatDark: "Vídeos de início e escolha do microfone. Nos consoles que têm, também luzes dos analógicos.",
     points: {
       lights: ["Luzes com vida própria", "Doze estilos, e luzes que se movem com o som, a vibração, os botões ou a bateria. Tudo tem seus próprios ajustes."],
       calm: ["Luzes com vida própria", "Estilos calmos, ou uma cor que mostra a bateria, o jogo ou a hora do dia."],
@@ -435,10 +445,10 @@ export const pt: Strings = {
     on: "O modo infantil está ligado", onHelp: "Digite o PIN para mudar ajustes",
     open: (left) => `Modo infantil aberto por ${left}`, lockNow: "Aperte aqui para bloquear agora",
     seconds: (s) => `${s} segundos`, minutes: (m) => `${m} minutos`,
-    title: "Digite o PIN", text: "Isso abre os ajustes por 5 minutos, também no Steamy Legion.",
+    title: "Digite o PIN", text: "Isso abre os ajustes por 5 minutos, também no Steamy Power.",
     wrong: "Não estava certo. Tente de novo.", wait: (left) => `Tentativas demais. Espere ${left}.`,
     failed: "Não funcionou. Tente de novo.",
-    forgot: "Esqueceu o PIN? Peça a uma pessoa adulta para desinstalar o Steamy Legion nas configurações do Decky e instalar de novo. Os ajustes que você salvou podem ser recuperados depois.",
+    forgot: "Esqueceu o PIN? Peça a uma pessoa adulta para desinstalar o Steamy Power nas configurações do Decky e instalar de novo. Os ajustes que você salvou podem ser recuperados depois.",
   },
 
   backup: {

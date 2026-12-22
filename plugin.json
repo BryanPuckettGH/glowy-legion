@@ -1,5 +1,5 @@
 {
-  "name": "Glowy Legion",
+  "name": "Glowy Lights",
   "author": "Bryan Puckett",
   "flags": [
     "root"
@@ -13,11 +13,10 @@
       "steam deck",
       "rgb",
       "lights",
-      "buttons",
       "startup movie",
       "root"
     ],
-    "description": "Stick lights, back buttons and startup movies for your handheld: Legion Go, ROG Ally, MSI Claw, Steam Deck and more.",
+    "description": "Stick lights and startup movies for your handheld: Legion Go, ROG Ally, MSI Claw, Steam Deck and more.",
     "image": ""
   }
 }

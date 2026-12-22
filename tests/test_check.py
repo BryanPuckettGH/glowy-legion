@@ -112,8 +112,8 @@ def test_an_ally_can_use_its_driver_instead(on):
 
 def test_a_way_counts_only_where_it_was_seen(app):
     main, s = app
-    os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR)
-    with open(main.SETTINGS, "w") as f:
+    os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR, exist_ok=True)
+    with open(f"{decky.DECKY_PLUGIN_SETTINGS_DIR}/settings.json", "w") as f:
         json.dump({"check": {"on": "83N0", "lights": {"ok": True, "way": "direct"}, "buttons": {"ok": True, "way": "stored"}}}, f)
 
     async def job(p):
@@ -121,7 +121,7 @@ def test_a_way_counts_only_where_it_was_seen(app):
         await p.check_answer("shake", True, "steam")
         assert p.settings["check"] == {"on": "83E1", "shake": {"ok": True, "way": "steam"}}
         assert await p.pick_handheld("go1") and p.settings["check"] == {}
-    os.makedirs(decky.DECKY_HOME + "/settings")
+    os.makedirs(decky.DECKY_HOME + "/settings", exist_ok=True)
     run(app, job)
 
 
@@ -248,7 +248,7 @@ def test_kid_mode_locks_the_check(on, tmp_path, monkeypatch):
     k, s, go = on("RC72LA")
 
     async def job(p):
-        p.plugins = {"Steamy Legion": True}
+        p.plugins = {"Steamy Power": True}
         kid = kidmode.KidMode(decky.DECKY_HOME + "/settings")
         kid.setup("2468")
         kid.lock()
@@ -256,7 +256,7 @@ def test_kid_mode_locks_the_check(on, tmp_path, monkeypatch):
         assert not await p.check_answer("lights", True, "driver") and p.settings["check"] == {}
         kid.forget()
         p.plugins = {}
-    os.makedirs(decky.DECKY_HOME + "/settings")
+    os.makedirs(decky.DECKY_HOME + "/settings", exist_ok=True)
     go(job)
     assert s.sent == []
 
@@ -282,13 +282,13 @@ def test_the_welcome_comes_once_for_each_handheld(app):
 @pytest.mark.parametrize("theirs,asked", [({"welcomed": "83E1"}, True), ({"welcomed": "83N0"}, False), ({}, False), ("nonsense", False), (None, False)])
 def test_what_steamy_legion_asked_is_not_asked_again(app, theirs, asked):
     main, s = app
-    folder = os.path.join(decky.DECKY_HOME, "plugins", "Steamy Legion")
+    folder = os.path.join(decky.DECKY_HOME, "plugins", "Steamy Power")
     os.makedirs(folder)
     with open(folder + "/plugin.json", "w") as f:
-        json.dump({"name": "Steamy Legion"}, f)
+        json.dump({"name": "Steamy Power"}, f)
     if theirs is not None:
-        os.makedirs(os.path.join(decky.DECKY_HOME, "settings", "Steamy Legion"))
-        with open(os.path.join(decky.DECKY_HOME, "settings", "Steamy Legion", "settings.json"), "w") as f:
+        os.makedirs(os.path.join(decky.DECKY_HOME, "settings", "Steamy Power"))
+        with open(os.path.join(decky.DECKY_HOME, "settings", "Steamy Power", "settings.json"), "w") as f:
             json.dump(theirs, f)
 
     async def job(p):

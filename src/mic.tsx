@@ -27,7 +27,7 @@ function MicTest({ closeModal, close }: { closeModal?: () => void; close: () => 
           await new Promise((r) => setTimeout(r, 100));
         }
       } catch (e) {
-        console.error("Glowy Legion: microphone test failed", e);
+        console.error("Glowy Lights: microphone test failed", e);
         if (open) setFailed(true);
       }
     };

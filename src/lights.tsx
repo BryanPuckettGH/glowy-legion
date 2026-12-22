@@ -23,7 +23,7 @@ type Set = (change: Partial<Lights>) => Promise<unknown>;
 function SideTest({ closeModal, close, done }: { closeModal?: () => void; close: () => void; done: (different: boolean) => void }) {
   const S = T.sides;
   useEffect(() => {
-    void api.sideTest(null).catch((e) => console.error("Glowy Legion: side test failed", e));
+    void api.sideTest(null).catch((e) => console.error("Glowy Lights: side test failed", e));
   }, []);
   const leave = () => {
     (closeModal ?? close)();

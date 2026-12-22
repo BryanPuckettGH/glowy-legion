@@ -64,7 +64,7 @@ export function webm(o: { width: number; height: number; ms: number; blocks: Blo
   close();
   return concat([
     el(0x1a45dfa3, el(0x4286, 1), el(0x42f7, 1), el(0x42f2, 4), el(0x42f3, 8), el(0x4282, "webm"), el(0x4287, 4), el(0x4285, 2)),
-    el(0x18538067, el(0x1549a966, el(0x2ad7b1, 1_000_000), el(0x4489, float(o.ms)), el(0x4d80, "Glowy Legion"), el(0x5741, "Glowy Legion")),
+    el(0x18538067, el(0x1549a966, el(0x2ad7b1, 1_000_000), el(0x4489, float(o.ms)), el(0x4d80, "Glowy Lights"), el(0x5741, "Glowy Lights")),
       el(0x1654ae6b, ...tracks), ...clusters),
   ]);
 }

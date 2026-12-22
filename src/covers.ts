@@ -65,5 +65,5 @@ export async function sendCover(appid: number) {
       /* the next address may work */
     }
   }
-  console.warn("Glowy Legion: no cover found for this game");
+  console.warn("Glowy Lights: no cover found for this game");
 }

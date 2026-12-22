@@ -4,7 +4,7 @@ import copy
 import json
 import os
 
-from . import check, options
+from . import check, handover, options
 from .colors import parse
 from .looks import LOOKS, MUSIC_STYLES, REACTS
 from .pad import BACK, JOBS
@@ -13,7 +13,7 @@ from .plumber import MORE
 NAMES = (*BACK, "M1", "L4", "L5", "R4", "R5")
 MODES = (None, "look", "react", "dark")
 LIGHTS = {
-    "mode": None,            # None: Glowy Legion leaves the lights alone
+    "mode": None,            # None: Glowy Lights leaves the lights alone
     "look": "solid", "react": "music",
     "color": "#8b5cf6", "color2": "#ec4899",
     "color_right": None,     # None: the same on both sides
@@ -35,8 +35,9 @@ DEFAULTS = {
     "held": False,           # did InputPlumber ever have the controllers here? See reconnect.py
     "check": {},             # what works on this handheld, see check.py
     "welcomed": None,        # the handheld on which the welcome window was read
+    "moved": None,           # what Remappy Buttons took over, see handover.py
 }
-THIS_DEVICE = ("touched", "originals", "held", "check", "welcomed")      # never part of a backup
+THIS_DEVICE = ("touched", "originals", "held", "check", "welcomed", "moved")      # never part of a backup
 MICS = ("steam", "headset", "built_in")     # who chooses the microphone, see headset.py
 IDLE = (0, 1, 3, 5, 10, 15, 30)
 KEEP_COVERS = 200
@@ -154,6 +155,9 @@ def clean(raw):
             s[k] = {str(n): v for n, v in raw[k].items() if isinstance(v, str)}
     if isinstance(raw.get("movie"), str):
         s["movie"] = raw["movie"]
+    if isinstance(raw.get("moved"), dict):
+        s["moved"] = raw["moved"]
+        s = handover.move(s)
     return s
 
 

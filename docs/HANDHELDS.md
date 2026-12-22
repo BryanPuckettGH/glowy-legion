@@ -8,7 +8,7 @@ The app looks up which handheld it is on, and shows only what that one can do. O
 
 The name that the maker wrote into the device says it. If that name is missing or was changed, you can pick yours by hand, in the welcome window or under **Advanced**. **Automatic** goes back.
 
-A wrong pick does no harm. The app opens only what it also finds: the controllers of that handheld, or lights that only it has. If they are not there, lights and vibration stay closed, and the app says so. An original Legion Go that was picked by hand is treated like a Legion Go 2: the direct commands stay with one that says itself what it is. The pick counts for Steamy Legion too, and stays when the app is updated.
+A wrong pick does no harm. The app opens only what it also finds: the controllers of that handheld, or lights that only it has. If they are not there, lights and vibration stay closed, and the app says so. An original Legion Go that was picked by hand is treated like a Legion Go 2: the direct commands stay with one that says itself what it is. The pick counts for Steamy Power too, and stays when the app is updated.
 
 ## The short check
 
@@ -84,4 +84,4 @@ Startup movies, the choice of microphone, backups and the report are there on ev
 
 ## Help with yours
 
-Open **Advanced**, do the short check, then open **Help and feedback** and send [a report](https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml). It says which light, button and sound files your handheld has. That is what it takes to add one.
+Open **Advanced**, do the short check, then open **Help and feedback** and send [a report](https://github.com/BryanPuckettGH/glowy-lights/issues/new?template=handheld-report.yml). It says which light, button and sound files your handheld has. That is what it takes to add one.

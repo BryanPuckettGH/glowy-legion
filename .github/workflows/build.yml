@@ -25,4 +25,4 @@ jobs:
       - run: pnpm run typecheck
       - run: bash scripts/package.sh
       - uses: actions/upload-artifact@v4
-        with: { name: "GlowyLegion-${{ matrix.python }}", path: out/GlowyLegion.zip }
+        with: { name: "GlowyLights-${{ matrix.python }}", path: out/GlowyLights.zip }

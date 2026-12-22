@@ -1,4 +1,4 @@
-// Small shared pieces, most of them from Steamy Legion. Section is derived from Legion
+// Small shared pieces, most of them from Steamy Power. Section is derived from Legion
 // of Fans, Copyright (c) 2026 marcodifatta, BSD-3-Clause.
 import { Focusable, PanelSectionRow, SliderField, ToggleField } from "@decky/ui";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";

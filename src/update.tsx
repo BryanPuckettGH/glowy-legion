@@ -1,7 +1,8 @@
 import { ButtonItem, PanelSection } from "@decky/ui";
 import { Component, useEffect, useState, type ReactNode } from "react";
-import { api } from "./api";
+import { api, type Other } from "./api";
 import { GlowyLogo } from "./logo";
+import { running } from "./rename";
 import { T } from "./strings";
 import { ACCENT, ACCENT_SOFT } from "./styles";
 import CHANGES from "../changes.json";
@@ -16,12 +17,12 @@ const UPDATE = 2;
  * the files and restarts only this plugin. It is not an official plugin API. */
 type DeckyBackend = { call: (route: string, ...args: unknown[]) => Promise<unknown> };
 
-async function install(sister = false): Promise<string | null> {
-  const file = await api.downloadApp(sister);
+async function install(app: Other | null = null): Promise<string | null> {
+  const file = await api.downloadApp(app);
   if (file.error !== undefined) return explain(file.error);
   const decky = (window as unknown as { DeckyBackend?: DeckyBackend }).DeckyBackend;
   if (!decky?.call) return T.update.failed;
-  await decky.call("utilities/install_plugin", `file://${file.path}`, file.name, file.version, file.hash, sister ? INSTALL : UPDATE);
+  await decky.call("utilities/install_plugin", `file://${file.path}`, file.name, file.version, file.hash, app ? INSTALL : UPDATE);
   return null;
 }
 
@@ -34,15 +35,19 @@ type DeckyState = {
 
 const deckyState = () => (window as unknown as { DeckyPluginLoader?: { deckyState?: DeckyState } }).DeckyPluginLoader?.deckyState;
 
-/** Shows the other app's page in Decky. False: it is not running. */
-export function openSister(): boolean {
+/** Every name they ever had: a copy keeps its old one until Decky starts again. */
+const OTHERS: Record<Other, string[]> = { steamy: [T.sister.name, "Steamy Legion"], remappy: [T.heir.name] };
+
+/** Shows another app's page in Decky. False: it is not running. */
+function openOther(app: Other): boolean {
   try {
     const state = deckyState();
-    if (!state?.publicState().plugins.some((p) => p.name === T.sister.name)) return false;
-    state.setActivePlugin(T.sister.name);
+    const there = state?.publicState().plugins.find((p) => OTHERS[app].includes(p.name));
+    if (!state || !there) return false;
+    state.setActivePlugin(there.name);
     return true;
   } catch (e) {
-    console.warn("Glowy Legion: could not open the other app", e);
+    console.warn("Glowy Lights: could not open the other app", e);
     return false;
   }
 }
@@ -57,15 +62,15 @@ export function replaceOldPage(done: (replaced: boolean) => void, tries = 20) {
     try {
       const state = deckyState();
       const { activePlugin, plugins } = state?.publicState() ?? { activePlugin: null, plugins: [] };
-      const mine = plugins.find((p) => p.name === T.name);
-      const old = activePlugin?.name === T.name;
+      const mine = plugins.find((p) => p.name === running);
+      const old = activePlugin?.name === running;
       if (state && old && mine && mine !== activePlugin) {
         state.closeActivePlugin();
         replaced = true;
-        again = setTimeout(() => state.setActivePlugin(T.name), 200);
+        again = setTimeout(() => state.setActivePlugin(running), 200);
       } else if (old && --tries > 0) return;   // the new page is not in Decky's list yet
     } catch (e) {
-      console.warn("Glowy Legion: could not replace the old page", e);
+      console.warn("Glowy Lights: could not replace the old page", e);
     }
     clearInterval(timer);
     done(replaced);
@@ -78,7 +83,7 @@ export function replaceOldPage(done: (replaced: boolean) => void, tries = 20) {
 
 /** True once after each update, on the first start of the new version. */
 export function justUpdated(): boolean {
-  const key = "glowy-legion-version";
+  const key = "glowy-legion-version";     // the first name of the app, so that no update is missed
   try {
     const before = localStorage.getItem(key);
     localStorage.setItem(key, BUILT);
@@ -113,7 +118,7 @@ export class SafePage extends Component<{ children: ReactNode }, { broken: boole
     return { broken: true };
   }
   componentDidCatch(e: unknown) {
-    console.error("Glowy Legion: the page could not be shown", e);
+    console.error("Glowy Lights: the page could not be shown", e);
   }
   render() {
     return this.state.broken ? (
@@ -127,7 +132,7 @@ export class SafePage extends Component<{ children: ReactNode }, { broken: boole
 }
 
 /** The backend is newer than these screens: the page above was not replaced. */
-export const isOldPage = (running: string) => /^\d+\.\d+\.\d+$/.test(running) && running !== BUILT;
+export const isOldPage = (backend: string) => /^\d+\.\d+\.\d+$/.test(backend) && backend !== BUILT;
 
 const explain = (error: string) => T.update.errors[error] ?? T.update.failed;
 
@@ -163,25 +168,25 @@ export function useUpdate() {
   };
 }
 
-/** "Get it" or "Open" for the other app, for the panel and the About window. */
-export function useSister(installed: boolean | null, before?: () => void) {
+/** "Get it" or "Open" for another app, for the panel and the About window. */
+export function useOther(app: Other, installed: boolean | null, before?: () => void) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const press = async () => {
     if (busy || installed === false) return;
     if (installed) {
       before?.();
-      if (!openSister()) setNote(T.update.failed);
+      if (!openOther(app)) setNote(T.update.failed);
       return;
     }
     setBusy(true);
     setNote(null);
     try {
-      const problem = await install(true);
+      const problem = await install(app);
       setNote(problem);
       if (problem === null) before?.();      // Decky's own window is open now
     } catch (e) {
-      console.error("Glowy Legion: install failed", e);
+      console.error("Glowy Lights: install failed", e);
       setNote(T.update.failed);
     }
     setBusy(false);

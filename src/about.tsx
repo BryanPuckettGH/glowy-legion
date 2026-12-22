@@ -1,13 +1,13 @@
 import { ConfirmModal, Navigation, showModal } from "@decky/ui";
 import type { ReactNode } from "react";
 import { FaFilm, FaGamepad, FaGithub, FaLightbulb, FaMicrophone, FaWaveSquare } from "react-icons/fa";
-import type { State } from "./api";
-import { GlowyLogo, SteamyLogo } from "./logo";
+import { feels, type Other, type State } from "./api";
+import { GlowyLogo, RemappyLogo, SteamyLogo } from "./logo";
 import { CoffeeCard } from "./coffee";
 import { T } from "./strings";
 import { Styles } from "./styles";
 import { Tap } from "./ui";
-import { useSister } from "./update";
+import { useOther } from "./update";
 
 const A = T.about;
 const ICONS: Record<string, ReactNode> = { lights: <FaLightbulb />, calm: <FaLightbulb />, remap: <FaGamepad />, controls: <FaWaveSquare />, movie: <FaFilm />, mic: <FaMicrophone /> };
@@ -18,16 +18,19 @@ export function openWeb(address: string) {
   Navigation.NavigateToExternalWeb(`https://${address}`);
 }
 
-/** The other app: get it, or open it. */
-export function SisterCard({ installed, before }: { installed: boolean | null; before?: () => void }) {
-  const { press, label, note } = useSister(installed, before);
+const OTHERS = { steamy: { words: T.sister, Logo: SteamyLogo }, remappy: { words: T.heir, Logo: RemappyLogo } };
+
+/** Another app of the family: get it, or open it. */
+export function AppCard({ app, installed, before, text }: { app: Other; installed: boolean | null; before?: () => void; text?: string }) {
+  const { press, label, note } = useOther(app, installed, before);
+  const { words, Logo } = OTHERS[app];
   return (
     <>
       <Tap className="gl-item" press={press}>
-        <SteamyLogo size={38} />
+        <Logo size={38} />
         <span className="grow">
-          {T.sister.name}
-          <small>{T.sister.what}</small>
+          {words.name}
+          <small>{text ?? words.what}</small>
         </span>
         <span className="gl-chip">{label}</span>
       </Tap>
@@ -37,9 +40,9 @@ export function SisterCard({ installed, before }: { installed: boolean | null; b
 }
 
 function AboutModal({ state, closeModal, close }: { state: State; closeModal?: () => void; close: () => void }) {
-  const { can, device, version, sister } = state;
+  const { can, device, version, sister, heir, buttons_here } = state;
   const points = [
-    ...(can.lights ? [can.drawn ? "lights" : "calm"] : []), ...(can.remap ? ["remap"] : can.controls.length ? ["controls"] : []), "movie", ...(can.lights ? [] : ["mic"])];
+    ...(can.lights ? [can.drawn ? "lights" : "calm"] : []), ...(!buttons_here ? [] : can.remap ? ["remap"] : feels(can) ? ["controls"] : []), "movie", ...(can.lights && buttons_here ? [] : ["mic"])];
   const leave = closeModal ?? close;
   const visit = () => {
     leave();
@@ -69,7 +72,8 @@ function AboutModal({ state, closeModal, close }: { state: State; closeModal?: (
           ))}
         </div>
         <div className="gl-metric-label" style={{ marginBottom: 6 }}>{A.sister}</div>
-        <SisterCard installed={sister} before={leave} />
+        <AppCard app="steamy" installed={sister} before={leave} />
+        {(heir !== null || state.heir_out) && <AppCard app="remappy" installed={heir} before={leave} />}
         <CoffeeCard wide before={leave} />
         <Tap className="gl-credit gl-credit-card" press={visit}>
           <FaGithub size={22} />

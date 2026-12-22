@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.10.0",
+    "date": "2026-12-22",
+    "changes": [
+      "Glowy Legion is called Glowy Lights now, because it works on more than one handheld. It is the same app, and all your settings, favorites and movies are still here. Decky's own list shows the new name after the next restart of the handheld.",
+      "Steamy Legion is called Steamy Power now.",
+      "The back buttons, the vibration and the touchpad get an app of their own: Remappy Buttons. As soon as it can be installed, you find it here. It takes over what you chose, by itself. Until then everything stays where it is."
+    ]
+  },
+  {
     "version": "1.9.1",
     "date": "2026-12-22",
     "changes": [

@@ -3,7 +3,7 @@
 export type Option = [id: string, name: string, about: string];
 
 export const en = {
-  name: "Glowy Legion",
+  name: "Glowy Lights",
   done: "Done",
   cancel: "Cancel",
   close: "Close",
@@ -319,7 +319,7 @@ export const en = {
   unknown: {
     nameless: "A new handheld", safe: "Nothing has been changed yet.",
     title: "This one is new to us",
-    text: "Glowy Legion does not know its lights and buttons yet, so it leaves them alone. Startup movies and the microphone below work anyway. If you know which one it is, pick it. If it is not in the list, a report shows us what it can do.",
+    text: "Glowy Lights does not know its lights yet, so it leaves them alone. Startup movies and the microphone below work anyway. If you know which one it is, pick it. If it is not in the list, a report shows us what it can do.",
     press: "Send a report",
     unfit: (d: string) => `No parts of the ${d} found here`,
     unfitText: "Did you pick the right one? The app only touches what it really finds. Startup movies and the microphone work anyway.",
@@ -383,8 +383,19 @@ export const en = {
   },
 
   sister: {
-    name: "Steamy Legion", what: "Fan and power", get: "Get it", open: "Open", off: "Turned off in Decky",
+    name: "Steamy Power", what: "Fan and power", get: "Get it", open: "Open", off: "Turned off in Decky",
     getting: "Downloading ...",
+  },
+  heir: {
+    name: "Remappy Buttons", what: "Back buttons, vibration, touchpad", moved: "Your buttons are in there now",
+    get: "The buttons have an app of their own now. Your choices move along.",
+  },
+
+  renamed: {
+    // Shown when both names are installed at once, and while Decky's list has the old one.
+    two: "The app is here twice, once with its old name. The old one is being removed. Your settings stay.",
+    stuck: "The app is here twice. Open Decky's settings, then Plugins, and uninstall Glowy Legion. Your settings stay.",
+    listed: "Decky's own list still says Glowy Legion. That changes with the next restart.",
   },
 
   update: {
@@ -411,8 +422,8 @@ export const en = {
   about: {
     title: "About this app",
     version: (v: string) => `Version ${v}`,
-    what: "Stick lights, buttons and startup movies for handhelds with SteamOS.",
-    whatDark: "Startup movies and a choice of microphone. On handhelds that have them, also stick lights and buttons.",
+    what: "Stick lights and startup movies for handhelds with SteamOS.",
+    whatDark: "Startup movies and a choice of microphone. On handhelds that have them, also stick lights.",
     points: {
       lights: ["Lights with a life of their own", "Twelve looks, and lights that move with sound, vibration, buttons or the battery. Everything has its own settings."],
       calm: ["Lights with a life of their own", "Calm looks, or a color that shows the battery, the game or the time of day."],
@@ -436,10 +447,10 @@ export const en = {
     on: "Kid Mode is on", onHelp: "Enter the PIN to change settings",
     open: (left: string) => `Kid Mode is open for ${left}`, lockNow: "Press here to lock it now",
     seconds: (s: number) => `${s} seconds`, minutes: (m: number) => `${m} minutes`,
-    title: "Enter the PIN", text: "This opens the settings for 5 minutes, also in Steamy Legion.",
+    title: "Enter the PIN", text: "This opens the settings for 5 minutes, also in Steamy Power.",
     wrong: "That was not right. Try again.", wait: (left: string) => `Too many tries. Wait ${left}.`,
     failed: "That did not work. Try again.",
-    forgot: "Forgot the PIN? Ask a grown-up to uninstall Steamy Legion in Decky's settings and install it again. Settings you saved can be restored afterward.",
+    forgot: "Forgot the PIN? Ask a grown-up to uninstall Steamy Power in Decky's settings and install it again. Settings you saved can be restored afterward.",
   },
 
   backup: {

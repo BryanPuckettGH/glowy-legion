@@ -81,7 +81,7 @@ def power(s):
 
 
 def modes(s):
-    """Not used here. But a report from a handheld nobody has is worth gold for Steamy Legion too."""
+    """Not used here. But a report from a handheld nobody has is worth gold for Steamy Power too."""
     out = [f"{n}: {short(v)}" for n in ("name", "choices", "profile") for d in s.glob("/sys/class/platform-profile/*") if (v := s.read(f"{d}/{n}")) is not None]
     for d in s.glob("/sys/class/firmware-attributes/*/attributes/*"):
         values = {n: s.read(f"{d}/{n}_value") for n in ("current", "min", "max", "default")}
@@ -111,7 +111,7 @@ def places(s, usb):
 
 def write(s, data, events, usb=None):
     """Everything needed to understand a problem, and nothing about the person."""
-    out = [f"Glowy Legion report, {time.strftime('%Y-%m-%d %H:%M')}"]
+    out = [f"Glowy Lights report, {time.strftime('%Y-%m-%d %H:%M')}"]
     for title, part in data.items():
         out += ["", f"== {title}"]
         out += [f"{k}: {v}" for k, v in part.items()] if isinstance(part, dict) else [str(v) for v in part]

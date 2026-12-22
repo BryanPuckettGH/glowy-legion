@@ -1,5 +1,5 @@
-"""Glowy Legion: stick lights, back buttons and startup movies for the Legion Go and
-other handhelds.
+"""Glowy Lights: stick lights and startup movies for the Legion Go and other handhelds,
+and the back buttons, until Remappy Buttons has taken them over (handover.py).
 
 This file connects Decky, the panel and py_modules/glowy. The lights run in a thread
 of their own (engine.py), so nothing here can make them stutter.
@@ -14,7 +14,7 @@ import time
 from collections import deque
 
 import decky
-from glowy import check, colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
+from glowy import check, colors, devices, gear, goodbye, handover, hw, options, pages, rename, report, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.cells import Cells
 from glowy.controls import OTHER, UNSURE, Controls
@@ -32,8 +32,8 @@ from glowy.sound import Listener
 
 goodbye.patch()         # or Decky would stop this app before it has put anything back
 
-SETTINGS = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
-RUNTIME = decky.DECKY_PLUGIN_RUNTIME_DIR
+NAME, OLD_NAME = update.OURS.name, update.OURS.old      # Decky may still know this copy by the old one, see rename.py
+STEAMY, REMAPPY = update.APPS["steamy"], update.APPS["remappy"]
 HOME = decky.DECKY_USER_HOME
 VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
 UPDATE_EVERY_S = 6 * 3600
@@ -61,10 +61,17 @@ def parents_only(refused):
 
 
 class Plugin:
+    waits = True            # until no other copy of this app is on, and the settings are where they belong
+
     # ------------------------------------------------------------ start / stop
     async def _main(self):
         self.starting_over, self.events = asyncio.Lock(), deque(maxlen=200)
+        shared = os.path.join(decky.DECKY_HOME, "settings")
+        await rename.alone(decky.DECKY_HOME, decky.DECKY_PLUGIN_NAME, NAME, OLD_NAME, [KidMode(shared).path, os.path.join(shared, devices.PICKED)])
+        self.kept = await asyncio.to_thread(rename.folder, decky.DECKY_PLUGIN_SETTINGS_DIR, NAME, OLD_NAME)
+        self.runtime = await asyncio.to_thread(rename.folder, decky.DECKY_PLUGIN_RUNTIME_DIR, NAME, OLD_NAME, move=True)
         await self._start()
+        self.waits = False
 
     async def _start(self):
         self.s = hw.Sys(log=decky.logger.warning)
@@ -75,20 +82,23 @@ class Plugin:
         self.gear, self.fits = gear.of(self.device), True
         if self.device["by_hand"]:
             self.gear, self.fits = gear.for_picked(self.gear, self.s)
+        self.settings = cfg.load(self._settings_file())
+        self.plugins = await asyncio.to_thread(rename.installed, decky.DECKY_HOME)
+        if self.settings["moved"] is None and await asyncio.to_thread(self._heir_ready):      # it came while this app was off
+            self._move_out()
         self.supported = self.device["id"] is not None      # False: nobody has described it, so only what every handheld has
-        self.controls = Controls(self.s, self.gear.controls, self.gear.usb)
-        self.settings = cfg.load(SETTINGS)
         self.model = self.info["model"] or "?"
         self.game = {"appid": None, "name": None}
         self.update = {"latest": None, "at": None}
-        self.plugins, self.rivals = {}, []
+        self.for_heir, self.heir_out = bool(self.gear.back or self.gear.controls), False
+        self.rivals = []
         self.sender = Pad(self.s, decky.logger.warning)
-        self.movies = Movies(HOME, os.path.join(decky.DECKY_PLUGIN_DIR, "movies"), RUNTIME,
-                             os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "my-movies"), system.is_steamos(self.s))
+        self.movies = Movies(HOME, os.path.join(decky.DECKY_PLUGIN_DIR, "movies"), self.runtime,
+                             os.path.join(self.kept, "my-movies"), system.is_steamos(self.s))
         self.kid = KidMode(os.path.join(decky.DECKY_HOME, "settings"))
-        self.backups = Backups(update.OURS, self.info["model"], HOME)
+        self.backups = Backups(NAME, self.info["model"], HOME, old=OLD_NAME)
         self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
-        self.rings = gear.make_rings(self.gear, self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
+        self.rings = gear.make_rings(self.gear, self.s, os.path.join(self.runtime, "lights-before.json"), self.sender.send, decky.logger.warning)
         self.rings.go(self._way("lights"))
         rumble = Rumble(self.s, decky.logger.info, *(self.gear.rumble or ()))
         reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads)
@@ -97,26 +107,68 @@ class Plugin:
         self.cells = Cells(self.s, decky.logger.info)
         self.engine.cells_low = self.cells.low
         self.cells_at = self.seen_at = -1e9
-        self.reconnect = Reconnect(self.s, "/sys/bus/hid/devices/*:17EF:61E*/rumble_intensity" if self.gear.detach else None, decky.logger.info)
-        self.plumber = Plumber(self.gear.back, self.reconnect.running, decky.logger.info)
-        self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
+        self._controllers()
+        self.headset = Headset(HOME, os.path.join(self.runtime, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
         self.ears_until = 0.0
-        self.pad = {}                 # the controllers' own settings, as last read
-        self.applied = {}             # back button jobs as last stored in the controllers
-        self.buttons_ok = True
-        self.button_way = self._way("buttons")
-        self.trying = self.listening = None        # the jobs of the back buttons while they are being checked
         self.stopping = False
         self.buttons_lock, self.pad_lock = asyncio.Lock(), asyncio.Lock()
         self._event("started", version=VERSION, handheld=self.device["name"], **self.info)
         self.task = None
-        self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
         await asyncio.to_thread(self.rings.find, True)
         self._configure()
         self.engine.start()
         await self._movie_at_start()
         self.task = asyncio.get_running_loop().create_task(self._watch())
+
+    def _controllers(self):
+        """All that has to do with the buttons, the vibration and the touchpad. Not much, once Remappy Buttons has them."""
+        gone = self.settings["moved"] is not None
+        if gone:
+            self.gear = gear.without_buttons(self.gear)
+        self.controls = Controls(self.s, self.gear.controls, self.gear.usb)
+        self.reconnect = Reconnect(self.s, "/sys/bus/hid/devices/*:17EF:61E*/rumble_intensity" if self.gear.detach and not gone else None, decky.logger.info)
+        self.plumber = Plumber(self.gear.back, self.reconnect.running, decky.logger.info)
+        self.pad = {}                 # the controllers' own settings, as last read
+        self.applied = {}             # back button jobs as last stored in the controllers
+        self.buttons_ok = True
+        self.button_way = self._way("buttons")
+        self.trying = self.listening = None        # the jobs of the back buttons while they are being checked
+
+    def _settings_file(self):
+        return os.path.join(self.kept, "settings.json")
+
+    def _there(self, app):
+        """Is another of our apps on? None: not installed. It can have an old name."""
+        found = [self.plugins[n] for n in app.names if n in self.plugins]
+        return any(found) if found else None
+
+    def _heir_ready(self):
+        """Remappy Buttons is there and has copied what it needs, see handover.py."""
+        return system.says(decky.DECKY_HOME, REMAPPY.name, "took_over") is True and rename.installed(decky.DECKY_HOME).get(REMAPPY.name) is True
+
+    def _buttons_here(self):
+        """Does this app still show the buttons, the vibration and the touchpad? Until Remappy Buttons
+        can be had, and after that for those who chose something here."""
+        s = self.settings
+        return s["moved"] is None and not self._there(REMAPPY) and (not self.heir_out or handover.chosen(s))
+
+    def _move_out(self):
+        self.settings = handover.move(self.settings)
+        self._save()
+        self._event("buttons_moved")
+
+    async def _hand_over(self):
+        """Remappy Buttons waits for the end of this. If it cannot be done now, then in a few seconds."""
+        if self.settings["moved"] is not None or self.trying is not None or not await asyncio.to_thread(self._heir_ready):
+            return
+        async with self.buttons_lock, self.pad_lock:
+            if self.plumber.path is not None or await asyncio.to_thread(self.plumber.look):
+                if not await asyncio.to_thread(self.plumber.give, {}):
+                    return
+            self._move_out()
+            self._controllers()
+        self._configure()
 
     async def _movie_at_start(self):
         try:
@@ -132,6 +184,7 @@ class Plugin:
         if hasattr(self, "task"):              # or it never started
             async with self.starting_over:
                 await self._stop()
+        await asyncio.to_thread(rename.settle, decky.DECKY_PLUGIN_DIR, decky.DECKY_HOME, NAME, OLD_NAME)
 
     async def _stop(self):
         self.stopping = True
@@ -156,7 +209,7 @@ class Plugin:
             await asyncio.to_thread(self.movies.use, "steam")
 
     async def _start_over(self):
-        """Another handheld was picked, here or in Steamy Legion: everything goes back, and starts
+        """Another handheld was picked, here or in Steamy Power: everything goes back, and starts
         again for that one."""
         async with self.starting_over:
             if self.stopping or not self._other_choice():
@@ -191,9 +244,9 @@ class Plugin:
         return devices.makers()
 
     def _kid_mode(self):
-        """Steamy Legion switches Kid Mode on and off. Without it nobody could, so then
+        """Steamy Power switches Kid Mode on and off. Without it nobody could, so then
         it does not count."""
-        return update.SISTER in self.plugins
+        return self._there(STEAMY) is not None
 
     def _locked(self):
         return self._kid_mode() and self.kid.locked()
@@ -204,7 +257,7 @@ class Plugin:
 
     def _save(self):
         """Only from the main loop, so that two never get in each other's way."""
-        cfg.save(SETTINGS, self.settings)
+        cfg.save(self._settings_file(), self.settings)
 
     async def unlock(self, pin: str):
         """The PIN of Kid Mode. Opens both apps. """
@@ -260,7 +313,7 @@ class Plugin:
         usb, n = await asyncio.to_thread(self._usb), 0
         self.asleep = hw.slept()
         self.reconnect.stir(time.monotonic())
-        if self.gear.detach and await asyncio.to_thread(self.reconnect.holds):
+        if self.gear.detach and self.settings["moved"] is None and await asyncio.to_thread(self.reconnect.holds):
             self._held()
         await self._apply_buttons()
         await self._pad_again()
@@ -278,6 +331,7 @@ class Plugin:
                 if self._other_choice():
                     self.changing = asyncio.get_running_loop().create_task(self._start_over())      # which ends this one
                     return
+                await self._hand_over()
                 await self._microphone()
                 await self._cells()
                 await self._look_for_controllers()
@@ -286,7 +340,7 @@ class Plugin:
                 if n % (LOOK_AGAIN if self.buttons_ok else 4) == 1:
                     await self._look_after_buttons()
                 if n % 6 == 0:
-                    self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
+                    self.plugins = await asyncio.to_thread(rename.installed, decky.DECKY_HOME)
                     self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
                 n += 1
             except asyncio.CancelledError:
@@ -417,6 +471,8 @@ class Plugin:
 
     # ------------------------------------------------------------ for the panel
     async def get_state(self, scope="all"):
+        if self.waits:
+            return None
         s = self.settings
         game = scope == "game" and self._appid() is not None
         own = {k: self._own(k) if game else None for k in ("lights", "buttons")}
@@ -433,14 +489,15 @@ class Plugin:
                       for k, g in sorted(s["games"].items(), key=lambda x: x[1]["name"].lower())],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {**{k: s[k] for k in cfg.EVERYWHERE}, "headset_mic": s["mic"] == "headset"},      # older pages read the last one
-            "home": HOME, "reconnect": self.reconnect.works, "headset": self.headset.now,
+            "home": HOME, "reconnect": self.reconnect.works and s["moved"] is None, "headset": self.headset.now,
             "sides": self._sides(), "movie": s["movie"], "movie_files": self.movies.names, "movies": self.movies.built_in(), "my_movies": self.movies.own(),
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
-            "sister": self.plugins.get(update.SISTER), "frame": self._frame(),
+            "sister": self._there(STEAMY), "frame": self._frame(),
             "check": {part: done["ok"] for part, done in self._checked().items() if part in check.PARTS},
             "ways": {"lights": list(self.rings.ways), "buttons": self._button_ways()},
-            "welcome": s["welcomed"] != self.model, "asked": s["welcomed"] != self.model and self.model == system.noted(decky.DECKY_HOME, update.SISTER, "welcomed"),
+            "welcome": s["welcomed"] != self.model, "asked": s["welcomed"] != self.model and self.model == system.noted(decky.DECKY_HOME, STEAMY.names, "welcomed"),
+            "moved": s["moved"] is not None, "heir": self._there(REMAPPY), "heir_out": self.heir_out or s["moved"] is not None, "buttons_here": self._buttons_here(),
             "kid": self.kid.view() if self._kid_mode() else {"on": False, "locked": False, "open_s": 0, "wait_s": 0, "forgot": False},
         }
 
@@ -656,11 +713,11 @@ class Plugin:
     async def check_shake(self):
         """False if it cannot be asked to from here. Then the panel asks Steam."""
         async with self.buttons_lock:
-            return await asyncio.to_thread(self.plumber.shake)
+            return self.settings["moved"] is None and await asyncio.to_thread(self.plumber.shake)
 
     @parents_only(False)
     async def check_answer(self, part: str, ok: bool, way=None):
-        if part not in check.PARTS:
+        if part not in check.PARTS or self.settings["moved"] is not None and part in handover.CHECKS:
             return False
         self.settings["check"] = {**self._checked(), "on": self.model, part: {"ok": ok is True, "way": way if ok is True and isinstance(way, str) else None}}
         self._save()
@@ -795,7 +852,7 @@ class Plugin:
 
     @parents_only(False)
     async def put_back(self):
-        """Everything the way it was before Glowy Legion."""
+        """Everything the way it was before Glowy Lights."""
         s = self.settings
         s["lights"]["mode"], s["buttons"], s["games"], s["pad"] = None, {}, {}, {}
         s["mic"] = "steam"
@@ -827,6 +884,8 @@ class Plugin:
         new = cfg.clean(raw)
         movie = new["movie"]
         self.settings = {**new, **{k: self.settings[k] for k in cfg.THIS_DEVICE}, "movie": self.settings["movie"]}
+        if self.settings["moved"] is not None:         # Remappy Buttons reads older backups itself
+            self.settings = handover.move(self.settings)
         self._save()
         self._configure()
         await self._apply_buttons()
@@ -843,7 +902,7 @@ class Plugin:
     async def connect_controllers(self):
         """For somebody whose buttons do nothing: the same by hand, on every handheld that has InputPlumber."""
         self._event("controllers_by_hand")
-        if not await asyncio.to_thread(self.reconnect.start_again):
+        if self.settings["moved"] is not None or not await asyncio.to_thread(self.reconnect.start_again):
             return False
         for _ in range(10):
             await asyncio.sleep(ASK_S)
@@ -868,19 +927,30 @@ class Plugin:
                 self.update["latest"] = await asyncio.to_thread(update.latest)
             except update.UpdateError as e:
                 error = str(e)
+            await self._look_for_heir()
         latest = self.update["latest"]
         available = update.newer(latest, VERSION)
         news = await asyncio.to_thread(update.changes, VERSION, latest) if now and available else []
         return {"latest": latest, "available": available, "error": error, "changes": news}
 
-    @parents_only({"error": "locked"})
-    async def download_app(self, sister: bool = False):
-        """Downloads and checks. Decky does the installing."""
+    async def _look_for_heir(self):
+        """Can Remappy Buttons be had already, and is there something for it to do on this handheld?"""
+        if not self.for_heir or self.heir_out:
+            return
         try:
-            return await asyncio.to_thread(update.download, RUNTIME, None if sister else VERSION,
-                                           update.SISTER if sister else update.OURS)
+            self.heir_out = update.parse(await asyncio.to_thread(update.latest, update.fetcher(REMAPPY))) >= (1, 0, 0)
+        except update.UpdateError:
+            pass                      # not yet, or no internet: asked again with the next look for updates
+
+    @parents_only({"error": "locked"})
+    async def download_app(self, app: str | None = None):
+        """This one, or another of ours. Downloads and checks, Decky does the installing."""
+        try:
+            if app:
+                return await asyncio.to_thread(update.download, self.runtime, None, app=update.APPS[app])
+            return await asyncio.to_thread(update.download, self.runtime, VERSION, decky.DECKY_PLUGIN_NAME)
         except update.UpdateError as e:
-            self._event("download_failed", sister=sister, why=str(e))
+            self._event("download_failed", app=app, why=str(e))
             return {"error": str(e)}
 
     async def save_report(self):
@@ -897,7 +967,7 @@ class Plugin:
         data = {"device": {**self.info, "app": VERSION, "taken for": self.device["name"] or "unknown", "code": self.device["code"],
                            **({"picked by hand": True, "found by itself": self.device["found"], "controllers found": self.fits} if self.device["by_hand"] else {})},
                 "what it offers": self._can(),
-                "now": {**self._frame(), "sides_differ": s["sides"], "buttons_ok": self.buttons_ok,
+                "now": {**self._frame(), "sides_differ": s["sides"], "buttons_ok": self.buttons_ok, "buttons_moved": s["moved"] is not None,
                         "temperature": self.engine.temp, "battery": self.engine.pct, "plugged_in": self.engine.plugged},
                 "the check": {k: v if k == "on" else f"{'works' if v['ok'] else 'does not work'}, {v['way']}" for k, v in self._checked().items()},
                 "choices": self._in_use("lights"), "back buttons": self._in_use("buttons"),
@@ -909,7 +979,7 @@ class Plugin:
         text = await asyncio.to_thread(report.write, self.s, data, list(self.events), self.gear.usb)
         folder = os.path.join(HOME, "Desktop")
         folder = folder if os.path.isdir(folder) else HOME
-        path = os.path.join(folder, time.strftime("glowy-legion-report-%Y%m%d-%H%M%S.txt"))
+        path = os.path.join(folder, time.strftime("glowy-lights-report-%Y%m%d-%H%M%S.txt"))
         try:
             with open(path, "w") as f:
                 f.write(text)

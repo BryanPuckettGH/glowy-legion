@@ -129,7 +129,7 @@ class Analyzer:
 
 def command(kind):
     return ["parec", "--raw", "--format=s16le", f"--rate={RATE}", "--channels=1", "--latency-msec=40",
-            "--client-name=Glowy Legion", f"--device={DEVICES[kind]}"]
+            "--client-name=Glowy Lights", f"--device={DEVICES[kind]}"]
 
 
 class Listener:

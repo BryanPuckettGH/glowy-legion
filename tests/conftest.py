@@ -11,7 +11,7 @@ decky = types.ModuleType("decky")
 decky.logger = logging.getLogger("decky")
 decky.DECKY_PLUGIN_SETTINGS_DIR = decky.DECKY_PLUGIN_RUNTIME_DIR = decky.DECKY_PLUGIN_DIR = "/nonexistent"
 decky.DECKY_HOME = decky.DECKY_USER_HOME = "/nonexistent"
-decky.DECKY_PLUGIN_VERSION = "1.0.0"
+decky.DECKY_PLUGIN_NAME, decky.DECKY_PLUGIN_VERSION = "Glowy Lights", "1.0.0"
 
 
 async def emit(event, *args):

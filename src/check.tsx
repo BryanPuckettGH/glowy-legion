@@ -18,10 +18,11 @@ type Part = "lights" | "sides" | "buttons" | "shake";
 type Results = Partial<Record<Part, boolean>>;
 
 /** What there is to find out here. */
-export function toCheck({ can, sides }: State): Part[] {
-  if (!can.lights && !can.remap) return [];
+export function toCheck({ can, sides, buttons_here }: State): Part[] {
+  const remap = buttons_here && can.remap;
+  if (!can.lights && !remap) return [];
   return [...(can.lights ? (["lights"] as const) : []), ...(can.lights && can.sides === null && sides === null ? (["sides"] as const) : []),
-    ...(can.remap ? (["buttons"] as const) : []), "shake"];
+    ...(remap ? (["buttons"] as const) : []), ...(buttons_here ? (["shake"] as const) : [])];
 }
 
 function CheckWindow({ state, closeModal, close, end }: { state: State; closeModal?: () => void; close: () => void; end: (results: Results | null) => void }) {
@@ -54,7 +55,7 @@ function CheckWindow({ state, closeModal, close, end }: { state: State; closeMod
     busy.current = true;
     if (ok !== null) {
       results[part] = ok;
-      await (part === "sides" ? api.sideTest(ok) : api.checkAnswer(part, ok, ok ? way : null)).catch((e) => console.error("Glowy Legion: check failed", e));
+      await (part === "sides" ? api.sideTest(ok) : api.checkAnswer(part, ok, ok ? way : null)).catch((e) => console.error("Glowy Lights: check failed", e));
     }
     if (!open.current) return;
     const then = parts.findIndex((p, i) => i > at && !(p === "sides" && results.lights === false));

@@ -2,7 +2,7 @@
 import type { Strings } from "./en";
 
 export const zh: Strings = {
-  name: "Glowy Legion",
+  name: "Glowy Lights",
   done: "完成",
   cancel: "取消",
   close: "关闭",
@@ -318,7 +318,7 @@ export const zh: Strings = {
   unknown: {
     nameless: "新的掌机", safe: "还没有任何改动。",
     title: "我们还不认识这台掌机",
-    text: "Glowy Legion 还不了解它的灯光和按键，所以不会去动它们。下面的开机动画和麦克风照样能用。如果你知道是哪一款，就选它。如果列表里没有，发一份报告，我们就知道它能做什么。",
+    text: "Glowy Lights 还不了解它的灯光，所以不会去动它们。下面的开机动画和麦克风照样能用。如果你知道是哪一款，就选它。如果列表里没有，发一份报告，我们就知道它能做什么。",
     press: "发送报告",
     unfit: (d) => `这里没有找到 ${d} 的部件`,
     unfitText: "选对了吗？应用只会动它真正找到的东西。开机动画和麦克风照样能用。",
@@ -382,8 +382,18 @@ export const zh: Strings = {
   },
 
   sister: {
-    name: "Steamy Legion", what: "风扇和功率", get: "安装", open: "打开", off: "已在 Decky 里关闭",
+    name: "Steamy Power", what: "风扇和功率", get: "安装", open: "打开", off: "已在 Decky 里关闭",
     getting: "正在下载 ...",
+  },
+  heir: {
+    name: "Remappy Buttons", what: "背键、震动、触摸板", moved: "你的按键设置现在在那里",
+    get: "按键现在有自己的应用了。你的设置会一起搬过去。",
+  },
+
+  renamed: {
+    two: "这个应用装了两份，其中一份是旧名称。旧的正在移除，你的设置会保留。",
+    stuck: "这个应用装了两份。请打开 Decky 的设置，进入插件，卸载 Glowy Legion。你的设置会保留。",
+    listed: "Decky 的列表里仍显示 Glowy Legion，下次重启后会更新。",
   },
 
   update: {
@@ -410,8 +420,8 @@ export const zh: Strings = {
   about: {
     title: "关于这个应用",
     version: (v) => `版本 ${v}`,
-    what: "为 SteamOS 掌机准备的摇杆灯、按键和开机动画。",
-    whatDark: "开机动画和麦克风选择。有摇杆灯和背键的掌机上，也能设置它们。",
+    what: "为 SteamOS 掌机准备的摇杆灯和开机动画。",
+    whatDark: "开机动画和麦克风选择。有摇杆灯的掌机上，也能设置灯光。",
     points: {
       lights: ["会动的灯光", "十二种样式，还有跟着声音、震动、按键或电量变化的灯光。每一种都有自己的设置。"],
       calm: ["会动的灯光", "平静的样式，或者用颜色表示电量、游戏或时间。"],
@@ -435,10 +445,10 @@ export const zh: Strings = {
     on: "儿童模式已打开", onHelp: "输入 PIN 才能更改设置",
     open: (left) => `儿童模式已解锁，还剩 ${left}`, lockNow: "按这里马上锁定",
     seconds: (s) => `${s} 秒`, minutes: (m) => `${m} 分钟`,
-    title: "输入 PIN", text: "设置会解锁 5 分钟，Steamy Legion 里也一样。",
+    title: "输入 PIN", text: "设置会解锁 5 分钟，Steamy Power 里也一样。",
     wrong: "不对。请再试一次。", wait: (left) => `试得太多了。请等 ${left}。`,
     failed: "没有成功。请再试一次。",
-    forgot: "忘了 PIN？请大人在 Decky 的设置里卸载 Steamy Legion，再重新安装。之后可以恢复你保存过的设置。",
+    forgot: "忘了 PIN？请大人在 Decky 的设置里卸载 Steamy Power，再重新安装。之后可以恢复你保存过的设置。",
   },
 
   backup: {

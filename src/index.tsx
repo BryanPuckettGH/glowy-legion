@@ -3,9 +3,9 @@ import { addEventListener, definePlugin, removeEventListener, toaster } from "@d
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaHandPointer, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
 import { version as BUILT } from "../package.json";
-import { openAbout, openWeb, SisterCard } from "./about";
+import { AppCard, openAbout, openWeb } from "./about";
 import { Advanced } from "./advanced";
-import { api, vibrates, type Lights, type Scope, type State } from "./api";
+import { api, feels, vibrates, type Lights, type Scope, type State } from "./api";
 import { BackButtons, PadSettings } from "./buttons";
 import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
@@ -17,11 +17,13 @@ import { KidBanner, openPin } from "./kid";
 import { LightChoice, Messages, ScopeChoice } from "./lights";
 import { GlowyLogo } from "./logo";
 import { MovieList, movieName } from "./movies";
+import { oneName, running, useSituation } from "./rename";
 import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 import { Note, Row, Section, Tap, type Act } from "./ui";
 import { isOldPage, justUpdated, replaceOldPage, RestartPage, SafePage, useUpdate } from "./update";
 
+const OLD_NAME = "Glowy Legion";
 let greeting = false;       // the panel can be closed and opened again behind the welcome window
 
 function Content() {
@@ -32,13 +34,14 @@ function Content() {
   const shown = useRef(scope);
   shown.current = scope;
   const update = useUpdate();
+  const situation = useSituation();
   const refresh = useCallback(async () => {
     try {
       const s = await api.getState(shown.current);
       setState(s);
       return s;
     } catch (e) {
-      console.error("Glowy Legion: no state", e);
+      console.error("Glowy Lights: no state", e);
       return null;
     }
   }, []);
@@ -55,6 +58,7 @@ function Content() {
     openWelcome(state, refresh);
   }, [greet]);
 
+  if (situation !== "one") return <PanelSection><Note warn>{T.renamed[situation]}</Note></PanelSection>;
   if (!state) return <PanelSection><Note>{T.loading}</Note></PanelSection>;
   if (isOldPage(state.version)) return <PanelSection><RestartPage text={T.update.oldPage} /></PanelSection>;
 
@@ -65,7 +69,7 @@ function Content() {
     try {
       await work();
     } catch (e) {
-      console.error("Glowy Legion: change failed", e);
+      console.error("Glowy Lights: change failed", e);
     }
     await refresh();
   };
@@ -118,12 +122,20 @@ function Content() {
           {can.lights && <Section id="messages" icon={<FaBell />} title={T.extras.title} hint={messages || undefined}>
             <Messages state={state} act={act} />
           </Section>}
-          {can.remap && <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
+          {state.buttons_here && can.remap && <Section id="buttons" icon={<FaGamepad />} title={T.buttons.title} hint={count || undefined}>
+            {state.heir_out && state.heir === null && <Row><AppCard app="remappy" installed={null} text={T.heir.get} /></Row>}
             <BackButtons state={state} act={act} />
           </Section>}
-          {can.controls.length > 0 && <Section id="pad" icon={vibration ? <FaWaveSquare /> : <FaHandPointer />} title={T.pad.title(vibration, can.controls.includes("touchpad"))}>
+          {state.buttons_here && feels(can) && <Section id="pad" icon={vibration ? <FaWaveSquare /> : <FaHandPointer />} title={T.pad.title(vibration, can.controls.includes("touchpad"))}>
             <PadSettings state={state} act={act} refresh={again} />
           </Section>}
+          {!state.buttons_here && (state.heir !== null || state.heir_out) && (
+            <Row>
+              <div className="gl-sec">
+                <AppCard app="remappy" installed={state.heir} text={state.moved && state.heir ? T.heir.moved : undefined} />
+              </div>
+            </Row>
+          )}
           {can.lights && <Section id="movie" icon={<FaFilm />} title={T.movies.title} hint={state.movie === "steam" ? undefined : <span className="gl-clip">{movieName(state.movie)}</span>}>
             <MovieList state={state} act={act} />
           </Section>}
@@ -133,7 +145,7 @@ function Content() {
         </div>
         {!update.available && update.ui}
         <Row>
-          <SisterCard installed={state.sister} />
+          <AppCard app="steamy" installed={state.sister} />
           <Tap className="gl-item" press={about}>
             <GlowyLogo size={38} />
             <span className="grow">
@@ -152,6 +164,7 @@ function Content() {
         <Row>
           <CoffeeCard />
         </Row>
+        {running === OLD_NAME && <Note>{T.renamed.listed}</Note>}
       </PanelSection>
     </div>
   );
@@ -181,12 +194,13 @@ export default definePlugin(() => {
     api.setRunningGame(g.appid, g.name).then(
       (wantsCover) => {
         last = g.appid;
-        if (wantsCover && g.appid != null) void sendCover(g.appid).catch((e) => console.warn("Glowy Legion: no cover", e));
+        if (wantsCover && g.appid != null) void sendCover(g.appid).catch((e) => console.warn("Glowy Lights: no cover", e));
       },
-      (e) => console.error("Glowy Legion: game change failed", e),
+      (e) => console.error("Glowy Lights: game change failed", e),
     );
   }, 2000);
 
+  const stopLooking = oneName(T.name, OLD_NAME);
   const updated = justUpdated();
   const stopReplacing = replaceOldPage((replaced) => {
     if (updated || replaced) toaster.toast({ title: T.name, body: T.update.done(BUILT), icon });
@@ -206,7 +220,7 @@ export default definePlugin(() => {
     const sys = (window as unknown as { SteamClient?: { System?: Record<string, Register | undefined> } }).SteamClient?.System;
     hook = sys?.RegisterForOnResumeFromSuspend?.(() => void api.onResume());
   } catch (e) {
-    console.warn("Glowy Legion: cannot tell when the device wakes up", e);
+    console.warn("Glowy Lights: cannot tell when the device wakes up", e);
   }
 
   return {
@@ -226,6 +240,7 @@ export default definePlugin(() => {
     onDismount() {
       clearInterval(gameTimer);
       stopReplacing();
+      stopLooking();
       removeEventListener("glowy_controller_low", low);
       removeEventListener("glowy_controllers_lost", lost);
       hook?.unregister();

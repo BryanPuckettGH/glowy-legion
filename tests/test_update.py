@@ -1,4 +1,4 @@
-"""Updates and the sister app, without a network. The last test guards the zip that is really shipped."""
+"""Updates and the other two apps, without a network. The last test guards the zips that are really shipped."""
 
 import io
 import json
@@ -10,12 +10,27 @@ import pytest
 from glowy import update
 
 ROOT = pathlib.Path(__file__).parent.parent
-ZIP = (ROOT / "download/GlowyLegion.zip").read_bytes()
+NEW, OLD = update.OURS.names
+ZIPS = {name: (ROOT / "download" / file).read_bytes() for name, file in update.OURS.zips}
+ZIP = ZIPS[NEW]
 VERSION = json.loads((ROOT / "package.json").read_text())["version"]
 
 
 def server(version=VERSION, data=ZIP):
-    return lambda app, path: json.dumps({"version": version}).encode() if path == "package.json" else data
+    return lambda path: json.dumps({"version": version}).encode() if path == "package.json" else data
+
+
+def github(monkeypatch, repo):
+    """Everything of ours, but only at this address. Gives what was asked for."""
+    asked = []
+
+    def get(where, path):
+        asked.append((where, path))
+        if where != repo or path not in ("package.json", "changes.json", "download/GlowyLights.zip", "download/GlowyLegion.zip"):
+            raise update.UpdateError("not_found")
+        return (ROOT / path).read_bytes()
+    monkeypatch.setattr(update, "_get", get)
+    return asked
 
 
 def rebuilt(change):
@@ -29,8 +44,8 @@ def rebuilt(change):
     return out.getvalue()
 
 
-def sister(name, data):
-    return name.replace("Glowy Legion", "Steamy Legion"), data.replace(b"Glowy Legion", b"Steamy Legion") if name.endswith("plugin.json") else data
+def other(name, data):
+    return name.replace(NEW, "Remappy Buttons").replace("/glowy/", "/remappy/"), data.replace(NEW.encode(), b"Remappy Buttons") if name.endswith("plugin.json") else data
 
 
 def test_versions():
@@ -38,31 +53,48 @@ def test_versions():
     assert not update.newer("1.4.0-beta", "1.3.0") and not update.newer(None, "1.3.0") and not update.newer("2.0.0", "?")
 
 
-def test_good_update(tmp_path):
-    r = update.download(str(tmp_path), "0.9.0", fetch=server())
-    assert r["version"] == VERSION and r["name"] == "Glowy Legion" and open(r["path"], "rb").read() == ZIP
+@pytest.mark.parametrize("repo", ["glowy-lights", "glowy-legion"])
+@pytest.mark.parametrize("name", [NEW, OLD])
+def test_an_update_has_the_name_that_decky_knows(tmp_path, monkeypatch, repo, name):
+    """Under the new address and under the old one."""
+    github(monkeypatch, repo)
+    r = update.download(str(tmp_path), "0.9.0", name)
+    assert r["version"] == VERSION and r["name"] == name and pathlib.Path(r["path"]).read_bytes() == ZIPS[name]
+    assert update.latest() == VERSION and update.changes("1.0.0", "1.1.0")
+
+
+def test_without_a_connection_the_old_address_is_not_tried(monkeypatch):
+    asked = []
+
+    def get(repo, path):
+        asked.append(repo)
+        raise update.UpdateError("offline")
+    monkeypatch.setattr(update, "_get", get)
+    with pytest.raises(update.UpdateError, match="offline"):
+        update.latest()
+    assert asked == ["glowy-lights"]
 
 
 def test_what_changed_is_only_what_is_new():
     text = (ROOT / "changes.json").read_bytes()
     entries = json.loads(text)
     assert entries[0]["version"] == VERSION and all(v["changes"] for v in entries)      # no version without its list
-    got = update.changes("1.0.0", "1.1.0", lambda app, path: text)
+    got = update.changes("1.0.0", "1.1.0", lambda path: text)
     assert [v["version"] for v in got] == ["1.1.0"]
     for bad in (b"<html>", b"[1]", b"{}"):
-        assert update.changes("1.0.0", "1.1.0", lambda app, path: bad) == []
+        assert update.changes("1.0.0", "1.1.0", lambda path: bad) == []
 
-    def gone(app, path):
+    def gone(path):
         raise update.UpdateError("not_found")
     assert update.changes("1.0.0", "1.1.0", gone) == []
 
 
-def test_the_sister_app(tmp_path):
-    good = rebuilt(sister)
-    r = update.download(str(tmp_path), None, update.SISTER, server(data=good))
-    assert r["name"] == "Steamy Legion" and open(r["path"], "rb").read() == good
+def test_another_app(tmp_path):
+    good, app = rebuilt(other), update.APPS["remappy"]
+    r = update.download(str(tmp_path), None, fetch=server(data=good), app=app)
+    assert r["name"] == "Remappy Buttons" and open(r["path"], "rb").read() == good
     with pytest.raises(update.UpdateError, match="bad_file"):
-        update.download(str(tmp_path), None, update.SISTER, server())        # that is us, not the sister
+        update.download(str(tmp_path), None, fetch=server(), app=app)        # that is us, not the other one
 
 
 @pytest.mark.parametrize("code,current,fetch", [
@@ -80,11 +112,13 @@ def test_bad_updates_never_reach_decky(tmp_path, code, current, fetch):
     assert not list(tmp_path.iterdir())
 
 
-def test_the_shipped_zip_matches_the_source():
+@pytest.mark.parametrize("name", ZIPS)
+def test_the_shipped_zips_match_the_source(name):
     """Fails when somebody forgets `pnpm run package`."""
-    update.check_zip(ZIP, VERSION)
-    with zipfile.ZipFile(io.BytesIO(ZIP)) as z:
+    update.check_zip(ZIPS[name], VERSION, name, "glowy")
+    with zipfile.ZipFile(io.BytesIO(ZIPS[name])) as z:
         files = [f for pattern in ("py_modules/glowy/*.py", "movies/*.webm") for f in ROOT.glob(pattern)]
         assert len(files) > 10
-        for f in (*(ROOT / n for n in ("main.py", "plugin.json", "package.json")), *files):
-            assert z.read(f"Glowy Legion/{f.relative_to(ROOT)}") == f.read_bytes(), f
+        for f in (*(ROOT / n for n in ("main.py", "package.json")), *files):
+            assert z.read(f"{name}/{f.relative_to(ROOT)}") == f.read_bytes(), f
+        assert z.read(f"{name}/plugin.json").replace(name.encode(), NEW.encode()) == (ROOT / "plugin.json").read_bytes()

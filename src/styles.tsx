@@ -1,4 +1,4 @@
-// Shared with Steamy Legion. Derived from Legion of Fans, Copyright (c) 2026 marcodifatta, BSD-3-Clause.
+// Shared with Steamy Power. Derived from Legion of Fans, Copyright (c) 2026 marcodifatta, BSD-3-Clause.
 // The Quick Access Menu is its own window/document, so a <style> injected into the
 // main Steam document never reaches it. Render the stylesheet inside our content
 // instead: it then lives in whichever document the panel is shown in.

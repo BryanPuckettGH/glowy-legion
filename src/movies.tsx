@@ -61,7 +61,7 @@ async function make(kind: string, longest: number, page: Document, progress: (p:
     return await api.finishMovie(true, false);
   } catch (e) {
     if (stop()) return null;
-    console.error("Glowy Legion: no movie from this file", e);
+    console.error("Glowy Lights: no movie from this file", e);
     await api.finishMovie(false, false).catch(() => undefined);
     return "failed";
   }
@@ -124,7 +124,7 @@ function AddModal({ home, here, closeModal, close, done }: { home: string; here:
   };
   const run = (job: () => Promise<unknown>) =>
     void job().catch((e) => {
-      console.error("Glowy Legion: adding a movie failed", e);
+      console.error("Glowy Lights: adding a movie failed", e);
       setStep({ at: "start" });
       setNote(M.errors.failed);
     });
@@ -188,7 +188,7 @@ function WatchModal({ choice, inUse, locked, closeModal, close, use, remove }: {
         made = URL.createObjectURL(new Blob([d as BlobPart], { type: "video/webm" }));
         setUrl(made);
       },
-      (e) => console.error("Glowy Legion: cannot show the movie", e),
+      (e) => console.error("Glowy Lights: cannot show the movie", e),
     );
     return () => {
       gone = true;

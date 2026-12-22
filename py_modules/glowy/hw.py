@@ -1,7 +1,7 @@
 """Finding and touching the hardware. Everything goes through `Sys`, so
 the tests can swap in a pretend device.
 
-`Sys` comes from Steamy Legion, Copyright (c) 2026 Bryan Puckett, BSD-3-Clause.
+`Sys` comes from Steamy Power, Copyright (c) 2026 Bryan Puckett, BSD-3-Clause.
 """
 
 import fcntl

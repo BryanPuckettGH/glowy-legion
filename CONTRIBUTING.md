@@ -4,7 +4,7 @@
 pnpm install
 pnpm test          # needs python3 and pytest
 pnpm run typecheck
-pnpm run package   # download/GlowyLegion.zip
+pnpm run package   # download/GlowyLights.zip
 ```
 
 No handheld is needed. The tests run the whole app on simulated ones: `tests/fakes.py` is a Legion Go, and `tests/handheld_sim.py` holds 23 more, which refuse things the way the real drivers do.
@@ -27,10 +27,10 @@ Once it is on `main`, every installed copy offers it as an update. GitHub runs t
 
 ## Words and languages
 
-Every word on the handheld is in `src/strings/`, one file for each language, and the few on the phone are in `py_modules/glowy/phrases.py`. All but English were translated by a computer. If something sounds odd in your language, change it there and open a pull request, or tell us in [an issue](https://github.com/BryanPuckettGH/glowy-legion/issues).
+Every word on the handheld is in `src/strings/`, one file for each language, and the few on the phone are in `py_modules/glowy/phrases.py`. All but English were translated by a computer. If something sounds odd in your language, change it there and open a pull request, or tell us in [an issue](https://github.com/BryanPuckettGH/glowy-lights/issues).
 
 - Short and plain, as you would say it to a child. Everybody is spoken to as a friend.
-- Names stay: Glowy Legion, Steamy Legion, SteamOS, Decky, Kid Mode's PIN, the letters on the buttons.
+- Names stay: Glowy Lights, Steamy Power, SteamOS, Decky, Kid Mode's PIN, the letters on the buttons.
 - A new language needs a file like `es.ts`, a line in `src/strings/index.ts`, and its words in `phrases.py`.
 - `pnpm run typecheck` tells whether anything is missing.
 
@@ -40,10 +40,10 @@ Every word on the handheld is in `src/strings/`, one file for each language, and
 |---|---|
 | `main.py` | What the panel can ask for |
 | **The handheld** | |
-| `py_modules/glowy/devices.py` | Which handheld is this? The same file is in Steamy Legion |
+| `py_modules/glowy/devices.py` | Which handheld is this? The same file is in Steamy Power |
 | `py_modules/glowy/gear.py` | What this app can do on each one |
 | `py_modules/glowy/hw.py`, `report.py` | Finding the hardware, and the report about it |
-| `src/pickwindow.tsx`, `handheld.tsx`, `welcomewindow.tsx` | Picking it by hand, and the first window. The list and the first window are the same in Steamy Legion |
+| `src/pickwindow.tsx`, `handheld.tsx`, `welcomewindow.tsx` | Picking it by hand, and the first window. The list and the first window are the same in Steamy Power |
 | `py_modules/glowy/check.py`, `src/check.tsx` | The short check: lights, back buttons, vibration |
 | **Lights** | |
 | `py_modules/glowy/engine.py` | Decides what the sticks show |

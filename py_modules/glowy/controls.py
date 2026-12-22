@@ -38,6 +38,9 @@ CONTROLS = {
     "msi": {"strength": (("rumble_intensity_left", "rumble_intensity_right"), same(*PERCENT))},
     "oxp": {"strength": (("rumble_intensity",), dict(zip(PERCENT, "1345")))},
 }
+# What is left of them for an app that has only the lights.
+LIGHTS_ONLY = {"asus": "asus_lights"}
+PLACES["asus_lights"], CONTROLS["asus_lights"] = PLACES["asus"], {"sleep_dark": CONTROLS["asus"]["sleep_dark"]}
 # An Xbox Ally X answers like this until somebody has set it. Writing it back would switch the vibration off.
 NOT_SET_YET = {"0 0": "100 100"}
 # The driver also says this when a controller did not answer. So it is never put back: for

@@ -8,7 +8,7 @@ Only the original Legion Go was ever in anybody's hands while this was written.
 from dataclasses import dataclass, replace
 
 from . import hw
-from .controls import CONTROLS
+from .controls import CONTROLS, LIGHTS_ONLY
 from .pad import BACK
 from .looks import LOOKS, REACTS
 from .rings import NoLights, Rings
@@ -43,6 +43,7 @@ class Gear:
     calm: bool = False          # only changes now and then
     back: dict = None           # the back buttons, which get their jobs through InputPlumber
     remap: bool = False         # where that is not used: the controllers take Lenovo's commands
+    direct: bool = False        # they take Lenovo's commands for the lights too
     reads: str = None           # where button presses come from: the controllers, or SteamOS's own gamepad
     rumble: tuple = None        # (kind of message, USB ids)
     usb: tuple = None           # to notice controllers that come and go
@@ -55,10 +56,10 @@ class Gear:
         return self.rings is not None
 
 
-GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, back=GO_BACK, remap=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, controls="lenovo", detach=True)
+GO = Gear("lenovo", ("go:rgb:joystick_rings",), None, back=GO_BACK, remap=True, direct=True, reads="lenovo", rumble=("xbox", LENOVO), usb=LENOVO, controls="lenovo", detach=True)
 # Same driver and same messages, but nobody has seen it take the direct commands (jobs
 # stored in the controllers, two sides). So those stay with the original until a report says they work.
-GO_2 = replace(GO, sides=False, remap=False)
+GO_2 = replace(GO, sides=False, remap=False, direct=False)
 NONE = Gear()
 OTHER = Gear(back=STEAM_BACK)
 FAMILIES = {
@@ -102,6 +103,11 @@ def for_picked(gear, s):
     if gear.usb and hw.find_usb(s, gear.usb) or gear.rings == "plain" and any(s.glob(f"/sys/class/leds/{n}*") for n in gear.led if n not in SHARED):
         return gear, True
     return Gear(back=gear.back), False
+
+
+def without_buttons(gear):
+    """Once Remappy Buttons has the back buttons, the vibration and the touchpad, see handover.py."""
+    return replace(gear, back=None, remap=False, controls=LIGHTS_ONLY.get(gear.controls))
 
 
 def looks(gear, effects):
@@ -174,4 +180,4 @@ def make_rings(gear, s, memory, write_raw, log=None):
         return AllyRings(s, memory, ALLY, gear.led, gear.sides is True, log)
     if gear.rings == "plain":
         return PlainRings(s, memory, gear.led, gear.calm, log)
-    return Rings(s, memory, write_raw, log, gear.led, gear.remap)
+    return Rings(s, memory, write_raw, log, gear.led, gear.direct)

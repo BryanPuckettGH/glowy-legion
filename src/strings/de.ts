@@ -2,7 +2,7 @@
 import type { Strings } from "./en";
 
 export const de: Strings = {
-  name: "Glowy Legion",
+  name: "Glowy Lights",
   done: "Fertig",
   cancel: "Abbrechen",
   close: "Schließen",
@@ -318,7 +318,7 @@ export const de: Strings = {
   unknown: {
     nameless: "Ein neues Gerät", safe: "Noch wurde nichts geändert.",
     title: "Dieses kennen wir noch nicht",
-    text: "Glowy Legion kennt seine Lichter und Tasten noch nicht und lässt sie deshalb in Ruhe. Die Startvideos und das Mikrofon darunter gehen trotzdem. Wenn du weißt, welches es ist, wähle es aus. Steht es nicht in der Liste, zeigt uns ein Bericht, was es kann.",
+    text: "Glowy Lights kennt seine Lichter noch nicht und lässt sie deshalb in Ruhe. Die Startvideos und das Mikrofon darunter gehen trotzdem. Wenn du weißt, welches es ist, wähle es aus. Steht es nicht in der Liste, zeigt uns ein Bericht, was es kann.",
     press: "Bericht senden",
     unfit: (d) => `Hier sind keine Teile von: ${d}`,
     unfitText: "Hast du das richtige gewählt? Die App rührt nur an, was sie wirklich findet. Startvideos und Mikrofon gehen trotzdem.",
@@ -382,8 +382,18 @@ export const de: Strings = {
   },
 
   sister: {
-    name: "Steamy Legion", what: "Lüfter und Leistung", get: "Holen", open: "Öffnen", off: "In Decky ausgeschaltet",
+    name: "Steamy Power", what: "Lüfter und Leistung", get: "Holen", open: "Öffnen", off: "In Decky ausgeschaltet",
     getting: "Wird geladen ...",
+  },
+  heir: {
+    name: "Remappy Buttons", what: "Rücktasten, Vibration, Touchpad", moved: "Deine Tasten sind jetzt dort",
+    get: "Die Tasten haben jetzt eine eigene App. Deine Einstellungen ziehen mit um.",
+  },
+
+  renamed: {
+    two: "Die App ist doppelt da, einmal mit dem alten Namen. Die alte wird gerade entfernt. Deine Einstellungen bleiben.",
+    stuck: "Die App ist doppelt da. Öffne die Einstellungen von Decky, dann Plugins, und deinstalliere Glowy Legion. Deine Einstellungen bleiben.",
+    listed: "In Deckys eigener Liste steht noch Glowy Legion. Das ändert sich mit dem nächsten Neustart.",
   },
 
   update: {
@@ -410,8 +420,8 @@ export const de: Strings = {
   about: {
     title: "Über diese App",
     version: (v) => `Version ${v}`,
-    what: "Stick-Lichter, Tasten und Startvideos für Handhelds mit SteamOS.",
-    whatDark: "Startvideos und die Wahl des Mikrofons. Auf Handhelds, die sie haben, auch Stick-Lichter und Tasten.",
+    what: "Stick-Lichter und Startvideos für Handhelds mit SteamOS.",
+    whatDark: "Startvideos und die Wahl des Mikrofons. Auf Handhelds, die sie haben, auch Stick-Lichter.",
     points: {
       lights: ["Lichter mit eigenem Leben", "Zwölf Looks und Lichter, die sich mit Ton, Vibration, Tasten oder Akku bewegen. Alles hat eigene Einstellungen."],
       calm: ["Lichter mit eigenem Leben", "Ruhige Looks oder eine Farbe, die Akku, Spiel oder Tageszeit zeigt."],
@@ -435,10 +445,10 @@ export const de: Strings = {
     on: "Der Kindermodus ist an", onHelp: "Gib die PIN ein, um etwas zu ändern",
     open: (left) => `Kindermodus noch ${left} offen`, lockNow: "Hier drücken, um jetzt zu sperren",
     seconds: (s) => `${s} Sekunden`, minutes: (m) => `${m} Minuten`,
-    title: "PIN eingeben", text: "Das öffnet die Einstellungen für 5 Minuten, auch in Steamy Legion.",
+    title: "PIN eingeben", text: "Das öffnet die Einstellungen für 5 Minuten, auch in Steamy Power.",
     wrong: "Das war nicht richtig. Versuch es noch einmal.", wait: (left) => `Zu viele Versuche. Warte ${left}.`,
     failed: "Das hat nicht geklappt. Versuch es noch einmal.",
-    forgot: "PIN vergessen? Bitte einen Erwachsenen, Steamy Legion in den Einstellungen von Decky zu entfernen und neu zu installieren. Gespeicherte Einstellungen lassen sich danach zurückholen.",
+    forgot: "PIN vergessen? Bitte einen Erwachsenen, Steamy Power in den Einstellungen von Decky zu entfernen und neu zu installieren. Gespeicherte Einstellungen lassen sich danach zurückholen.",
   },
 
   backup: {

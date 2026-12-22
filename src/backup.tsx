@@ -27,7 +27,7 @@ function BackupModal({ locked, closeModal, close, done }: { locked: boolean; clo
     setPicked((old) => r.list.find((b) => same(old, b)) ?? null);
   }, []);
   useEffect(() => {
-    const look = () => void refresh().catch((e) => console.error("Glowy Legion: no backups", e));
+    const look = () => void refresh().catch((e) => console.error("Glowy Lights: no backups", e));
     look();
     const timer = setInterval(look, 4000);
     return () => clearInterval(timer);
@@ -37,7 +37,7 @@ function BackupModal({ locked, closeModal, close, done }: { locked: boolean; clo
       const r = await work;
       setNote(r ? good(r) : bad);
     } catch (e) {
-      console.error("Glowy Legion: backup failed", e);
+      console.error("Glowy Lights: backup failed", e);
       setNote(bad);
     }
     setSure(false);

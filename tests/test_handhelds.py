@@ -1,5 +1,5 @@
 """The other handhelds, on pretend ones. handheld_sim.py answers like the Linux drivers;
-it is shared with Steamy Legion and copied here unchanged."""
+it is shared with Steamy Power and copied here unchanged."""
 
 import asyncio
 import json

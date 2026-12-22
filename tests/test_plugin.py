@@ -32,8 +32,9 @@ def app(tmp_path, monkeypatch):
     (plugin / "movies").mkdir(parents=True)
     for n in ("one", "two"):
         (plugin / f"movies/{n}.webm").write_bytes(b"\x1a\x45\xdf\xa3" + n.encode())
-    decky.DECKY_PLUGIN_SETTINGS_DIR = str(tmp_path / "settings")
-    decky.DECKY_PLUGIN_RUNTIME_DIR = str(tmp_path / "run")
+    decky.DECKY_PLUGIN_NAME = "Glowy Lights"
+    decky.DECKY_PLUGIN_SETTINGS_DIR = str(home / "homebrew/settings/Glowy Lights")
+    decky.DECKY_PLUGIN_RUNTIME_DIR = str(home / "homebrew/data/Glowy Lights")
     decky.DECKY_USER_HOME, decky.DECKY_HOME, decky.DECKY_PLUGIN_DIR = str(home), str(home / "homebrew"), str(plugin)
     import main
     importlib.reload(main)
@@ -446,7 +447,7 @@ def test_backups(app):
         st = await p.get_state()
         assert st["buttons"] == {"Y1": "a"} and st["movie"] == "one" and s.read(f"{HID}/rumble_intensity") == "high"
         assert await until(lambda: s.color() == (100, 0, 0))
-        file = next((s.home).glob("Glowy Legion backups/*.json"))
+        file = next((s.home).glob("Glowy Lights backups/*.json"))
         assert "originals" not in file.read_text()
         file.write_text(file.read_text().replace('"#ff0000"', '"red"').replace('"a"', '"fly"'))
         assert await p.restore_backup("device", "Weekend one")

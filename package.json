@@ -1,10 +1,11 @@
 {
-  "name": "glowy-legion",
-  "version": "1.9.1",
-  "description": "Stick lights, back buttons and startup movies for handhelds with SteamOS: Legion Go, ROG Ally, MSI Claw, Steam Deck and more",
+  "name": "glowy-lights",
+  "version": "1.10.0",
+  "hands_over": 1,
+  "description": "Stick lights and startup movies for handhelds with SteamOS: Legion Go, ROG Ally, MSI Claw, Steam Deck and more",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BryanPuckettGH/glowy-legion.git"
+    "url": "git+https://github.com/BryanPuckettGH/glowy-lights.git"
   },
   "type": "module",
   "scripts": {

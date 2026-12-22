@@ -1,6 +1,6 @@
 // Which handheld this is: the welcome, and picking it by hand when the app does not recognize it.
 import { FaClipboardCheck, FaFilm, FaGamepad, FaTabletAlt, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
-import { api, vibrates, type State } from "./api";
+import { api, feels, vibrates, type State } from "./api";
 import { openCheck, toCheck } from "./check";
 import { GlowyLogo } from "./logo";
 import { openPickWindow } from "./pickwindow";
@@ -22,11 +22,11 @@ export function openPick({ device }: State, done: () => void, closed?: () => voi
 }
 
 /** The main parts of the panel, with the names they have there. */
-function tour({ can }: State): WelcomeApp["parts"] {
+function tour({ can, buttons_here }: State): WelcomeApp["parts"] {
   return [
     ...(can.lights ? [{ icon: <FaLightbulb />, title: H.lights[0], text: can.drawn ? H.lights[1] : H.calm }] : []),
-    ...(can.remap ? [{ icon: <FaGamepad />, title: T.buttons.title, text: T.buttons.about }] : []),
-    ...(can.controls.length ? [{ icon: <FaWaveSquare />, title: T.pad.title(vibrates(can), can.controls.includes("touchpad")), text: H.controls }] : []),
+    ...(buttons_here && can.remap ? [{ icon: <FaGamepad />, title: T.buttons.title, text: T.buttons.about }] : []),
+    ...(buttons_here && feels(can) ? [{ icon: <FaWaveSquare />, title: T.pad.title(vibrates(can), can.controls.includes("touchpad")), text: H.controls }] : []),
     { icon: <FaFilm />, title: T.movies.title, text: H.movie },
     { icon: <FaSlidersH />, title: T.advanced.title, text: H.advanced },
   ];

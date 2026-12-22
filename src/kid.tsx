@@ -1,4 +1,4 @@
-// Kid Mode is switched on in Steamy Legion. The same PIN opens this app.
+// Kid Mode is switched on in Steamy Power. The same PIN opens this app.
 import { ConfirmModal, Focusable, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { FaBackspace, FaLock, FaLockOpen } from "react-icons/fa";
@@ -40,7 +40,7 @@ function KidModal({ kid, closeModal, close, done }: { kid: Kid; closeModal?: () 
       if (r.how === "open") return leave();
       setNote(r.how === "wrong" && !r.wait_s ? K.wrong : null);
     } catch (e) {
-      console.error("Glowy Legion: Kid Mode failed", e);
+      console.error("Glowy Lights: Kid Mode failed", e);
       setNote(K.failed);
     } finally {
       setBusy(false);

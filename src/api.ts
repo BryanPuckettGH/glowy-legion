@@ -93,6 +93,8 @@ export type Can = {
   detach: boolean;
 };
 export const vibrates = (can: Can) => can.controls.includes("strength") || can.controls.includes("rumble");
+/** Is there anything for "Vibration and touchpad"? The rest of the controls is under Advanced. */
+export const feels = (can: Can) => vibrates(can) || can.controls.includes("touchpad");
 /** A game with lights or buttons of its own. */
 export type OwnGame = { appid: string; name: string; lights: Lights | null; buttons: boolean };
 export type State = {
@@ -126,6 +128,14 @@ export type State = {
   buttons_ok: boolean;
   rivals: { name: string; controls: string }[];
   sister: boolean | null;
+  /** Remappy Buttons. null: not installed. */
+  heir: boolean | null;
+  /** It can be had, and would have something to do here. */
+  heir_out: boolean;
+  /** It has the back buttons, the vibration and the touchpad now. */
+  moved: boolean;
+  /** Are they still in this app? */
+  buttons_here: boolean;
   frame: Frame;
   kid: Kid;
   /** What the short check found out here: does it work? */
@@ -134,16 +144,18 @@ export type State = {
   ways: Record<"lights" | "buttons", string[]>;
   /** Nobody has read the welcome window on this handheld yet. */
   welcome: boolean;
-  /** Steamy Legion has asked already whether this is the right handheld. */
+  /** Steamy Power has asked already whether this is the right handheld. */
   asked: boolean;
 };
+/** The other two apps, as the backend calls them. */
+export type Other = "steamy" | "remappy";
 export type Download = { error: string } | { error?: undefined; name: string; path: string; version: string; hash: string };
 export type Phone = { state: "closed" | "waiting" | "receiving" | "working" | "done" | "failed"; percent: number; url: string | null; kind: string | null };
 export type Place = { id: string; name: string; path: string };
 export type Backup = { place: string; name: string; saved_at: number; fits: boolean };
 
 export const api = {
-  getState: callable<[scope: Scope], State>("get_state"),
+  getState: callable<[scope: Scope], State | null>("get_state"),
   getFrame: callable<[], Frame>("get_frame"),
   setLight: callable<[change: Partial<Lights>, scope: Scope], boolean>("set_light"),
   tryLight: callable<[change: Partial<Lights> | null], boolean>("try_light"),
@@ -175,7 +187,7 @@ export const api = {
   putBack: callable<[], boolean>("put_back"),
   onResume: callable<[], void>("on_resume"),
   checkUpdate: callable<[now: boolean], Found>("check_update"),
-  downloadApp: callable<[sister: boolean], Download>("download_app"),
+  downloadApp: callable<[app: Other | null], Download>("download_app"),
   getBackups: callable<[], { places: Place[]; list: Backup[] }>("get_backups"),
   saveBackup: callable<[place: string, name: string], string | null>("save_backup"),
   restoreBackup: callable<[place: string, name: string], boolean>("restore_backup"),

@@ -6,7 +6,7 @@ import json
 from . import phrases
 
 MAX_BYTES = 200_000_000
-FORM = "https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml"
+FORM = "https://github.com/BryanPuckettGH/glowy-lights/issues/new?template=handheld-report.yml"
 
 # The same drawing as GlowyLogo in src/logo.tsx.
 LOGO = """<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs>
@@ -19,7 +19,7 @@ LOGO = """<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs>
 <path d="M19 27 H45 C52 27 56 36 56 44 C56 51 49 53 45 47 L43 44.5 H21 L19 47 C15 53 8 51 8 44 C8 36 12 27 19 27 Z" fill="url(#r)"/>
 <g fill="#1c1228"><path d="M19.4 31.5h3.6v3h3v3.6h-3v3h-3.6v-3h-3v-3.6h3z"/><circle cx="42.5" cy="33" r="2.4"/><circle cx="46.8" cy="37.6" r="2.4"/></g></svg>"""
 
-FRAME = """<!doctype html><html lang="LANGUAGE"><meta charset="utf-8"><title>Glowy Legion</title>
+FRAME = """<!doctype html><html lang="LANGUAGE"><meta charset="utf-8"><title>Glowy Lights</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0a16;color:#fff;

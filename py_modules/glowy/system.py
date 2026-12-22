@@ -1,9 +1,10 @@
-"""Other plugins, and what the device calls itself. Based on Steamy Legion."""
+"""Other plugins, and what the device calls itself. Based on Steamy Power."""
 
-import glob
 import json
 import os
 import platform
+
+from .rename import installed
 
 # Plugins that change the same things: what each one touches
 RIVALS = {
@@ -28,37 +29,21 @@ def _norm(name):
     return "".join(c for c in name.lower() if c.isalnum())
 
 
-def plugins(home):
-    """{name: is it switched on} for every plugin in Decky."""
+def says(home, folder, key):
+    """One choice from settings/<folder>, or None."""
     try:
-        with open(os.path.join(home, "settings", "loader.json")) as f:
-            off = {_norm(n) for n in json.load(f).get("disabled_plugins", [])}
-    except (OSError, ValueError, AttributeError, TypeError):
-        off = set()
-    folder = os.path.join(home, "plugins")
-    out = {}
-    for d in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        try:
-            with open(os.path.join(folder, d, "plugin.json"), encoding="utf-8") as f:
-                name = str(json.load(f)["name"])
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-        out[name] = _norm(name) not in off
-    return out
+        with open(os.path.join(home, "settings", folder, "settings.json"), encoding="utf-8") as f:
+            return json.load(f).get(key)
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
-def noted(home, name, key):
-    """One choice from the settings of another plugin, or None."""
-    for f in glob.glob(os.path.join(glob.escape(home), "plugins", "*", "plugin.json")):
-        try:
-            with open(f, encoding="utf-8") as about:
-                if json.load(about)["name"] != name:
-                    continue
-            with open(os.path.join(home, "settings", f.split(os.sep)[-2], "settings.json"), encoding="utf-8") as settings:
-                return json.load(settings).get(key)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            continue
-    return None
+def noted(home, names, key):
+    """One choice from the settings of another plugin that is installed, or None. `names`: all it
+    ever had, the newest first. Its settings may still be under an older one."""
+    if not set(names) & set(installed(home)):
+        return None
+    return next((v for v in (says(home, n, key) for n in names) if v is not None), None)
 
 
 def rivals(s, installed):

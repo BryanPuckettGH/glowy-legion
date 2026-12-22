@@ -1,1 +1,1 @@
-"""Glowy Legion: lights, buttons and startup movies for the Legion Go."""
+"""Glowy Lights: lights and startup movies for handhelds."""
