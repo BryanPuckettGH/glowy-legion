@@ -15,6 +15,7 @@ from collections import deque
 import decky
 from glowy import colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
 from glowy.backups import Backups
+from glowy.cells import Cells
 from glowy.controls import Controls
 from glowy.engine import Engine
 from glowy.gamepad import Gamepad
@@ -34,6 +35,7 @@ HOME = decky.DECKY_USER_HOME
 VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
 UPDATE_EVERY_S = 6 * 3600
 WATCH_S = 5
+CELLS_S, PANEL_S = 60, 10      # how often the controllers' batteries are read while the panel is closed; how long it counts as open
 AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
 SIDE_TEST = {"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "right_allowed": True,
              "brightness": 100, "also_vibration": False, "also_battery": False, "also_hot": False,
@@ -79,6 +81,9 @@ class Plugin:
         reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads if self.supported else None)
         self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), rumble,
                              reads and reads(self.s, decky.logger.info), decky.logger.error)
+        self.cells = Cells(self.s, decky.logger.info)
+        self.engine.cells_low = self.cells.low
+        self.cells_at = self.seen_at = -1e9
         self.headset = Headset(HOME, os.path.join(RUNTIME, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
         self.ears_until = 0.0
@@ -209,6 +214,7 @@ class Plugin:
                     if now:
                         await self._remind_controllers()
                 await self._microphone()
+                await self._cells()
                 if self._can() != self.fitted:       # the lights turned up later, and now we know what they can do
                     self._configure()
                 if n % 6 == 0:
@@ -220,6 +226,19 @@ class Plugin:
             except Exception:
                 decky.logger.exception("watch error")
             await asyncio.sleep(WATCH_S)
+
+    async def _cells(self):
+        """The controllers' own batteries, while somebody looks or wants to be told."""
+        if self.stopping:
+            return
+        now, wanted = time.monotonic(), self.settings["also_cells"]
+        looking = now - self.seen_at < PANEL_S
+        if not (self.gear.detach and (looking or wanted)) or now - self.cells_at < (WATCH_S if looking else CELLS_S) - 1:
+            return
+        self.cells_at = now
+        for side, pct in await asyncio.to_thread(self.cells.look, wanted):
+            self._event("controller_low", side=side, pct=pct)
+            await decky.emit("glowy_controller_low", side, pct)
 
     def _usb(self):
         return hw.find_usb(self.s, self.gear.usb) if self.gear.usb else None
@@ -312,8 +331,11 @@ class Plugin:
         }
 
     def _frame(self):
-        e = self.engine
-        return {**e.shown, "problem": e.problem, "listening": e.listener.kind,
+        e, now = self.engine, time.monotonic()
+        opened, self.seen_at = now - self.seen_at > PANEL_S, now
+        if opened and self.task:
+            self.first_look = asyncio.get_running_loop().create_task(self._cells())
+        return {**e.shown, "cells": self.cells.now, "problem": e.problem, "listening": e.listener.kind,
                 "heard": round(e.listener.now["loud"], 2), "felt": e.rumble.felt,
                 "pct": e.pct, "temp": None if e.temp is None else round(e.temp)}
 

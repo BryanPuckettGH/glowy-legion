@@ -1,5 +1,5 @@
 import { PanelSection, Router, staticClasses } from "@decky/ui";
-import { definePlugin, toaster } from "@decky/api";
+import { addEventListener, definePlugin, removeEventListener, toaster } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FaBell, FaChevronRight, FaFilm, FaGamepad, FaHandPointer, FaLightbulb, FaSlidersH, FaWaveSquare } from "react-icons/fa";
 import { version as BUILT } from "../package.json";
@@ -181,6 +181,10 @@ export default definePlugin(() => {
     if (updated || replaced) toaster.toast({ title: T.name, body: T.update.done(BUILT), icon });
   });
 
+  const low = addEventListener<[side: "left" | "right", pct: number]>("glowy_controller_low", (side, pct) => {
+    toaster.toast({ title: T.name, body: T.controller.low(side, pct), icon });
+  });
+
   let hook: { unregister: () => void } | undefined;
   try {
     type Register = (cb: () => void) => { unregister: () => void };
@@ -207,6 +211,7 @@ export default definePlugin(() => {
     onDismount() {
       clearInterval(gameTimer);
       stopReplacing();
+      removeEventListener("glowy_controller_low", low);
       hook?.unregister();
     },
   };

@@ -111,7 +111,10 @@ const CSS = `
 .gl-value { font-size: 20px; font-weight: 700; color: var(--accent); }
 .gl-bars { display: flex; align-items: center; gap: 2px; height: 24px; }
 .gl-bars i { width: 4px; border-radius: 2px; background: linear-gradient(#f472b6, #a78bfa); transition: height .1s linear; }
-.gl-status { padding: 0 12px 10px; text-align: center; font-size: 12px; line-height: 1.35; color: ${TEXT_DIM}; }
+.gl-under { display: flex; align-items: center; gap: 6px; padding: 0 12px 10px; }
+.gl-cell { flex: none; display: inline-flex; align-items: center; gap: 5px; min-width: 50px; font-size: 12px; font-weight: 600; color: ${TEXT_DIM}; }
+.gl-cell.right { flex-direction: row-reverse; }
+.gl-status { flex: 1; text-align: center; font-size: 12px; line-height: 1.35; color: ${TEXT_DIM}; }
 .gl-status.warn { color: #ffb86b; }
 
 /* Little rings that show what a look does */

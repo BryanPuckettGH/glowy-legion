@@ -20,7 +20,7 @@ LIGHTS = {
 }
 RANGES = {"speed": (1, 100), "brightness": (5, 100), "sense": (0, 100)}
 EVERYWHERE = {
-    "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "charge_glow": False,
+    "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "also_cells": False, "charge_glow": False,
     "save_battery": False, "idle_min": 0, "mic": "steam",
 }
 DEFAULTS = {

@@ -41,6 +41,7 @@ export type Extras = {
   also_vibration: boolean;
   also_battery: boolean;
   also_hot: boolean;
+  also_cells: boolean;
   also_charger: boolean;
   charge_glow: boolean;
   save_battery: boolean;
@@ -58,6 +59,8 @@ export type Frame = {
   felt: boolean;
   pct: number | null;
   temp: number | null;
+  /** The batteries in the controllers. A side that is asleep is missing. `loose`: not charging. */
+  cells?: Partial<Record<"left" | "right", { pct: number; loose: boolean }>>;
 };
 export type Kid = { on: boolean; locked: boolean; open_s: number; wait_s: number; forgot: boolean };
 /** The controllers' own settings. Which ones there are depends on the handheld. */

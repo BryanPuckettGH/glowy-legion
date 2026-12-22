@@ -35,7 +35,7 @@ class Gear:
     reads: str = None           # where button presses come from: the controllers, or SteamOS's own gamepad
     rumble: tuple = None        # (kind of message, USB ids)
     usb: tuple = None           # to notice controllers that come and go
-    detach: bool = False
+    detach: bool = False        # controllers that come off, with batteries of their own
     rare: bool = False          # SteamOS has no driver for these lights; somebody may have added one
 
     @property
@@ -97,7 +97,7 @@ def extras(gear):
         return []
     if gear.calm:
         return ["charge_glow", "save_battery"]
-    return (["also_vibration"] if gear.rumble else []) + (["idle_min"] if gear.reads else []) + [
+    return (["also_vibration"] if gear.rumble else []) + (["idle_min"] if gear.reads else []) + (["also_cells"] if gear.detach else []) + [
         "charge_glow", "also_battery", "also_charger", "also_hot", "save_battery"]
 
 

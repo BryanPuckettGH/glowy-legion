@@ -18,7 +18,7 @@ CONTESTED = 5                  # so many times within a minute, then we say so
 GIVE_IN = 2                    # and calm lights are not fought over at all
 TRY_S = 12                     # a color being tried out goes away by itself
 LOW_BATTERY, VERY_HOT = 15, 90
-REMIND_S = 20                  # low battery and heat repeat their message this often
+REMIND_S, SELDOM_S = 20, 60    # low battery and heat repeat their message this often, and the controllers'
 SOUND = ("music", "mic")
 KEEP = {"short": 0.0, "normal": 0.8, "long": 0.93}      # what is left of a beat after one round
 STAY = {"short": 0.3, "normal": 0.7, "long": 1.6}       # seconds a button press can be seen
@@ -45,6 +45,7 @@ class Engine:
         self.sensors_at = -1e9
         self.checked_at = self.asked_at = 0.0
         self.temp = self.pct = None
+        self.cells_low = lambda: False       # is a controller nearly empty? see cells.py
         self.plugged = self.plugged_at = None
         self.full = False
         self.held = {}             # beats that are still fading
@@ -198,18 +199,19 @@ class Engine:
 
     def _message(self, now, cfg):
         """Seconds into a message that goes on top of the look, with its color."""
-        def reminder(name, on):
+        def reminder(name, on, every=REMIND_S):
             if not on:
                 self.reminded.pop(name, None)
                 return None
             at = self.reminded.setdefault(name, now)
-            if now - at >= REMIND_S:
+            if now - at >= every:
                 at = self.reminded[name] = now
             return now - at
         for name, on, color in (
                 ("battery", cfg["also_battery"] and self.pct is not None and self.pct <= LOW_BATTERY and not self.plugged, looks.RED),
+                ("cells", cfg["also_cells"] and self.cells_low(), looks.RED),
                 ("hot", cfg["also_hot"] and self.temp is not None and self.temp >= VERY_HOT, (1, 0.4, 0))):
-            since = reminder(name, on)
+            since = reminder(name, on, SELDOM_S if name == "cells" else REMIND_S)
             if since is not None and since < 1.8:
                 return since, color
         if cfg["also_charger"] and self.plugged_at is not None and now - self.plugged_at < 1.8:

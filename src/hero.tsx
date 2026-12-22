@@ -37,6 +37,23 @@ function Stick({ at: [x, y], color, spin }: { at: [number, number]; color: strin
   );
 }
 
+/** How full a controller is, with its battery drawn next to it. */
+function Cell({ side, cell }: { side: "left" | "right"; cell: { pct: number; loose: boolean } | undefined }) {
+  if (!cell) return <span className="gl-cell" />;
+  const color = !cell.loose ? "#7ee08a" : cell.pct <= 15 ? "#ff6b6b" : undefined;
+  return (
+    <span className={`gl-cell ${side}`} style={{ color }} aria-label={T.controller.level(side, cell.pct, !cell.loose)}>
+      <svg width="20" height="10" viewBox="0 0 20 10">
+        <rect x=".6" y=".6" width="16.4" height="8.8" rx="2.4" fill="none" stroke="currentColor" strokeOpacity=".75" strokeWidth="1.2" />
+        <rect x="18" y="3" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".75" />
+        <rect x="2.2" y="2.2" width={(13.2 * Math.max(8, cell.pct)) / 100} height="5.6" rx="1.2" fill="currentColor" />
+        {!cell.loose && <path d="M10 .2 L6 5.6 H8.6 L7.6 9.8 L12 4.2 H9.2 Z" fill="#fff" stroke="#130d1c" strokeWidth=".8" />}
+      </svg>
+      {cell.pct}%
+    </span>
+  );
+}
+
 /** The handheld at the top. Without lights its screen shows the startup movie instead. */
 export function Hero({ state }: { state: State }) {
   const { lights, can, device } = state;
@@ -82,6 +99,7 @@ export function Hero({ state }: { state: State }) {
   // The newest sound is in the middle and runs outwards, like the music players of old.
   const bars = Array.from({ length: BARS }, (_, i) => heard.current[BARS - 1 - Math.abs(i - (BARS - 1) / 2)]);
   const [x, y, w, h] = shape.screen;
+  const cells = frame.cells && (frame.cells.left || frame.cells.right) ? frame.cells : null;
   const dark = !can.lights || frame.problem === "no_lights" || frame.problem === "only_blue";      // the picture shows what the sticks show
   return (
     <div className="gl-hero">
@@ -118,7 +136,13 @@ export function Hero({ state }: { state: State }) {
           {value && <span className="gl-value">{value}</span>}
         </div>
       </div>
-      {(problem || text) && <div className={`gl-status${problem ? " warn" : ""}`}>{problem || text}</div>}
+      {(problem || text || cells) && (
+        <div className="gl-under">
+          {cells && <Cell side="left" cell={cells.left} />}
+          <div className={`gl-status${problem ? " warn" : ""}`}>{problem || text}</div>
+          {cells && <Cell side="right" cell={cells.right} />}
+        </div>
+      )}
     </div>
   );
 }

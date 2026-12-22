@@ -20,6 +20,10 @@ export const T = {
     movie: ["Pick what plays when it starts.", "Plays when it starts."],
     missing: ["SteamOS cannot reach the lights of this handheld yet. An update of SteamOS may bring that.", ""],
   } as Record<string, [string, string]>,
+  controller: {
+    level: (side: "left" | "right", pct: number, charging: boolean) => `${side === "left" ? "Left" : "Right"} controller ${pct}%${charging ? ", charging" : ""}`,
+    low: (side: "left" | "right", pct: number) => `The ${side} controller is at ${pct}%. Put it back on to charge it.`,
+  },
   problems: {
     detached: "The stick lights do not answer. Are the controllers attached?",
     no_lights: "The stick lights do not answer. It keeps trying.",
@@ -148,6 +152,7 @@ export const T = {
     list: [
       ["also_vibration", "Glow with the vibration", "Brighter when the game shakes"],
       ["charge_glow", "Show charging", "While it charges, the color shows how full it is. Also when the lights are off. Change how under React, Battery"],
+      ["also_cells", "Controller almost empty", "Two slow red pulses and a message on the screen, from 15%"],
       ["also_battery", "Battery almost empty", "Two slow red pulses from 15%, every 20 seconds"],
       ["also_charger", "Charger plugged in", "Two green pulses"],
       ["also_hot", "Very hot", "Two orange pulses from 90°C"],
