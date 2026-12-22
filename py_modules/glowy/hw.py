@@ -15,6 +15,7 @@ VENDOR = "17ef"
 # digit says how the controllers are used: Xbox mode, two kinds of DInput, FPS mode.
 PRODUCTS = ("6182", "6183", "6184", "6185", "61eb", "61ec", "61ed", "61ee")
 CONTROLLERS = (VENDOR, PRODUCTS)
+SETTLE_S, NO_DRIVER_S = 0.5, 5         # see Sys.settled
 CLEAN_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}   # Decky's own library path breaks system programs
 
 
@@ -24,6 +25,7 @@ class Sys:
     def __init__(self, root="", log=None):
         self.root = root
         self.log = log or (lambda msg: None)
+        self.fresh = {}         # {light: [which one, seen since, ready since]}
 
     def read(self, path):
         try:
@@ -66,6 +68,18 @@ class Sys:
             return os.stat(self.root + path).st_ino
         except OSError:
             return None
+
+    def settled(self, light):
+        """A light can turn up before its driver has finished starting, and controllers can
+        lock up if they are spoken to that early. So it counts half a second after that.
+        (Measured by the maker of Legate on an 83E1.)"""
+        born, now, link = self.born(light), time.monotonic(), f"{self.root}{light}/device"
+        seen = self.fresh.get(light)
+        if not seen or seen[0] != born:
+            seen = self.fresh[light] = [born, now, None]
+        if seen[2] is None and (os.path.exists(link + "/driver") or not os.path.exists(link) or now - seen[1] >= NO_DRIVER_S):
+            seen[2] = now
+        return seen[2] is not None and now - seen[2] >= SETTLE_S
 
     def glob(self, pattern):
         return sorted(p[len(self.root):] for p in glob.glob(self.root + pattern))

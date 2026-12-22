@@ -22,13 +22,13 @@ export const T = {
   } as Record<string, [string, string]>,
   problems: {
     detached: "The stick lights do not answer. Are the controllers attached?",
-    no_lights: "The stick lights do not answer. It tries again by itself.",
-    only_blue: "Only blue would work right now, so the lights were left as they are. It tries again by itself.",
+    no_lights: "The stick lights do not answer. It keeps trying.",
+    only_blue: "Only blue would work right now, so the lights were left as they are. It keeps trying.",
     contested: "Another program keeps changing the lights.",
-    no_sound: "No sound can be heard right now. It tries again by itself.",
+    no_sound: "No sound can be heard right now. It keeps trying.",
     no_vibration: "This device does not let us feel the vibration.",
     no_buttons: "The buttons cannot be read right now.",
-    error: "Something went wrong with the lights. It tries again by itself.",
+    error: "Something went wrong with the lights. It keeps trying.",
   } as Record<string, string>,
 
   scope: {

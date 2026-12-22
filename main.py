@@ -34,6 +34,7 @@ HOME = decky.DECKY_USER_HOME
 VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
 UPDATE_EVERY_S = 6 * 3600
 WATCH_S = 5
+AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
 SIDE_TEST = {"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "right_allowed": True,
              "brightness": 100, "also_vibration": False, "also_battery": False, "also_hot": False,
              "also_charger": False, "charge_glow": False, "idle_min": 0, "save_battery": False}
@@ -84,21 +85,22 @@ class Plugin:
         self.pad = {}                 # the controllers' own settings, as last read
         self.applied = {}             # back button jobs as last sent
         self.buttons_ok = True
-        self.buttons_lock = asyncio.Lock()
+        self.stopping = False
+        self.buttons_lock, self.pad_lock = asyncio.Lock(), asyncio.Lock()
         self._event("started", version=VERSION, handheld=self.device["name"], **self.info)
         self.task = None
         self.plugins = await asyncio.to_thread(system.plugins, decky.DECKY_HOME)
         if not self.supported:
             return
-        await asyncio.to_thread(self.rings.find)
+        await asyncio.to_thread(self.rings.find, True)
         self._configure()
         self.engine.start()
-        await asyncio.to_thread(self._movie_at_start)
+        await self._movie_at_start()
         self.task = asyncio.get_running_loop().create_task(self._watch())
 
-    def _movie_at_start(self):
+    async def _movie_at_start(self):
         try:
-            if not self.movies.at_start(self.settings["movie"]):
+            if not await asyncio.to_thread(self.movies.at_start, self.settings["movie"]):
                 self.settings["movie"] = "steam"
                 self._save()
         except OSError as e:
@@ -109,6 +111,7 @@ class Plugin:
         choices stay saved. The startup movie stays too: it has to survive a restart."""
         if not getattr(self, "supported", False):
             return
+        self.stopping = True
         if self.task:
             self.task.cancel()
         await self.phone.close()
@@ -125,7 +128,7 @@ class Plugin:
         """Decky calls this for an update too. The choices stay in the settings, and
         the next start brings them back."""
         if getattr(self, "supported", False):
-            await asyncio.to_thread(self._pad_back)
+            await self._pad_back()
             await asyncio.to_thread(self.movies.use, "steam")
 
     def _kid_mode(self):
@@ -141,6 +144,7 @@ class Plugin:
         decky.logger.info(f"{code} {kw}")
 
     def _save(self):
+        """Only from the main loop, so that two never get in each other's way."""
         cfg.save(SETTINGS, self.settings)
 
     async def unlock(self, pin: str):
@@ -193,7 +197,7 @@ class Plugin:
         usb, n = await asyncio.to_thread(self._usb), 0
         self.asleep = hw.slept()
         await self._apply_buttons()
-        await asyncio.to_thread(self._pad_again)
+        await self._pad_again()
         while True:
             try:
                 if hw.slept() - self.asleep > 1:       # in case Steam did not say so
@@ -228,9 +232,12 @@ class Plugin:
     async def _remind_controllers(self):
         self.engine.woke()
         self.applied = {}
-        await asyncio.sleep(1)
-        await self._apply_buttons()
-        await asyncio.to_thread(self._pad_again)
+        for pause in AGAIN_S:         # only what is still missing is sent the second time
+            await asyncio.sleep(pause)
+            if self.stopping:
+                return
+            await self._apply_buttons()
+            await self._pad_again()
 
     async def _apply_buttons(self, wanted=None):
         """Sends only what changed. A button we never touched is never written to."""
@@ -257,26 +264,29 @@ class Plugin:
                 await asyncio.sleep(0.02)
             self.buttons_ok = ok
 
-    def _pad_again(self):
+    async def _control(self, name, value):
+        """One controller setting. How it was before the first change is kept."""
+        if name not in self.settings["originals"]:
+            before = await asyncio.to_thread(self.controls.raw, name)
+            if before:
+                self.settings["originals"].setdefault(name, before)
+                self._save()
+        return await asyncio.to_thread(self.controls.write, name, value)
+
+    async def _pad_again(self):
         """The controller settings chosen here, after a start or a reconnect."""
-        now = self.controls.read()
-        for name, value in self.settings["pad"].items():
-            if name in now and now[name] != value:
-                self._remember_control(name)
-                self.controls.write(name, value)
-        self._save()
+        async with self.pad_lock:
+            now = await asyncio.to_thread(self.controls.read)
+            for name, value in list(self.settings["pad"].items()):
+                if name in now and now[name] != value:
+                    await self._control(name, value)
 
-    def _remember_control(self, name):
-        """How it was before the first change, once."""
-        before = self.controls.raw(name)
-        if before:
-            self.settings["originals"].setdefault(name, before)
-
-    def _pad_back(self):
-        for name, value in list(self.settings["originals"].items()):
-            if self.controls.put_back(name, value):
-                del self.settings["originals"][name]
-        self._save()
+    async def _pad_back(self):
+        async with self.pad_lock:
+            for name, value in list(self.settings["originals"].items()):
+                if await asyncio.to_thread(self.controls.put_back, name, value):
+                    self.settings["originals"].pop(name, None)
+            self._save()
 
     # ------------------------------------------------------------ for the panel
     async def get_state(self, scope="all"):
@@ -421,12 +431,11 @@ class Plugin:
     async def set_pad(self, name: str, value: str):
         if name not in self.controls.all:
             return False
-        await asyncio.to_thread(self._remember_control, name)
-        self._save()
-        ok = await asyncio.to_thread(self.controls.write, name, value)
-        if ok:
-            self.settings["pad"][name] = value
-            self._save()
+        async with self.pad_lock:
+            ok = await self._control(name, value)
+            if ok:
+                self.settings["pad"][name] = value
+                self._save()
         now = (await self.read_pad()).get(name)
         self._event("controller_setting", name=name, asked=value, now=now)
         return ok and now == value
@@ -533,7 +542,7 @@ class Plugin:
         await self._microphone()
         self._configure()
         await self._apply_buttons()
-        await asyncio.to_thread(self._pad_back)
+        await self._pad_back()
         await self.read_pad()
         self._event("put_back")
         return await self.set_movie("steam") is None and self.buttons_ok
@@ -553,14 +562,14 @@ class Plugin:
         raw = await asyncio.to_thread(self.backups.load, place, name)
         if not self.supported or raw is None:
             return False
-        await asyncio.to_thread(self._pad_back)
+        await self._pad_back()
         new = cfg.clean(raw)
         movie = new["movie"]
         self.settings = {**new, **{k: self.settings[k] for k in cfg.THIS_DEVICE}, "movie": self.settings["movie"]}
         self._save()
         self._configure()
         await self._apply_buttons()
-        await asyncio.to_thread(self._pad_again)
+        await self._pad_again()
         await self.read_pad()
         await self.set_movie(movie)      # one's own movie may be gone; then the one in use stays
         self._event("backup_restored")

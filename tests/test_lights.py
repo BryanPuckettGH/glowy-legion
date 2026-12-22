@@ -1,12 +1,14 @@
 """The lights on a pretend Legion Go, with a clock the tests turn by hand."""
 
 import math
+import os
 import struct
+import time
 
 import pytest
 
 from fakes import LED, commands, legion_go, put
-from glowy import colors as C, looks, rumble, settings as cfg
+from glowy import colors as C, hw, looks, rumble, settings as cfg
 from glowy.engine import Engine
 from glowy.pad import Pad
 from glowy.rings import Rings
@@ -373,6 +375,62 @@ def test_controllers_that_go_away_and_come_back(go):
     put(go.root, f"{LED}/multi_intensity", "0 0 0")
     go.run(3)
     assert go.e.problem is None and go.s.color() == (100, 0, 0)
+
+
+def test_a_light_that_is_still_starting_is_left_in_peace(go, monkeypatch):
+    """Controllers can lock up if they are spoken to before their driver is ready."""
+    import shutil
+    monkeypatch.setattr(hw, "SETTLE_S", 0.15)
+    go.set(color="#ff0000")
+    shutil.move(str(go.root) + LED, str(go.root / "away"))
+    go.e.tick(go.t)
+    os.makedirs(go.root / "away/device")
+    shutil.move(str(go.root / "away"), str(go.root) + LED)
+    n = len(go.s.writes)
+    for _ in range(3):                       # there, but no driver yet
+        assert go.e.tick(go.t) == 0.15 and go.e.problem is None and go.rings.met
+        time.sleep(0.1)
+    put(go.root, f"{LED}/device/driver/x", "")
+    assert go.e.tick(go.t) == 0.15 and len(go.s.writes) == n
+    time.sleep(0.16)
+    go.e.tick(go.t)
+    assert len(go.s.writes) > n and go.s.color() == (100, 0, 0)
+
+
+def test_the_old_lights_come_back_even_right_after_a_start(go, monkeypatch):
+    go.set(color="#ff0000")
+    go.rings.path = None
+    go.s.fresh = {}
+    monkeypatch.setattr(hw, "SETTLE_S", 0.1)
+    assert go.rings.give_back() and go.s.color() == (10, 20, 30)
+
+
+def test_steam_may_fade_the_lights_before_sleep_but_not_for_good(go):
+    go.set(color="#ff0000")
+    go.run(3)
+    put(go.root, f"{LED}/brightness", "0")
+    n = len(go.s.writes)
+    go.run(1.9)
+    assert len(go.s.writes) == n             # this can be the last second before sleep
+    go.run(3)
+    assert go.s.light()["brightness"] == "100" and go.s.color() == (100, 0, 0)
+
+
+def test_brightness_that_got_lost_is_noticed_by_asking_the_controllers(go):
+    """The driver shows what was asked for, even if it never arrived."""
+    go.set(color="#ff0000")
+    real = go.s.read
+
+    def read(path):
+        if path == f"{LED}/effect" and go.s.lost:
+            put(go.root, f"{LED}/brightness", "0")       # now the truth comes out
+            go.s.lost = False
+        return real(path)
+    go.s.read, go.s.lost = read, True
+    assert go.rings.forgotten()
+    go.rings.state = None
+    go.run(0.1)
+    assert go.s.light()["brightness"] == "100" and not go.rings.forgotten()
 
 
 def test_a_driver_that_refuses_is_reported(go):

@@ -82,6 +82,7 @@ export function Hero({ state }: { state: State }) {
   // The newest sound is in the middle and runs outwards, like the music players of old.
   const bars = Array.from({ length: BARS }, (_, i) => heard.current[BARS - 1 - Math.abs(i - (BARS - 1) / 2)]);
   const [x, y, w, h] = shape.screen;
+  const dark = !can.lights || frame.problem === "no_lights" || frame.problem === "only_blue";      // the picture shows what the sticks show
   return (
     <div className="gl-hero">
       <div className="gl-go">
@@ -103,8 +104,8 @@ export function Hero({ state }: { state: State }) {
             </linearGradient>
           </defs>
           <Shell shape={shape} />
-          <Stick at={shape.left} color={can.lights ? frame.left : OFF} spin={frame.spin} />
-          <Stick at={shape.right} color={can.lights ? frame.right : OFF} spin={frame.spin} />
+          <Stick at={shape.left} color={dark ? OFF : frame.left} spin={frame.spin && !dark} />
+          <Stick at={shape.right} color={dark ? OFF : frame.right} spin={frame.spin && !dark} />
         </svg>
         <div className="gl-screen" style={{ left: `${x / 3}%`, width: `${w / 3}%`, top: `${y / 1.16}%`, height: `${h / 1.16}%` }}>
           {picture && <div className="gl-screen-movie">{picture}</div>}

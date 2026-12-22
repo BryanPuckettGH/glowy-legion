@@ -7,6 +7,7 @@ import { HelpRow } from "./help";
 import { openSideTest } from "./lights";
 import { openMicTest } from "./mic";
 import { T } from "./strings";
+import { ACCENT } from "./styles";
 import { Group, Item, Note, Row, Tabs, Toggle, type Act } from "./ui";
 
 const A = T.advanced;
@@ -61,13 +62,13 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
         <Row>
           <Tabs list={A.mics.map(([id, name]) => [id, name])} now={extras.mic} pick={(id) => void act(() => api.setExtra("mic", id))} />
           <div className="gl-note" style={{ paddingBottom: 8 }}>{A.micState[`${extras.mic}.${state.headset.state}`] ?? A.micState[state.headset.state] ?? mic?.[2]}</div>
-          <Item opens icon={<FaMicrophone size={14} />} title={A.mic} text={A.micHelp} press={() => void act(async () => openMicTest())} />
+          <Item opens icon={<FaMicrophone size={14} color={ACCENT} />} title={A.mic} text={A.micHelp} press={() => void act(async () => openMicTest())} />
         </Row>
       </Group>
       <Group title={A.groups.yours}>
         <Row>
-          <Item opens icon={<FaSave size={14} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, refresh)} />
-          <Item icon={<FaUndo size={13} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(can.lights, can.remap || can.controls.length > 0)} press={back} />
+          <Item opens icon={<FaSave size={14} color={ACCENT} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, refresh)} />
+          <Item icon={<FaUndo size={13} color={ACCENT} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(can.lights, can.remap || can.controls.length > 0)} press={back} />
         </Row>
         {note && <Note>{note}</Note>}
       </Group>

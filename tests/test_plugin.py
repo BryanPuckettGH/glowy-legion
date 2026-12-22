@@ -2,16 +2,19 @@
 
 import asyncio
 import base64
+import html
 import importlib
 import json
 import os
+import re
 
 import decky
 import pytest
 
 from fakes import HID, LED, commands, legion_go
-from glowy import hw, settings as cfg
+from glowy import hw, pages, settings as cfg
 from glowy.movies import NAME, kind, title
+from glowy.pad import job_command
 
 WEBM = b"\x1a\x45\xdf\xa3"
 MOVIES = ".local/share/Steam/config/uioverrides/movies"
@@ -33,6 +36,7 @@ def app(tmp_path, monkeypatch):
     decky.DECKY_USER_HOME, decky.DECKY_HOME, decky.DECKY_PLUGIN_DIR = str(home), str(home / "homebrew"), str(plugin)
     import main
     importlib.reload(main)
+    main.AGAIN_S = (0.2, 0.2)
     monkeypatch.setattr(hw, "Sys", lambda log=None: s)
     s.home, s.top = home, root
     return main, s
@@ -245,6 +249,11 @@ def test_files_are_judged_by_what_is_inside(tmp_path, head, want):
     assert kind(str(tmp_path / "x.gif")) == want
 
 
+def test_the_choice_of_microphone_from_older_versions():
+    assert cfg.clean({"headset_mic": True})["mic"] == "headset" and cfg.clean({"headset_mic": False})["mic"] == "steam"
+    assert cfg.clean({"mic": "built_in", "headset_mic": True})["mic"] == "built_in" and cfg.clean({"mic": ["x"]})["mic"] == "steam"
+
+
 def test_titles():
     assert title("My%20Cat%20%F0%9F%98%BA.gif") == "My Cat" and title("../../etc/x.webm") == "x" and title("%2F..%2F") == "My movie"
 
@@ -289,6 +298,52 @@ def test_from_a_phone(app):
         with pytest.raises(OSError):
             await web(url)
     run(app, job)
+
+
+def test_stopping_right_after_waking_leaves_nothing_behind(app):
+    """The reminder for the controllers must not come after the goodbye."""
+    main, s = app
+    sent = []
+
+    async def job(p):
+        p.sender.send = lambda c: sent.append(c) or True
+        await p.set_button("Y1", "a")
+        waking = asyncio.create_task(p.on_resume())
+        await asyncio.sleep(0.05)
+        await p._unload()
+        n = len(sent)
+        await waking
+        assert len(sent) == n and sent[-1] == job_command("Y1", None)
+    run(app, job, stop=False)
+
+
+def test_the_report_from_a_phone(app):
+    _, s = app
+
+    async def job(p):
+        p.phone.address = lambda: "127.0.0.1"
+        got = await p.share_report()
+        code, page = await web(got["url"])
+        text = html.unescape(page.decode())
+        with open(got["path"]) as f:
+            report = f.read()
+        assert code == 200 and "on your Legion Go." in text and "83E1" in report and report.strip() in text
+        assert (await web(got["url"] + "file", "PUT", b"GIF89a"))[0] == 404         # this one takes nothing
+        await p.close_phone()
+        p.phone.address = lambda: None
+        got = await p.share_report()
+        assert os.path.exists(got["path"]) and got["url"] is None
+    run(app, job)
+
+
+def test_the_phone_pages():
+    page = pages.report("Legion <Go>", '{"a": "</textarea><script>FORM DEVICE TEXT"}')
+    assert page.count("</textarea>") == 1 and "Legion &lt;Go&gt;" in page and "&lt;script&gt;FORM DEVICE TEXT" in page
+    assert not [n for n in ("BODY", "LOGO", "MAX") if n in page]
+    assert str(pages.MAX_BYTES) in pages.movie("x") and "http" not in pages.movie("x")         # nothing from the internet
+    with open("src/logo.tsx") as f:
+        glowy = f.read().split("export function SteamyLogo")[0]
+    assert all(d in pages.LOGO for d in re.findall(r' d="([^"]+)"', glowy))                     # the logo is the same everywhere
 
 
 def test_no_network(app):
@@ -336,6 +391,7 @@ def test_headset_microphone(app):
         assert pactl.done == []                       # off until somebody chooses it
         assert await p.set_extra("mic", "headset") and pactl.port == JACK
         assert (await p.get_state())["headset"]["state"] == "ready"
+        assert not await p.set_extra("mic", "loud") and not await p.set_extra("mic", True)
         await p.set_extra("mic", "steam")
         assert pactl.port == INTERNAL
         await p.set_extra("mic", "headset")

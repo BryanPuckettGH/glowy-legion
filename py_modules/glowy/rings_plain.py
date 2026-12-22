@@ -72,7 +72,7 @@ class PlainRings(Lights):
             self.top = max(got)            # a driver that caps the values without saying so
             text = self._level(rgb)
             ok = self._set("multi_intensity", text)
-        self.sent = text if ok else None
+        self.sent, self.lit = text if ok else None, ok
         return ok
 
     def color(self, left, right=None):
@@ -100,6 +100,6 @@ class PlainRings(Lights):
         if self.state == ("dark",) or self._wait():
             return True
         ok = self._set("enabled", "false") if self._get("enabled") is not None else self._set("multi_intensity", "0 0 0")
-        self.sent = None
+        self.sent, self.lit = None, False
         self.state = ("dark",) if ok else None
         return ok

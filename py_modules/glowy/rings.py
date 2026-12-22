@@ -11,6 +11,7 @@ The command layout comes from Handheld Daemon and LegionGoRemapper (see README).
 
 import json
 import os
+import time
 
 from . import hw
 
@@ -51,18 +52,30 @@ class Lights:
         self.met = False         # were they ever there?
         self.state = None        # what is shown, so nothing is sent twice
         self.sent = None         # what the driver should hold now
+        self.early = False       # there, but still starting
+        self.lit = False         # should its brightness be above zero?
+        self.faded = 0           # how many times in a row it was not
 
     def _look(self):
         """The folder of the light, or None."""
         return next((p for n in self.names for p in self.s.glob(f"/sys/class/leds/{n}*")), None)
 
-    def find(self):
+    def find(self, wait=False):
+        """`wait`: for the moment that a light needs after it turned up."""
         if self.path and self._get("multi_intensity") is not None and self.s.born(self.path) == self.born:
             return True
         self.state = self.sent = None
-        self.path = self._look()
+        self.lit = False
+        there = self._look()
+        if not there:
+            self.s.fresh.clear()
+        self.met = self.met or bool(there)
+        self.early = bool(there) and not self.s.settled(there)
+        if self.early and wait:
+            time.sleep(hw.SETTLE_S)
+            return self.find()
+        self.path = None if self.early else there
         if self.path:
-            self.met = True
             self.born = self.s.born(self.path)
             self._found()
         return bool(self.path)
@@ -111,10 +124,11 @@ class Lights:
                 was = json.load(f)
         except (OSError, ValueError):
             return True
-        if not self.find():
+        if not self.find(wait=True):
             return False
         ok = self._put_back(was)
         self.state = self.sent = None
+        self.lit = False
         if ok:
             os.remove(self.memory)
         return ok
@@ -123,8 +137,13 @@ class Lights:
         """Only for lights that treat two different sides in a special way."""
 
     def changed_by_someone(self):
-        """Reads the driver's memory only, nothing is sent to the controllers."""
-        return self.sent is not None and self._get("multi_intensity") not in (None, self.sent)
+        """Reads the driver's memory only, nothing is sent to the controllers. Steam fades the
+        lights out in the last second before sleep, so darkness counts only when it lasts."""
+        self.faded = self.faded + 1 if self._out() else 0
+        return self.sent is not None and self._get("multi_intensity") not in (None, self.sent) or self.faded > 1
+
+    def _out(self):
+        return self.lit and self._get("brightness") == "0"
 
     def forgotten(self):
         """Asks the controllers themselves. They can start anew without anybody noticing."""
@@ -137,7 +156,7 @@ class NoLights(Lights):
     def __init__(self):
         super().__init__(None, None)
 
-    def find(self):
+    def find(self, wait=False):
         return False
 
     def give_back(self):
@@ -185,7 +204,10 @@ class Rings(Lights):
         """Without a profile the driver accepts every color and shows none (Bazzite issue 6340)."""
         if not self.state or self.state[0] in ("dark", "sides"):
             return False
-        return self._sure("enabled") == "false" or self._sure("profile") not in (str(PROFILE), "unsure")
+        if self._sure("enabled") == "false" or self._sure("profile") not in (str(PROFILE), "unsure"):
+            return True
+        # Until the effect is read, the brightness is only what somebody asked for.
+        return self._sure("effect") not in (*NOTHING, "unsure") and self._out()
 
     # -------------------------------------------------------- showing
     def _level(self, rgb):
@@ -201,7 +223,7 @@ class Rings(Lights):
             self.top = max(got)      # a driver that caps the values without saying so
             text = self._level(rgb)
             ok = self._set("multi_intensity", text)
-        self.sent = text if ok else None
+        self.sent, self.lit = text if ok else None, ok and brightness > 0
         return ok
 
     def color(self, left, right=None):
@@ -227,6 +249,7 @@ class Rings(Lights):
             return True
         if self.state and self.state[:3] == new[:3]:
             ok = self._set("brightness", brightness)      # the rest goes on as it is
+            self.lit = ok and brightness > 0
         else:
             ok = self._prepare(name, rgb, speed, brightness)
         self.state = new if ok else None
@@ -236,7 +259,7 @@ class Rings(Lights):
         if self.state == ("dark",):
             return True
         ok = self._set("profile", PROFILE) and self._set("enabled", "false")
-        self.sent = None
+        self.sent, self.lit = None, False
         self.state = ("dark",) if ok else None
         return ok
 
@@ -249,7 +272,7 @@ class Rings(Lights):
         if first:
             out += [side_load("left"), side_load("right"), side_enable("left", True), side_enable("right", True)]
         ok = all([self.raw(p) for p in out])
-        self.sent = None
+        self.sent, self.lit = None, False
         self.state = new if ok else None
         return ok
 

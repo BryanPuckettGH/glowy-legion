@@ -123,10 +123,10 @@ class Engine:
             self.shown = {**self.shown, "left": "#000000", "right": "#000000", "spin": False, "why": "off"}
             self.problem = None if self.rings.give_back() else self.rings.trouble
             self.key = None
-            return 5
+            return hw.SETTLE_S if self.rings.early else 5
         if not self.rings.find() or not self.rings.borrow():
-            self.problem = self.rings.trouble
-            return 2
+            self.problem = None if self.rings.early else self.rings.trouble
+            return hw.SETTLE_S if self.rings.early else 2
         self._look_around(now, cfg)
         if self.redo_at and now >= self.redo_at[0]:
             self.redo_at.pop(0)

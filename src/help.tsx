@@ -5,7 +5,7 @@ import { FaHeart, FaLifeRing } from "react-icons/fa";
 import { api, type State } from "./api";
 import { Code } from "./qr";
 import { T } from "./strings";
-import { Styles } from "./styles";
+import { ACCENT, Styles } from "./styles";
 import { Item, Press, Row } from "./ui";
 
 const H = T.help;
@@ -53,7 +53,7 @@ export function openHelp() {
 
 export const HelpRow = () => (
   <Row>
-    <Item opens icon={<FaLifeRing size={15} />} title={H.open} text={H.openHelp} press={openHelp} />
+    <Item opens icon={<FaLifeRing size={15} color={ACCENT} />} title={H.open} text={H.openHelp} press={openHelp} />
   </Row>
 );
 

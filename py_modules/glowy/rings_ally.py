@@ -53,11 +53,11 @@ class AllyRings(Lights):
         self.direct = True
         self.wait_until = -1e9
 
-    def find(self):
+    def find(self, wait=False):
         """Either way in is enough."""
         if self.node and self._node_born() != self.node_born:
             self.state = self.node = None
-        there = super().find()
+        there = super().find(wait)
         if not self.node:
             self.node, self.direct = hw.find_hidraw(self.s, self.usb), True
             self.node_born = self._node_born()
