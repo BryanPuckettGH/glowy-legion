@@ -16,11 +16,11 @@ LENOVO = {
     "83N6": ("gos", "Legion Go S"),       # Ryzen Z1 Extreme
     "83Q3": ("gos", "Legion Go S"),       # Ryzen Z1 Extreme
 }
-# By maker, then board name.
+# By maker, then board name. ASUS adds a letter to some of them, so there the beginning counts.
 BOARDS = {
     "ASUS": ("ally", {
         "RC71L": ("ally", "ROG Ally"),
-        "RC72LA": ("ally_x", "ROG Ally X"),
+        "RC72L": ("ally_x", "ROG Ally X"),
         "RC73YA": ("xbox_ally", "ROG Xbox Ally"),
         "RC73XA": ("xbox_ally_x", "ROG Xbox Ally X"),
         "RC74XA": ("xbox_ally_x", "ROG Xbox Ally X"),
@@ -63,13 +63,19 @@ PRODUCTS = {
         "AYANEO GEEK": ("ayaneo_geek", "AYANEO GEEK"),
         "NEXT": ("ayaneo_next", "AYANEO NEXT"),
         "AYANEO NEXT": ("ayaneo_next", "AYANEO NEXT"),
+        "KUN": ("ayaneo_kun", "AYANEO KUN"),
         "AYANEO KUN": ("ayaneo_kun", "AYANEO KUN"),
         "SLIDE": ("ayaneo_slide", "AYANEO SLIDE"),
         "FLIP": ("ayaneo_flip", "AYANEO FLIP"),
     }),
     "ONE-NETBOOK": ("onexplayer", {
+        "ONEXPLAYER": ("onexplayer", "ONEXPLAYER"),
+        "ONE XPLAYER": ("onexplayer", "ONEXPLAYER"),
         "ONEXPLAYER F1": ("onexplayer_f1", "OneXFly F1"),
         "ONEXPLAYER 2": ("onexplayer_2", "ONEXPLAYER 2"),
+        "ONEXPLAYER 3": ("onexplayer_3", "ONEXPLAYER 3"),
+        "ONEXPLAYER APEX": ("onexplayer_apex", "ONEXPLAYER APEX"),
+        "ONEXPLAYER X2Mini": ("onexplayer_x2_mini", "ONEXPLAYER X2 Mini"),
         "ONEXPLAYER X1": ("onexplayer_x1", "ONEXPLAYER X1"),
         "ONEXPLAYER G1": ("onexplayer_g1", "ONEXPLAYER G1"),
     }),
@@ -97,8 +103,10 @@ def detect(read):
     if product in LENOVO:
         return found("legion", product, *LENOVO[product])
     for maker, (family, boards) in BOARDS.items():
-        if vendor.lower().startswith(maker.lower()) and board in boards:
-            return found(family, board, *boards[board])
+        if vendor.lower().startswith(maker.lower()):
+            fits = [b for b in boards if board == b or maker == "ASUS" and board.startswith(b)]
+            if fits:
+                return found(family, board, *boards[fits[0]])
     for maker, (family, products) in PRODUCTS.items():
         fits = [p for p in products if product.startswith(p)] if vendor.startswith(maker) else []
         if fits:

@@ -65,7 +65,7 @@ export function Item(props: { icon?: ReactNode; title: ReactNode; text?: ReactNo
 
 export function Tabs<Id extends string | null>({ list, now, pick }: { list: [Id, ReactNode][]; now: Id | undefined; pick: (id: Id) => void }) {
   return (
-    <Focusable className={`gl-tabs${list.length === 2 ? " gl-two" : list.length === 4 ? " gl-four" : ""}`} flow-children="horizontal">
+    <Focusable className={`gl-tabs${list.length === 2 ? " gl-two" : list.length === 4 ? " gl-four" : ""}`} flow-children="row">
       {list.map(([id, name]) => (
         <Tap key={String(id)} className={`gl-tab${now === id ? " on" : ""}`} press={() => pick(id)}>
           {name}

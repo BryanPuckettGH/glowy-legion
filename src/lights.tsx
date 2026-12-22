@@ -41,7 +41,7 @@ function SideTest({ closeModal, close, done }: { closeModal?: () => void; close:
           <Ring look="solid" c1="#2050ff" />
         </div>
         <div className="gl-big" style={{ textAlign: "center" }}>{S.question}</div>
-        <Focusable className="gl-buttons" flow-children="horizontal">
+        <Focusable className="gl-buttons" flow-children="row">
           <Press onPress={() => answer(true)}>{S.yes}</Press>
           <Press onPress={() => answer(false)}>{S.no}</Press>
         </Focusable>

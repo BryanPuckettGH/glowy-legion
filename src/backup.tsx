@@ -93,7 +93,7 @@ function BackupModal({ locked, closeModal, close, done }: { locked: boolean; clo
               pick={() => pick(b)}
             />
             {same(picked, b) && !locked && (
-              <Focusable className="gl-buttons" flow-children="horizontal">
+              <Focusable className="gl-buttons" flow-children="row">
                 {b.fits && (
                   <Press on onPress={() => void run(api.restoreBackup(b.place, b.name), () => B.restored(b.name), B.failed)}>
                     {B.restore}

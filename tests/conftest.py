@@ -14,6 +14,6 @@ decky.DECKY_HOME = decky.DECKY_USER_HOME = "/nonexistent"
 decky.DECKY_PLUGIN_VERSION = "1.0.0"
 sys.modules["decky"] = decky
 
-from glowy import hw  # noqa: E402
+from glowy import hw, rings  # noqa: E402
 
-hw.SETTLE_S = 0          # nothing has to start up here; test_a_light_that_is_still_starting sets it
+hw.SETTLE_S = rings.FADE_S = 0          # nothing has to start up here; some tests set them

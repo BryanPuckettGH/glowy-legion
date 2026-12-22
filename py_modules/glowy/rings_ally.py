@@ -74,11 +74,11 @@ class AllyRings(Lights):
     def _put_back(self, was):
         """What the driver had. An effect that was stored in the controller itself cannot be
         asked for; it comes back with the next start."""
-        if self.path and not self._fits(was.get("multi_intensity")):
-            # The driver would cut these to blue. So the same colors go the direct way.
+        if self.path and not (self.apart and self._fits(was.get("multi_intensity"))):
+            # The driver would cut these to blue, or leave the right ring dark. So they go the direct way.
             dim = int(was["brightness"]) / 255 if (was.get("brightness") or "").isdecimal() else 1
-            colors = [tuple(round((int(v) >> shift & 255) * dim) for shift in (16, 8, 0)) for v in was["multi_intensity"].split()]
-            return self._send(four(colors))
+            colors = [tuple(round((int(v) >> shift & 255) * dim) for shift in (16, 8, 0)) for v in (was.get("multi_intensity") or "0").split()]
+            return self._send(four(colors)) if self.apart else self._send(whole(colors[0]), APPLY)
         return not self.path or super()._put_back(was)
 
     def _fits(self, text):
@@ -92,8 +92,9 @@ class AllyRings(Lights):
         return bool(self.node) and all([self.s.feature(self.node, m + bytes(64 - len(m))) for m in messages])
 
     def _by_driver(self, lights):
-        """Anything else than what was asked for would be a wrong color, so then it is taken back."""
-        if not self.path:
+        """Anything else than what was asked for would be a wrong color, so then it is taken back.
+        And where the sides must not be named, the driver would leave the right one dark."""
+        if not self.path or not self.apart:
             return False
         text = " ".join(str(r << 16 | g << 8 | b) for r, g, b in lights)
         ok = self._set("brightness", 255) and self._set("multi_intensity", text)

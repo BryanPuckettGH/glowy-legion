@@ -75,7 +75,7 @@ function Steps({ item, list, set }: { item: string; list: Step[]; set: (v: Step[
     <div className="gl-steps">
       <div className="gl-note">{O.stepsHelp[item]}</div>
       {list.map(([v, color], i) => (
-        <Focusable key={i} className="gl-step" flow-children="horizontal">
+        <Focusable key={i} className="gl-step" flow-children="row">
           <Press onPress={() => openColor(color, plain, (c) => change(i, [v, c]))}>
             <i style={{ background: color }} />
             {O.color}

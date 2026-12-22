@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-22",
+    "changes": [
+      "New: the app knows more handhelds: Legion Go 2, Legion Go S, the ROG Ally family, MSI Claw, OneXPlayer and Steam Deck. It draws yours and shows only what it can do. So far only the original Legion Go was tried for real, and the app says so on the others.",
+      "Better: the lights are set again by themselves after sleep, after Steam starts, and when a controller was off. Tell us if they still stay dark.",
+      "Fixed: when Decky stops or updates the app, the lights and buttons really go back to how they were.",
+      "New: Microphone in games, under Advanced. Pick the headset's microphone, or always the built-in one when your headphones have none.",
+      "New: Help and feedback. Scan a code, and your phone shows a report you can send.",
+      "Better: the lower half of the app is tidier, and the picture goes dark when the sticks do."
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "2026-12-22",
     "changes": [

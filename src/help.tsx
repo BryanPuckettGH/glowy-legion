@@ -72,7 +72,7 @@ export function FirstOne({ state }: { state: State }) {
       <div className="gl-first">
         <b><FaHeart size={12} />{H.first(device.name)}</b>
         <span>{H.firstText}</span>
-        <Focusable className="gl-buttons" flow-children="horizontal">
+        <Focusable className="gl-buttons" flow-children="row">
           <Press on onPress={openHelp}>{H.tell}</Press>
           <Press onPress={done}>{H.ok}</Press>
         </Focusable>

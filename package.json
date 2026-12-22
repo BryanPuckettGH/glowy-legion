@@ -1,7 +1,11 @@
 {
   "name": "glowy-legion",
-  "version": "1.4.0",
-  "description": "Stick lights, back buttons and startup movies for the original Lenovo Legion Go (83E1) on Decky Loader",
+  "version": "1.5.0",
+  "description": "Stick lights, back buttons and startup movies for handhelds with SteamOS: Legion Go, ROG Ally, MSI Claw, Steam Deck and more",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BryanPuckettGH/glowy-legion.git"
+  },
   "type": "module",
   "scripts": {
     "build": "rollup -c",

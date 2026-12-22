@@ -68,7 +68,8 @@ def of(device):
     """None on a handheld nobody has described: then nothing is changed."""
     if not device["id"]:
         return None
-    return CODES.get(device["code"]) or MODELS.get(device["id"]) or FAMILIES.get(device["family"])
+    by_code = next((g for code, g in CODES.items() if (device["code"] or "").startswith(code)), None)
+    return by_code or MODELS.get(device["id"]) or FAMILIES.get(device["family"])
 
 
 def looks(gear, effects):

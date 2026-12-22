@@ -43,7 +43,7 @@ function Track({ value, max, step, background, set }: { value: number; max: numb
   };
   const by = (d: number) => set(Math.max(0, Math.min(max, value + d)));
   return (
-    <Focusable className="gl-buttons" flow-children="horizontal">
+    <Focusable className="gl-buttons" flow-children="row">
       <Press onPress={() => by(-step)}>
         <FaChevronLeft />
       </Press>
@@ -110,7 +110,7 @@ export function Swatches({ title, value, trial, use, open }: { title: string; va
   return (
     <Row>
       <div className="gl-metric-label">{title}</div>
-      <Focusable className="gl-colors" flow-children="horizontal">
+      <Focusable className="gl-colors" flow-children="row">
         {QUICK.map((c) => (
           <Tap key={c} className={`gl-swatch${c === value ? " on" : ""}`} style={{ background: c, "--c": c } as CSSProperties} press={() => use(c)} />
         ))}

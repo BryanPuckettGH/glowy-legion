@@ -15,6 +15,7 @@ import time
 
 from . import hw
 
+FADE_S = 3             # Steam fades the lights out and in when it starts, which is over by then
 PROFILE = 3            # the controllers remember three; HueSync and hhd use this one too
 SIDES = {"left": 0x03, "right": 0x04}
 EFFECTS = {"monocolor": 1, "breathe": 2, "chroma": 3, "rainbow": 4}
@@ -53,8 +54,10 @@ class Lights:
         self.state = None        # what is shown, so nothing is sent twice
         self.sent = None         # what the driver should hold now
         self.early = False       # there, but still starting
-        self.lit = False         # should its brightness be above zero?
-        self.faded = 0           # how many times in a row it was not
+        self.lit = None          # the brightness it should have, as text
+        self.told = {}           # how the controllers themselves put it, if they round
+        self.faded = 0           # how many times in a row it was another one
+        self.zero_at = None
 
     def _look(self):
         """The folder of the light, or None."""
@@ -64,8 +67,7 @@ class Lights:
         """`wait`: for the moment that a light needs after it turned up."""
         if self.path and self._get("multi_intensity") is not None and self.s.born(self.path) == self.born:
             return True
-        self.state = self.sent = None
-        self.lit = False
+        self.state = self.sent = self.lit = None
         there = self._look()
         if not there:
             self.s.fresh.clear()
@@ -102,8 +104,9 @@ class Lights:
         if os.path.exists(self.memory):
             return True
         was = self._as_it_was()
-        if was is None:
+        if was is None or self._fading(was.get("ours", was).get("brightness")):
             return False
+        self.zero_at = None
         try:
             os.makedirs(os.path.dirname(self.memory), exist_ok=True)
             with open(self.memory + ".tmp", "w") as f:
@@ -113,6 +116,15 @@ class Lights:
             self.log(f"could not remember the lights: {e}")
             return False
         return True
+
+    def _fading(self, brightness):
+        """No light at all can be Steam's fade. Remembered like that, they would stay dark."""
+        if brightness != "0":
+            return False
+        now = time.monotonic()
+        self.zero_at = self.zero_at or now
+        self.early = now - self.zero_at < FADE_S
+        return self.early
 
     def _put_back(self, was):
         return all([self._set(k, was[k]) for k in self.keep if was.get(k) not in NOTHING])
@@ -127,8 +139,7 @@ class Lights:
         if not self.find(wait=True):
             return False
         ok = self._put_back(was)
-        self.state = self.sent = None
-        self.lit = False
+        self.state = self.sent = self.lit = None
         if ok:
             os.remove(self.memory)
         return ok
@@ -138,12 +149,12 @@ class Lights:
 
     def changed_by_someone(self):
         """Reads the driver's memory only, nothing is sent to the controllers. Steam fades the
-        lights out in the last second before sleep, so darkness counts only when it lasts."""
-        self.faded = self.faded + 1 if self._out() else 0
+        lights out in the last second before sleep, so brightness counts only when it lasts."""
+        self.faded = self.faded + 1 if self._dimmed() else 0
         return self.sent is not None and self._get("multi_intensity") not in (None, self.sent) or self.faded > 1
 
-    def _out(self):
-        return self.lit and self._get("brightness") == "0"
+    def _dimmed(self):
+        return self.lit is not None and self._get("brightness") not in (None, self.lit, self.told.get(self.lit))
 
     def forgotten(self):
         """Asks the controllers themselves. They can start anew without anybody noticing."""
@@ -207,7 +218,13 @@ class Rings(Lights):
         if self._sure("enabled") == "false" or self._sure("profile") not in (str(PROFILE), "unsure"):
             return True
         # Until the effect is read, the brightness is only what somebody asked for.
-        return self._sure("effect") not in (*NOTHING, "unsure") and self._out()
+        before = self._get("brightness")
+        if self._sure("effect") in (*NOTHING, "unsure") or not self._dimmed():
+            return False
+        now = self._get("brightness")
+        if now != "0" and before == self.lit:
+            self.told[self.lit] = now
+        return now == "0"
 
     # -------------------------------------------------------- showing
     def _level(self, rgb):
@@ -223,7 +240,7 @@ class Rings(Lights):
             self.top = max(got)      # a driver that caps the values without saying so
             text = self._level(rgb)
             ok = self._set("multi_intensity", text)
-        self.sent, self.lit = text if ok else None, ok and brightness > 0
+        self.sent, self.lit = (text, str(brightness)) if ok else (None, None)
         return ok
 
     def color(self, left, right=None):
@@ -249,7 +266,7 @@ class Rings(Lights):
             return True
         if self.state and self.state[:3] == new[:3]:
             ok = self._set("brightness", brightness)      # the rest goes on as it is
-            self.lit = ok and brightness > 0
+            self.lit = str(brightness) if ok else None
         else:
             ok = self._prepare(name, rgb, speed, brightness)
         self.state = new if ok else None
@@ -259,7 +276,7 @@ class Rings(Lights):
         if self.state == ("dark",):
             return True
         ok = self._set("profile", PROFILE) and self._set("enabled", "false")
-        self.sent, self.lit = None, False
+        self.sent = self.lit = None
         self.state = ("dark",) if ok else None
         return ok
 
@@ -272,7 +289,7 @@ class Rings(Lights):
         if first:
             out += [side_load("left"), side_load("right"), side_enable("left", True), side_enable("right", True)]
         ok = all([self.raw(p) for p in out])
-        self.sent, self.lit = None, False
+        self.sent = self.lit = None
         self.state = new if ok else None
         return ok
 

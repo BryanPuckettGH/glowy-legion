@@ -31,6 +31,12 @@ What it copies from the kernel source, because plain files hide these mistakes:
 - Legion Go family: the color it starts with (36 34 153) is above the limit newer kernels set (100)
 - Legion Go 2: k.charge_conflict() makes charge_types unreadable, while writing it still works
 - Xbox Ally (RC73YA): it has watts files that take values and do nothing. SteamOS uses power1_cap there
+- Xbox Ally X20 (RC74XA): Kernel(..., watts="ignored") is the one where a careful owner measured that no written watts
+  count, only the profile does (another owner says that they do count, so both are played). watts="unreadable" is
+  SteamOS 3.9.5: the watts files are there and every read fails with ENODEV. Works for any model with such files, and
+  watts="missing" leaves them out, as older kernels do
+- Xbox Ally X20: the driver's own way to show a still color leaves the right ring dark, k.feature() lights both
+- ROG Ally: `0` as the charge limit is about 80 %, only 100 is no limit (SteamOS writes 0 for "no limit")
 - Claw A8 (MS-1T8K): starts with watts files at 0 and the profile "custom", which is not in its choices
 - Claw A8 and 8 EX AI+: the watts files repeat what was asked and the chip keeps its own (owners' reports)
 - Go S and Go 2: k.battery(15) makes Lenovo hold 15 watts at most, what others write is dropped (owners' reports)
@@ -46,6 +52,7 @@ NOT copied: anything about noise, heat or real watts. Limits marked assumed in d
 import errno
 import glob
 import os
+import shutil
 import threading
 import time
 
@@ -63,6 +70,8 @@ ASUS_LIMITS = {"RC71L": _ALLY, "RC72LA": _ALLY,
                "RC73XA": {"ac": ((7, 35), (14, 45), (19, 55)), "dc": ((7, 35), (13, 45), (19, 55))},
                "RC74XA": {"ac": ((7, 35), (13, 45), (19, 55)), "dc": ((7, 35), (13, 45), (19, 55))}}
 # What each profile means in watts, noted by Handheld Daemon from real devices: (low-power, balanced, performance)
+# With the charger the driver has no default of its own and shows the maximum. Without: from its source.
+ASUS_DEFAULT = {"RC71L": (15, 20, 25), "RC72LA": (17, 24, 30), "RC73XA": (17, 21, 26), "RC74XA": (17, 21, 26)}
 ALLY_STOCK = {"dc": ((10, 14, 17), (15, 20, 25), (25, 30, 35)), "ac": ((10, 14, 17), (15, 20, 25), (30, 43, 53))}
 MSI_LIMITS = {"MS-1T41": ((8, 43), (9, 45)), "MS-1T42": ((8, 30), (9, 37)), "MS-1T52": ((8, 30), (9, 37)),
               "MS-1T8K": ((7, 35), (9, 40), (10, 48)), "MS-1T91": ((8, 35), (9, 45))}
@@ -74,9 +83,10 @@ LENOVO_STOCK = {"83E1": ((8, 15, 20), (15, 25, 30), (20, 32, 35)), "83N": ((8, 1
 
 
 class Kernel:
-    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False):
+    def __init__(self, root, code, plugged=False, lights_cut=True, boot="boot-1", one_memory=False, watts="work", without=()):
         self.root, self.code, self.lights_cut = str(root), code, lights_cut
         self.one_memory = one_memory      # Lenovo: some BIOS versions have one set of watts for all modes
+        self.watts = watts                # "work", "ignored", "unreadable" or "missing"
         self.log, self.readonly, self.unreadable = [], set(), set()
         self.lights_deaf = self.low = False
         self.rings = {"by": "files", "level": 3, "next": None, "color": (0, 0, 0), "mode": 0}      # ROG Ally: what the controller shows
@@ -96,6 +106,13 @@ class Kernel:
         self.plugged = plugged
         self._common(boot)
         getattr(self, "_" + self.maker)()
+        for part in without:
+            for f in self._part(part):
+                (shutil.rmtree if os.path.isdir(f) and not os.path.islink(f) else os.remove)(f)
+        if watts == "missing" and hasattr(self, "attrs"):
+            shutil.rmtree(self.root + os.path.dirname(self.attrs))
+        elif watts == "unreadable" and hasattr(self, "attrs"):
+            self.unreadable |= {f"{self.attrs}/{r}/{k}_value" for r in RAILS for k in ("current", "default", "min", "max")}
 
     # ------------------------------------------------------------ building
     def put(self, path, value, ro=False):
@@ -122,12 +139,15 @@ class Kernel:
         return base
 
     def _common(self, boot):
+        x20 = self.code == "RC74XA"
         vendor = {"valve": "Valve", "lenovo": "LENOVO", "asus": ASUS, "msi": MSI, "zotac": "ZOTAC", "gpd": "GPD",
                   "oxp": "ONE-NETBOOK", "other": "Example Maker"}[self.maker]
         product = {"valve": self.code, "lenovo": self.code, "asus": f"ROG {self.code}_{self.code}", "msi": "Claw",
                    "zotac": "ZOTAC GAMING ZONE", "gpd": "G1618-04", "other": "Example Handheld",
                    "oxp": "ONEXPLAYER 3" if self.code == "OXP-3" else "ONEXPLAYER APEX"}[self.maker]
         board = "LNVNB161216" if self.maker == "lenovo" else product if self.maker == "oxp" else self.code
+        if x20:
+            vendor, product = "ASUS", "ROG XBOX Ally X RC74XA"
         for k, v in (("sys_vendor", vendor), ("product_name", product), ("board_name", board), ("bios_version", "TEST"),
                      ("product_serial", "SECRET-SERIAL"), ("board_serial", "SECRET-BOARD"), ("product_uuid", "SECRET-UUID")):
             self.put(f"/sys/class/dmi/id/{k}", v, ro=True)
@@ -183,6 +203,15 @@ class Kernel:
             self.put(f"{f}/energy_performance_available_preferences",
                      "performance balance_performance balance_power power", ro=True)
 
+    def _part(self, part):
+        """The files of one part of the device. Older kernels and other systems lack some of them."""
+        found = {"fan": [getattr(self, "fan", "/none")], "light": [getattr(self, "led", "/none")], "profile": [os.path.dirname(PP)],
+                 "gpu": ["/sys/class/drm"], "boost": ["/sys/devices/system/cpu/cpufreq/boost", "/sys/devices/system/cpu/cpufreq/policy*/boost"],
+                 "charge": [f"{self.bat}/charge_*", f"{getattr(self, 'fan', '/none')}/max_battery*"], "battery": [self.bat],
+                 "charger": [self.ac], "coolers": ["/sys/class/thermal"], "sensors": ["/sys/class/hwmon/*/temp*", "/sys/class/hwmon/*/power1_a*"],
+                 "governor": ["/sys/devices/system/cpu/cpufreq/policy*/scaling_*", "/sys/devices/system/cpu/cpufreq/policy*/energy*"]}
+        return [f for pattern in found[part] for f in glob.glob(self.root + pattern)]
+
     def _profile(self, name, choices, now="balanced"):
         self.put(f"{PP}/name", name, ro=True)
         self.put(f"{PP}/choices", choices, ro=True)
@@ -230,7 +259,9 @@ class Kernel:
         self.kind = "go_s" if go_s else self.code if self.code == "83E1" else "83N"
         self.taken = set()
         self._other_watts("balanced")
-        self.put(f"{self.bat}/charge_types", "[Standard] Long_Life")
+        # Go S: also fast charging. On one of them the owner has it on, and it must be on again when an app lets go.
+        self.put(f"{self.bat}/charge_types", "[Fast] Standard Long_Life" if self.code == "83Q2" else
+                 "Fast [Standard] Long_Life" if go_s else "[Standard] Long_Life")
         self._led("go_s:rgb:joystick_rings" if go_s else "go:rgb:joystick_rings", "red green blue", "36 34 153", 100,
                   enabled="true", mode="dynamic", profile="1", effect="rainbow", speed="50",
                   effect_index="monocolor breathe chroma rainbow", speed_range="0-100")
@@ -245,7 +276,8 @@ class Kernel:
         self.put(f"{self.bat}/charge_control_end_threshold", 100)
         if self.code in ASUS_LIMITS:
             self._rails("asus-armoury", ASUS_LIMITS[self.code]["ac" if self.plugged else "dc"])
-            self.asked = {"dc": ("15", "20", "25"), "ac": [str(hi) for _, hi in ASUS_LIMITS[self.code]["ac"]]}
+            self.asked = {"dc": [str(v) for v in ASUS_DEFAULT[self.code]], "ac": [str(hi) for _, hi in ASUS_LIMITS[self.code]["ac"]]}
+            self._asus_files("ac" if self.plugged else "dc")
             self._stock()
         else:
             self._rails("asus-armoury", ((7, 20), (13, 25), (15, 30)))
@@ -262,6 +294,12 @@ class Kernel:
         self._usb("0b05", "1abe" if self.code == "RC71L" else "1b4c", btn_m1__remap="KB_M1", btn_m2__remap="KB_M2",
                   vibration_intensity="100 100", gamepad_mode="1", mcu_version="0")
         self._raw_node()
+
+    def _asus_files(self, which):
+        for n, (rail, (lo, hi)) in enumerate(zip(RAILS, ASUS_LIMITS[self.code][which])):
+            for k, v in (("min", lo), ("max", hi), ("default", hi if which == "ac" else ASUS_DEFAULT[self.code][n])):
+                self.put(f"{self.attrs}/{rail}/{k}_value", v, ro=True)
+            self.put(f"{self.attrs}/{rail}/current_value", self.asked[which][n])
 
     def _raw_node(self):
         """The ROG Ally's controller also takes commands directly, see feature()."""
@@ -291,6 +329,11 @@ class Kernel:
             (r["mode"], r["color"]), r["by"] = r["next"], "command"
         elif d[1:4] == bytes([0xD1, 0x08, 0x0C]):
             r["mode"], r["color"], r["by"] = 0, tuple(d[4:7]), "command"
+            self._x20_half(any(r["color"]))
+
+    def _x20_half(self, lit):
+        if self.code == "RC74XA" and lit:
+            self.led_notes.append("light: a still color sent the driver's way, the right ring of the X20 stays dark")
 
     def _msi(self):
         self._profile("msi-wmi-platform", "low-power balanced balanced-performance performance" +
@@ -383,7 +426,9 @@ class Kernel:
                 if name in self.taken and folder in self.taken and value != self.get(path):
                     return self.get(path)       # dropped, and nobody says so
                 self.taken |= {name, folder}
-            if self.chip and self.maker != "msi":
+            if self.watts == "unreadable":
+                no(errno.ENODEV)
+            if self.chip and self.maker != "msi" and self.watts != "ignored":
                 self.chip[RAILS.index(folder.rsplit("/", 1)[1])] = int(value)
         elif name in ("power1_cap", "power2_cap"):
             if not value.isdecimal() or not int(self.get(path + "_min")) <= int(value) <= int(self.get(path + "_max")):
@@ -395,9 +440,10 @@ class Kernel:
             if self.get(f"{folder}/type") == "Processor" and self.get("/sys/devices/system/cpu/cpufreq/boost") == "1":
                 self.slow_cores.discard(folder)
         elif name == "charge_types":
-            if value not in ("Standard", "Long_Life"):
+            types = self.get(f"{folder}/{name}").replace("[", "").replace("]", "").split()
+            if value not in types:
                 no(errno.EINVAL)
-            return " ".join(f"[{t}]" if t == value else t for t in ("Standard", "Long_Life"))
+            return " ".join(f"[{t}]" if t == value else t for t in types)
         elif name in ("charge_control_end_threshold", "max_battery_charge_level"):
             if not value.isdecimal() or int(value) > 100:
                 no(errno.EINVAL)
@@ -416,6 +462,7 @@ class Kernel:
                 self.put(f"{folder}/effect", "monocolor")
             if self.maker == "asus" and not self.lights_cut:
                 tops = [0xFFFFFF] * 4
+            self._x20_half(any(int(p) for p in parts))
             return " ".join(str(min(int(v), int(t))) for v, t in zip(parts, tops))
         elif name == "brightness" and self.get(f"{folder}/max_brightness"):
             if not value.isdecimal():
@@ -460,8 +507,12 @@ class Kernel:
             self.watts_of[was] = self.chip_or_files()
         if mode == "custom" and not self.low:
             self.chip = [int(v) for v in self.watts_of.get(mode, self.chip)]
-        for r, v in zip(RAILS, self.chip):
-            self.put(f"{self.attrs}/{r}/current_value", v)
+        self._show_chip()
+
+    def _show_chip(self):
+        if self.watts != "missing":
+            for r, v in zip(RAILS, self.chip):
+                self.put(f"{self.attrs}/{r}/current_value", v)
 
     def chip_or_files(self):
         return [self.get(f"{self.attrs}/{r}/current_value") for r in RAILS]
@@ -554,14 +605,11 @@ class Kernel:
         if self.maker == "lenovo":
             self.chip = self._lenovo_stock(self.get(f"{PP}/profile"))
             if self.get(f"{PP}/profile") != "custom" and not self.one_memory:
-                for r, v in zip(RAILS, self.chip):
-                    self.put(f"{self.attrs}/{r}/current_value", v)
+                self._show_chip()
         if self.code in ASUS_LIMITS:
             which = "ac" if on else "dc"
-            for rail, (lo, hi), value in zip(RAILS, ASUS_LIMITS[self.code][which], self.asked[which]):
-                self.put(f"{self.attrs}/{rail}/min_value", lo, ro=True)
-                self.put(f"{self.attrs}/{rail}/max_value", hi, ro=True)
-                self.put(f"{self.attrs}/{rail}/current_value", value)
+            if self.watts != "missing":
+                self._asus_files(which)
             self._stock()
 
     def wake(self, slept=60):
@@ -580,6 +628,11 @@ class Kernel:
                 self._deck_fan(False)
             elif slept < 20:
                 self._deck_fan(True)
+
+    def play(self):
+        """A demanding game: the processor uses all the watts that it may."""
+        if self.chip and self.get(f"{self.gpu}/power1_average"):
+            self.put(f"{self.gpu}/power1_average", self.chip[0] * 10**6)
 
     def full_enough(self):
         """On the charger, but the battery is at its limit."""

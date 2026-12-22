@@ -8,7 +8,7 @@ import time
 import pytest
 
 from fakes import LED, commands, legion_go, put
-from glowy import colors as C, hw, looks, rumble, settings as cfg
+from glowy import colors as C, hw, looks, rings, rumble, settings as cfg
 from glowy.engine import Engine
 from glowy.pad import Pad
 from glowy.rings import Rings
@@ -378,23 +378,24 @@ def test_controllers_that_go_away_and_come_back(go):
 
 
 def test_a_light_that_is_still_starting_is_left_in_peace(go, monkeypatch):
-    """Controllers can lock up if they are spoken to before their driver is ready."""
+    """Controllers can lock up if they are spoken to before their driver is ready. After
+    waking they can even go and come back twice."""
     import shutil
-    monkeypatch.setattr(hw, "SETTLE_S", 0.15)
+    monkeypatch.setattr(hw, "SETTLE_S", 0.2)
+    go.rings.find(wait=True)
     go.set(color="#ff0000")
-    shutil.move(str(go.root) + LED, str(go.root / "away"))
+    for _ in range(2):
+        shutil.move(str(go.root) + LED, str(go.root / "away"))
+        go.e.tick(go.t)
+        shutil.move(str(go.root / "away"), str(go.root) + LED)
+        put(go.root, f"{LED}/brightness", "0")
+        n = len(go.s.writes)
+        assert go.e.tick(go.t) == 0.2 and go.e.problem is None and go.rings.met
+        time.sleep(0.05)
+        assert go.e.tick(go.t) == 0.2 and len(go.s.writes) == n
+    time.sleep(0.21)
     go.e.tick(go.t)
-    os.makedirs(go.root / "away/device")
-    shutil.move(str(go.root / "away"), str(go.root) + LED)
-    n = len(go.s.writes)
-    for _ in range(3):                       # there, but no driver yet
-        assert go.e.tick(go.t) == 0.15 and go.e.problem is None and go.rings.met
-        time.sleep(0.1)
-    put(go.root, f"{LED}/device/driver/x", "")
-    assert go.e.tick(go.t) == 0.15 and len(go.s.writes) == n
-    time.sleep(0.16)
-    go.e.tick(go.t)
-    assert len(go.s.writes) > n and go.s.color() == (100, 0, 0)
+    assert go.s.color() == (100, 0, 0) and go.s.light()["brightness"] == "100"
 
 
 def test_the_old_lights_come_back_even_right_after_a_start(go, monkeypatch):
@@ -405,10 +406,30 @@ def test_the_old_lights_come_back_even_right_after_a_start(go, monkeypatch):
     assert go.rings.give_back() and go.s.color() == (10, 20, 30)
 
 
-def test_steam_may_fade_the_lights_before_sleep_but_not_for_good(go):
+def test_no_light_during_steam_s_fade_is_not_remembered(go, monkeypatch):
+    monkeypatch.setattr(rings, "FADE_S", 0.2)
+    put(go.root, f"{LED}/brightness", "0")
+    go.s.profiles["3"]["brightness"] = "0"
+    go.set(color="#ff0000")
+    assert go.e.problem is None and not os.path.exists(go.rings.memory)
+    go.s.profiles["3"]["brightness"] = "19"              # that is where Steam ends up
+    go.run(0.1)
+    go.set(mode=None)
+    assert go.s.profiles["3"]["brightness"] == "19"
+    go.s.profiles["3"]["brightness"] = "0"
+    go.set(color="#ff0000")
+    time.sleep(0.21)
+    go.run(0.1)
+    assert go.s.light()["brightness"] == "100"           # it stayed at none, so that is how it was
+    go.set(mode=None)
+    assert go.s.profiles["3"]["brightness"] == "0"
+
+
+@pytest.mark.parametrize("to", ["0", "19"])
+def test_steam_may_fade_the_lights_before_sleep_but_not_for_good(go, to):
     go.set(color="#ff0000")
     go.run(3)
-    put(go.root, f"{LED}/brightness", "0")
+    put(go.root, f"{LED}/brightness", to)
     n = len(go.s.writes)
     go.run(1.9)
     assert len(go.s.writes) == n             # this can be the last second before sleep
@@ -431,6 +452,19 @@ def test_brightness_that_got_lost_is_noticed_by_asking_the_controllers(go):
     go.rings.state = None
     go.run(0.1)
     assert go.s.light()["brightness"] == "100" and not go.rings.forgotten()
+
+
+def test_controllers_that_round_the_brightness_are_not_argued_with(go):
+    real = go.s.read
+
+    def read(path):
+        if path == f"{LED}/effect" and real(f"{LED}/brightness") == "100":
+            put(go.root, f"{LED}/brightness", "98")
+        return real(path)
+    go.s.read = read
+    go.set(color="#ff0000")
+    go.run(60)
+    assert go.e.fixes == [] and go.e.problem is None
 
 
 def test_a_driver_that_refuses_is_reported(go):

@@ -133,7 +133,7 @@ function AddModal({ home, here, closeModal, close, done }: { home: string; here:
         <Styles />
         {step.at === "start" && (
           <>
-            <Focusable className="gl-picks" flow-children="horizontal">
+            <Focusable className="gl-picks" flow-children="row">
               <Card on={false} icon={<FaMobileAlt />} title={M.phone} text={M.phoneHelp} pick={() => run(phone)} />
               <Card on={false} icon={<FaDesktop />} title={M.device} text={M.deviceHelp} pick={() => run(device)} />
             </Focusable>

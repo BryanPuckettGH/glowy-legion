@@ -8,13 +8,16 @@
   "publish": {
     "tags": [
       "legion go",
+      "rog ally",
+      "msi claw",
+      "steam deck",
       "rgb",
       "lights",
       "buttons",
       "startup movie",
       "root"
     ],
-    "description": "Stick lights, back buttons and startup movies for the Legion Go.",
+    "description": "Stick lights, back buttons and startup movies for your handheld: Legion Go, ROG Ally, MSI Claw, Steam Deck and more.",
     "image": ""
   }
 }
