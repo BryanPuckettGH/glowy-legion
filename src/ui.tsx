@@ -21,14 +21,14 @@ export function Note({ children, warn }: { children: ReactNode; warn?: boolean }
 }
 
 /** Anything that can be pressed, with a finger or with A. */
-export const Tap = ({ className, style, press, children }: { className: string; style?: CSSProperties; press: () => void; children?: ReactNode }) => (
-  <Focusable className={className} style={style} onActivate={press} onClick={press}>
+export const Tap = ({ className, style, press, first, children }: { className: string; style?: CSSProperties; press: () => void; first?: boolean; children?: ReactNode }) => (
+  <Focusable className={className} style={style} onActivate={press} onClick={press} preferredFocus={first}>
     {children}
   </Focusable>
 );
 
-export const Press = ({ on, onPress, children }: { on?: boolean; onPress: () => void; children: ReactNode }) => (
-  <Tap className={`gl-press${on ? " on" : ""}`} press={onPress}>
+export const Press = ({ on, first, onPress, children }: { on?: boolean; first?: boolean; onPress: () => void; children: ReactNode }) => (
+  <Tap className={`gl-press${on ? " on" : ""}`} press={onPress} first={first}>
     {children}
   </Tap>
 );

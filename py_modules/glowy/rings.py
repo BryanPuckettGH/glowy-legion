@@ -45,6 +45,7 @@ class Lights:
     turned = None                              # a number if its rainbow has to be moved on by us
     trouble = "no_lights"                      # what to say when it does not work
     keep = ()                                  # the files that hold its state, in the order to put them back
+    ways = ("driver",)                         # the ways to them, the best one first; see check.py
 
     def __init__(self, sys_, memory, names=(), log=None):
         self.s, self.memory, self.names = sys_, memory, names
@@ -59,6 +60,11 @@ class Lights:
         self.faded = 0           # how many times in a row it was another one
         self.zero_at = None
         self.was = self.read_at = None           # the memory, and when that file was written
+        self.way = self.ways[0]
+
+    def go(self, way):
+        """Another way to them, which their owner saw working. An unknown one means the usual one."""
+        self.way = way if way in self.ways else self.ways[0]
 
     def _look(self):
         """The folder of the light, or None."""
@@ -200,7 +206,9 @@ class NoLights(Lights):
 class Rings(Lights):
     effects = tuple(EFFECTS)
 
-    def __init__(self, sys_, memory, write_raw, log=None, names=("go:rgb:joystick_rings",)):
+    def __init__(self, sys_, memory, write_raw, log=None, names=("go:rgb:joystick_rings",), direct=False):
+        if direct:
+            self.ways = ("driver", "direct")
         super().__init__(sys_, memory, names, log)
         self.raw = write_raw
         self.top = 255           # highest color value the driver takes
@@ -241,7 +249,7 @@ class Rings(Lights):
 
     def forgotten(self):
         """Without a profile the driver accepts every color and shows none (Bazzite issue 6340)."""
-        if not self.state or self.state[0] in ("dark", "sides"):
+        if not self.state or self.state[0] in ("dark", "sides") or self.way == "direct":
             return False
         if self._sure("enabled") == "false" or self._sure("profile") not in (str(PROFILE), "unsure"):
             return True
@@ -273,7 +281,7 @@ class Rings(Lights):
 
     def color(self, left, right=None):
         """Plain colors as (r, g, b), 0 to 255. `right` only if the sides can differ."""
-        if right is not None and right != left or self.state and self.state[0] == "sides":
+        if self.way == "direct" or right is not None and right != left or self.state and self.state[0] == "sides":
             return self._sides(left, right if right is not None else left)
         new = ("color", self._level(left))      # what the driver can tell apart, so nothing is sent twice
         if new == self.state:
@@ -292,6 +300,8 @@ class Rings(Lights):
         new = (name, rgb, speed, brightness)
         if new == self.state:
             return True
+        if self.way == "direct":
+            return self._direct(new, [side_color(side, name, rgb, round(brightness * 63 / 100), speed) for side in SIDES])
         if self.state and self.state[:3] == new[:3]:
             ok = self._set("brightness", brightness)      # the rest goes on as it is
             self.lit = str(brightness) if ok else None
@@ -303,6 +313,8 @@ class Rings(Lights):
     def dark(self):
         if self.state == ("dark",):
             return True
+        if self.way == "direct":
+            return self._direct(("dark",), [side_enable(side, False) for side in SIDES], False)
         ok = self._set("profile", PROFILE) and self._set("enabled", "false")
         self.sent = self.lit = None
         self.state = ("dark",) if ok else None
@@ -310,17 +322,18 @@ class Rings(Lights):
 
     def _sides(self, left, right):
         new = ("sides", left, right)
-        if new == self.state:
-            return True
         first = not (self.state and self.state[0] == "sides")
-        out = [side_color("left", "monocolor", left), side_color("right", "monocolor", right)]
+        return new == self.state or self._direct(new, [side_color("left", "monocolor", left), side_color("right", "monocolor", right)], first)
+
+    def _direct(self, new, messages, first=True):
+        """Straight to the controllers. `first`: they were doing something else until now."""
         if first:
-            out += [side_load("left"), side_load("right"), side_enable("left", True), side_enable("right", True)]
-        ok = all([self.raw(p) for p in out])
+            messages = messages + [side_load(side) for side in SIDES] + [side_enable(side, True) for side in SIDES]
+        ok = all([self.raw(m) for m in messages])
         self.sent = self.lit = None
         self.state = new if ok else None
         return ok
 
     def leave_sides(self):
-        if self.state and self.state[0] == "sides":
+        if self.way != "direct" and self.state and self.state[0] == "sides":
             self.state = None

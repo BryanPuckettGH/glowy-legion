@@ -1,5 +1,6 @@
 """Other plugins, and what the device calls itself. Based on Steamy Legion."""
 
+import glob
 import json
 import os
 import platform
@@ -44,6 +45,20 @@ def plugins(home):
             continue
         out[name] = _norm(name) not in off
     return out
+
+
+def noted(home, name, key):
+    """One choice from the settings of another plugin, or None."""
+    for f in glob.glob(os.path.join(glob.escape(home), "plugins", "*", "plugin.json")):
+        try:
+            with open(f, encoding="utf-8") as about:
+                if json.load(about)["name"] != name:
+                    continue
+            with open(os.path.join(home, "settings", f.split(os.sep)[-2], "settings.json"), encoding="utf-8") as settings:
+                return json.load(settings).get(key)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return None
 
 
 def rivals(s, installed):

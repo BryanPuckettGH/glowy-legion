@@ -289,7 +289,7 @@ def test_an_ally_with_an_added_driver_is_an_ordinary_light(tmp_path):
     rings = gear.make_rings(gear.of(devices.detect(s.read)), s, str(tmp_path / "before.json"), None)
     assert isinstance(rings, PlainRings) and rings.find() and rings.borrow() and rings.color(RED)
     assert led(k, "multi_intensity") == "255 0 0" and led(k, "effect") == "monocolor" and s.sent == []
-    assert "strobe" not in [gear.LOOKS[n] for n in gear.looks(gear.CODES["RC74XA"], rings.effects)]
+    assert "strobe" not in [gear.LOOKS[n] for n in gear.looks(gear.of(devices.detect(s.read)), rings.effects)]
 
 
 # ---------------------------------------------------------------- MSI Claw: every change is stored for good

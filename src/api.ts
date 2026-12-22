@@ -1,4 +1,5 @@
 import { callable } from "@decky/api";
+import type { Maker } from "./pickwindow";
 import type { Found } from "./updatewindow";
 
 export type Scope = "all" | "game";
@@ -66,7 +67,11 @@ export type Frame = {
 export type Kid = { on: boolean; locked: boolean; open_s: number; wait_s: number; forgot: boolean };
 /** The controllers' own settings. Which ones there are depends on the handheld. */
 export type Pad = Partial<Record<"rumble" | "rumble_style" | "touchpad" | "touchpad_rumble" | "strength" | "sleep_dark" | "auto_off", string>>;
-export type Device = { id: string | null; name: string | null; family: string | null; code: string | null; tested: boolean };
+export type Device = {
+  id: string | null; name: string | null; family: string | null; code: string | null; tested: boolean;
+  /** Picked in the list. `found` is what the app recognized by itself, `fits`: were parts of it found here? */
+  by_hand: boolean; found: string | null; fits: boolean;
+};
 /** What this handheld can do. The panel shows nothing else. */
 export type Can = {
   lights: boolean;
@@ -123,6 +128,14 @@ export type State = {
   sister: boolean | null;
   frame: Frame;
   kid: Kid;
+  /** What the short check found out here: does it work? */
+  check: Partial<Record<"lights" | "buttons" | "shake", boolean>>;
+  /** The known ways to do it, the usual one first. */
+  ways: Record<"lights" | "buttons", string[]>;
+  /** Nobody has read the welcome window on this handheld yet. */
+  welcome: boolean;
+  /** Steamy Legion has asked already whether this is the right handheld. */
+  asked: boolean;
 };
 export type Download = { error: string } | { error?: undefined; name: string; path: string; version: string; hash: string };
 export type Phone = { state: "closed" | "waiting" | "receiving" | "working" | "done" | "failed"; percent: number; url: string | null; kind: string | null };
@@ -169,5 +182,14 @@ export const api = {
   deleteBackup: callable<[place: string, name: string], boolean>("delete_backup"),
   kidUnlock: callable<[pin: string], Kid & { how: "open" | "wrong" | "wait" }>("unlock"),
   kidLock: callable<[], boolean>("lock"),
+  getMakers: callable<[], Maker[]>("get_makers"),
+  pickHandheld: callable<[id: string | null], boolean>("pick_handheld"),
+  welcomed: callable<[], boolean>("welcomed"),
+  checkLights: callable<[color: string, way: string], boolean>("check_lights"),
+  checkButtons: callable<[way: string], boolean>("check_buttons"),
+  checkHeard: callable<[], boolean>("check_heard"),
+  checkShake: callable<[], boolean>("check_shake"),
+  checkAnswer: callable<[part: string, ok: boolean, way: string | null], boolean>("check_answer"),
+  checkEnd: callable<[], boolean>("check_end"),
   shareReport: callable<[], { path: string | null; url: string | null }>("share_report"),
 };

@@ -1,10 +1,11 @@
 import { DropdownItem } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaMicrophone, FaSave, FaUndo } from "react-icons/fa";
+import { FaHandSparkles, FaMicrophone, FaSave, FaUndo } from "react-icons/fa";
 import { api, vibrates, type State } from "./api";
 import { openBackups } from "./backup";
 import { usePad } from "./buttons";
 import { OwnGames } from "./games";
+import { HandheldGroup, openWelcome, type Refresh } from "./handheld";
 import { HelpRow } from "./help";
 import { openSideTest } from "./lights";
 import { openMicTest } from "./mic";
@@ -15,7 +16,7 @@ import { Group, Item, Note, Row, Tabs, Toggle, type Act } from "./ui";
 
 const A = T.advanced;
 
-export function Advanced({ state, act, refresh }: { state: State; act: Act; refresh: () => void }) {
+export function Advanced({ state, act, refresh }: { state: State; act: Act; refresh: Refresh }) {
   const { can, extras, pad } = state;
   const reads = can.controls.includes("sleep_dark") || can.controls.includes("auto_off");
   useEffect(() => {
@@ -88,14 +89,18 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
       <Group title={A.groups.yours}>
         <OwnGames games={state.games} act={act} />
         <Row>
-          <Item opens icon={<FaSave size={14} color={ACCENT} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, refresh)} />
+          <Item opens icon={<FaSave size={14} color={ACCENT} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, () => void refresh())} />
           <Item icon={<FaUndo size={13} color={ACCENT} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(touched)} press={back} />
         </Row>
         {note && <Note>{note}</Note>}
       </Group>
+      <HandheldGroup state={state} act={act} refresh={refresh} />
       <Group title={A.groups.help}>
         {state.reconnect && <ReconnectRow state={state} act={act} />}
         <HelpRow />
+        <Row>
+          <Item opens icon={<FaHandSparkles size={14} color={ACCENT} />} title={T.welcome.again} press={() => void act(async () => openWelcome({ ...state, asked: false }, refresh))} />
+        </Row>
       </Group>
     </>
   );

@@ -1,7 +1,7 @@
 // Handhelds nobody has tried yet: saying so, and making it easy for their owners to help.
 import { ConfirmModal, Focusable, showModal } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaHeart, FaLifeRing } from "react-icons/fa";
+import { FaHeart, FaLifeRing, FaQuestionCircle } from "react-icons/fa";
 import { api, type State } from "./api";
 import { Code } from "./qr";
 import { T } from "./strings";
@@ -62,7 +62,7 @@ export function FirstOne({ state }: { state: State }) {
   const { device } = state;
   const key = SEEN + device.id;
   const [seen, setSeen] = useState(() => localStorage.getItem(key) !== null);
-  if (device.tested || seen || !device.name) return null;
+  if (device.tested || device.by_hand || seen || !device.name) return null;
   const done = () => {
     localStorage.setItem(key, "1");
     setSeen(true);
@@ -81,15 +81,17 @@ export function FirstOne({ state }: { state: State }) {
   );
 }
 
-/** On a handheld this app does not know at all. */
-export function Unknown() {
+/** On a handheld this app does not know at all, or when nothing of the picked one is there. */
+export function Unknown({ picked, pick }: { picked: string | null; pick: () => void }) {
+  const U = T.unknown;
   return (
     <Row>
       <div className="gl-first">
-        <b><FaHeart size={12} />{T.unknown.title}</b>
-        <span>{T.unknown.text}</span>
-        <Focusable className="gl-buttons">
-          <Press on onPress={openHelp}>{T.unknown.press}</Press>
+        <b><FaQuestionCircle size={13} />{picked ? U.unfit(picked) : U.title}</b>
+        <span>{picked ? U.unfitText : U.text}</span>
+        <Focusable className="gl-buttons" flow-children="row">
+          <Press on onPress={pick}>{U.pick}</Press>
+          <Press onPress={openHelp}>{U.press}</Press>
         </Focusable>
       </div>
     </Row>

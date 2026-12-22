@@ -45,6 +45,7 @@ class AllyRings(Lights):
     keep = ("brightness", "multi_intensity")
 
     def __init__(self, sys_, memory, usb, names, apart=True, log=None, clock=None):
+        self.ways = ("direct", "driver") if apart else ("direct",)
         super().__init__(sys_, memory, names, log)
         self.usb, self.apart, self.clock = usb, apart, clock or time.monotonic
         self.effects = ("rainbow",) if apart else ()       # with one color for both rings nothing can go round
@@ -52,6 +53,10 @@ class AllyRings(Lights):
         self.node = self.node_born = None
         self.direct = True
         self.wait_until = -1e9
+
+    def go(self, way):
+        super().go(way)
+        self.direct, self.wait_until = True, -1e9
 
     def find(self, wait=False):
         """Either way in is enough."""
@@ -115,7 +120,7 @@ class AllyRings(Lights):
             return True
         if self.clock() < self.wait_until:
             return False
-        ok = self.direct
+        ok = self.direct and self.way == "direct"
         if ok and not self.state:          # whatever it did before ends here
             ok = self._send(dimmer(3), whole(lights[0]), APPLY)
         if ok:

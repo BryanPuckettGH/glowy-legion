@@ -7,6 +7,7 @@ Only the original Legion Go was ever in anybody's hands while this was written.
 
 from dataclasses import dataclass, replace
 
+from . import hw
 from .controls import CONTROLS
 from .pad import BACK
 from .looks import LOOKS, REACTS
@@ -72,9 +73,9 @@ FAMILIES = {
 MODELS = {
     "go1": GO, "go2": GO_2,
     "ally": Gear("ally", ("ally:rgb:joystick_rings",), True, back=STEAM_BACK, reads="gamepad", rumble=("xbox", XBOX), usb=ALLY, controls="asus"),
+    # The newest one: its right stick goes dark when the two sides are named.
+    "xbox_ally_x20": Gear("ally", ("ally:rgb:joystick_rings",), back=STEAM_BACK, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus"),
 }
-# The newest Xbox Ally X: its right stick goes dark when the two sides are named.
-CODES = {"RC74XA": Gear("ally", ("ally:rgb:joystick_rings",), back=STEAM_BACK, reads="gamepad", rumble=("asus", ALLY), usb=ALLY, controls="asus")}
 
 
 def of(device):
@@ -82,8 +83,25 @@ def of(device):
     belong to SteamOS, so they are there on every one."""
     if not device["id"]:
         return NONE
-    by_code = next((g for code, g in CODES.items() if (device["code"] or "").startswith(code)), None)
-    return by_code or MODELS.get(device["id"]) or FAMILIES.get(device["family"], NONE)
+    return MODELS.get(device["id"]) or FAMILIES.get(device["family"], NONE)
+
+
+SHARED = ("go:rgb:joystick_rings",)       # lights of three makers have this name on Bazzite
+
+
+def for_picked(gear, s):
+    """(what a handheld that somebody picked by hand may do, was it found?) Its controllers have
+    to be there, or lights that only it has. So a wrong pick changes nothing, and an MSI Claw is
+    never taken for something that may draw moving pictures. The back buttons need no such
+    proof, because InputPlumber says itself whose they are. The direct commands of the original
+    Legion Go stay with one that says so itself: a Legion Go 2 has controllers of the same name."""
+    if not gear.lights and not gear.controls:
+        return gear, True
+    if gear is GO:
+        gear = GO_2
+    if gear.usb and hw.find_usb(s, gear.usb) or gear.rings == "plain" and any(s.glob(f"/sys/class/leds/{n}*") for n in gear.led if n not in SHARED):
+        return gear, True
+    return Gear(back=gear.back), False
 
 
 def looks(gear, effects):
@@ -156,4 +174,4 @@ def make_rings(gear, s, memory, write_raw, log=None):
         return AllyRings(s, memory, ALLY, gear.led, gear.sides is True, log)
     if gear.rings == "plain":
         return PlainRings(s, memory, gear.led, gear.calm, log)
-    return Rings(s, memory, write_raw, log, gear.led)
+    return Rings(s, memory, write_raw, log, gear.led, gear.remap)

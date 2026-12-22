@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.9.0",
+    "date": "2026-12-22",
+    "changes": [
+      "New: a welcome window. It says which handheld was found and where to find what. You can open it again under Advanced.",
+      "New: pick your handheld from a list if the app got it wrong or does not know it. A wrong pick breaks nothing, and Automatic takes you back.",
+      "New: a short check of lights, back buttons and vibration. It asks what you see and feel, tries a second way where one is known, and remembers what works on yours.",
+      "New: if something does not work, the check offers a report. It is sent only if you send it.",
+      "Your settings stay as they are."
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-22",
     "changes": [

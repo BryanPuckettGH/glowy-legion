@@ -1,0 +1,152 @@
+"""A handheld that is picked by hand, because the app does not recognize it or is wrong."""
+
+import asyncio
+import os
+
+import pytest
+
+from glowy import devices
+from test_handhelds import ALLY, CLAW, DARK, GO, GO_S, on, tracked          # noqa: F401  (on is a fixture)
+from test_plugin import app, run, until          # noqa: F401  (app is a fixture)
+
+RIGHT = {"83E1": "go1", "83N0": "go2", "83N6": "gos", "RC71L": "ally", "RC72LA": "ally_x", "RC73XA": "xbox_ally_x", "RC74XA": "xbox_ally_x20",
+         "MS-1T52": "claw_8", "OXP-APEX": "onexplayer_apex", "Galileo": "deck_oled", "G0A1W": "zotac_zone", "G1618-04": "gpd_win_4"}
+FAMILY = {code: next(i for i, group in enumerate((GO, GO_S, ALLY, CLAW, (code,))) if code in group) for code in RIGHT}
+
+
+@pytest.fixture(autouse=True)
+def settings(app):
+    os.makedirs(app[1].home / "homebrew/settings")
+
+
+def nameless(k):
+    """Somebody changed the BIOS, or the board was replaced."""
+    for name in ("sys_vendor", "product_name", "board_name", "board_vendor", "product_family"):
+        if k.get(f"/sys/class/dmi/id/{name}") is not None:
+            k.put(f"/sys/class/dmi/id/{name}", "To be filled by O.E.M.", ro=True)
+
+
+async def everything(p):
+    can = (await p.get_state())["can"]
+    for look in ("solid", "fire", "spin"):
+        await p.set_light({"mode": "look", "look": look, "color": "#ff0000"})
+        await asyncio.sleep(0.06)
+    await p.set_light({"mode": "react", "react": "battery"})
+    for name, value in {"rumble": "off", "strength": "50", "touchpad": "false", "auto_off": "15", "sleep_dark": "true"}.items():
+        await p.set_pad(name, value)
+    for b in ("Y1", "L4"):
+        await p.set_button(b, "a")
+    await p.side_test()
+    return can
+
+
+@pytest.mark.parametrize("code", RIGHT)
+def test_the_right_pick_gives_all_that_is_there(on, code):
+    k, s, go = on(code)
+
+    async def known(p):
+        return (await p.get_state())["can"]
+    can = go(known)
+    nameless(k)
+    before = {p: k.get(p) for p in tracked(k)}
+
+    async def job(p):
+        st = await p.get_state()
+        assert not st["supported"] and st["device"]["found"] is None and not st["can"]["lights"]
+        assert await p.pick_handheld(RIGHT[code])
+        st = await p.get_state()
+        assert st["supported"] and st["device"]["by_hand"] and st["device"]["fits"] and st["device"]["id"] == RIGHT[code] and not st["device"]["tested"]
+        if code == "83E1":                 # its direct commands stay with one that says itself what it is
+            assert st["can"] == {**can, "remap": False, "back": {}, "sides": False}
+        else:
+            assert st["can"] == can
+        if can["lights"]:
+            assert await p.set_light({"mode": "look", "look": "solid", "color": "#ff0000"})
+            assert await until(lambda: k.log or s.sent)
+        assert await p.pick_handheld(None)
+        assert not (await p.get_state())["supported"]
+        assert "picked" in (await p._report())[1]
+    go(job)
+    if code not in GO_S + GO:
+        assert {p: k.get(p) for p in tracked(k)} == before
+
+
+@pytest.mark.parametrize("bazzite", (False, True))
+@pytest.mark.parametrize("code", ["83E1", "83N6", "RC72LA", "MS-1T52", "OXP-APEX", "Galileo", "UNKNOWN"])
+def test_a_wrong_pick_changes_nothing(on, code, bazzite):
+    k, s, go = on(code, bazzite=bazzite)
+    if code in ("83E1", "MS-1T52"):        # one of them still knows its name, so the pick wins over it
+        nameless(k)
+
+    async def job(p):
+        for other, id_ in RIGHT.items():
+            if FAMILY[other] == FAMILY.get(code) and FAMILY[other] < 4 or other == code:
+                continue
+            assert await p.pick_handheld(id_)
+            st = await p.get_state()
+            assert st["device"]["id"] == id_ and st["device"]["fits"] == (other in DARK), (code, other)
+            can = await everything(p)
+            assert not can["lights"] and not can["controls"] and not can["missing"]
+        assert await p.pick_handheld(None)
+    go(job)
+    assert k.log == [] and s.sent == []
+
+
+def test_the_choice_of_the_other_app_counts_too(on, monkeypatch):
+    k, s, go = on("RC72LA")
+    nameless(k)
+    import main
+    monkeypatch.setattr(main, "WATCH_S", 0.1)
+
+    async def job(p):
+        await p.set_running_game(42, "Hades")
+        assert devices.Picked(main.os.path.join(main.decky.DECKY_HOME, "settings"), s.read).put("ally_x")
+        assert await until(lambda: p.supported and p.task and not p.starting_over.locked())
+        assert p.game == {"appid": 42, "name": "Hades"} and (await p.get_state())["can"]["lights"]
+        assert not await p.pick_handheld("toaster") and p.device["id"] == "ally_x"
+    go(job)
+
+
+def test_controllers_that_come_later(on, monkeypatch):
+    k, s, go = on("83N6")
+    nameless(k)
+    import main
+    from glowy import hw
+    monkeypatch.setattr(main, "WATCH_S", 0.1)
+    real, there = hw.find_usb, []
+    monkeypatch.setattr(hw, "find_usb", lambda *a: real(*a) if there else None)
+
+    async def job(p):
+        assert await p.pick_handheld("gos") and not p.fits
+        there.append(1)
+        assert await until(lambda: p.fits) and (await p.get_state())["can"]["lights"]
+    go(job)
+
+
+def test_stopping_in_the_middle(on):
+    """Decky ends the app while it starts again for another handheld: it must not come back."""
+    k, s, go = on("RC72LA")
+
+    async def job(p):
+        one = asyncio.create_task(p.pick_handheld("go2"))
+        await asyncio.sleep(0)
+        await p._unload()
+        await one
+        assert p.stopping and not p.engine.thread.is_alive()
+    go(job, stop=False)
+
+
+def test_kid_mode_locks_it(on):
+    from glowy.kidmode import KidMode
+    k, s, go = on("RC72LA")
+
+    async def job(p):
+        import decky
+        p.plugins = {"Steamy Legion": True}
+        kid = KidMode(decky.DECKY_HOME + "/settings")
+        kid.setup("2468")
+        kid.lock()
+        assert not await p.pick_handheld("go2") and p.device["id"] == "ally_x"
+        kid.forget()
+        p.plugins = {}
+    go(job)

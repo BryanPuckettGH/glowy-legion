@@ -208,6 +208,14 @@ const CSS = `
 .gl-progress { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin: 14px 0 6px; }
 .gl-progress > div { height: 100%; background: linear-gradient(90deg, #a78bfa, #f472b6); transition: width .3s; }
 .gl-big { font-size: 17px; font-weight: 700; }
+.gl-show { display: flex; align-items: center; justify-content: center; gap: 60px; min-height: 62px; margin: 8px 0; font-size: 34px; color: ${TEXT_DIM}; }
+.gl-show .now { color: var(--accent); animation: gl-shake .12s linear infinite; }
+@keyframes gl-shake { 0% { transform: translateX(-2px) rotate(-3deg); } 50% { transform: translateX(2px) rotate(3deg); } 100% { transform: translateX(-2px) rotate(-3deg); } }
+.gl-came { display: inline-flex; padding: 16px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.3); color: transparent; }
+.gl-came.on { border: 2px solid #7ee08a; color: #7ee08a; background: rgba(126,224,138,.14); }
+.gl-result { display: flex; align-items: center; gap: 12px; padding: 9px 12px; margin-bottom: 6px; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; font-size: 14px; font-weight: 600; }
+.gl-result span { flex: 1; }
+.gl-result small { font-size: 13px; font-weight: 400; color: ${TEXT_DIM}; }
 .gl-say { font-size: 14px; line-height: 1.45; }
 .gl-answer { min-height: 24px; margin-bottom: 8px; font-size: 15px; text-align: center; }
 .gl-clip { display: inline-block; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }

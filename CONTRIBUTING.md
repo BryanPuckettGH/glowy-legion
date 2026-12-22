@@ -43,6 +43,8 @@ Every word on the handheld is in `src/strings/`, one file for each language, and
 | `py_modules/glowy/devices.py` | Which handheld is this? The same file is in Steamy Legion |
 | `py_modules/glowy/gear.py` | What this app can do on each one |
 | `py_modules/glowy/hw.py`, `report.py` | Finding the hardware, and the report about it |
+| `src/pickwindow.tsx`, `handheld.tsx`, `welcomewindow.tsx` | Picking it by hand, and the first window. The list and the first window are the same in Steamy Legion |
+| `py_modules/glowy/check.py`, `src/check.tsx` | The short check: lights, back buttons, vibration |
 | **Lights** | |
 | `py_modules/glowy/engine.py` | Decides what the sticks show |
 | `py_modules/glowy/looks.py`, `options.py` | Every look and reaction with its settings, and the flash limit |

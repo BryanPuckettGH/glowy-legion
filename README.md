@@ -50,6 +50,10 @@ curl -fL https://raw.githubusercontent.com/BryanPuckettGH/glowy-legion/main/inst
 
 **Updates** show up at the top of the panel as an **Update** button. It opens a window with your version, the new one and what changed. Your settings are kept.
 
+**The first time you open it,** a window says which handheld it found, and where to find what. Is it the wrong one, or none? Pick yours from the list, also later under **Advanced**. The app still uses only what it really finds on the device, so a wrong pick breaks nothing, and **Automatic** takes you back. If Steamy Legion already asked, this app does not ask again.
+
+**A short check** comes next, if you like. The sticks light up, you press a button on the back, and the handheld shakes once. The app asks what you saw and felt. If something did not work, it tries a second way where one is known, and remembers what works on yours. If nothing helps, it offers you a report. Afterwards everything is as it was.
+
 **Is the Decky button gone?** Steam changed in December 2026. Update Steam and Decky; Decky has to be 4.0.0 or newer.
 
 ## What it does
@@ -99,14 +103,16 @@ The movie plays by itself at the next start. If you once picked another one in S
 - **The microphone is off** until you pick it or open its test. The sound is turned into four numbers on the device and dropped at once. Nothing is recorded or sent.
 - **No fast flashing.** The lights never flash more than three times a second, the limit considered safe for people with photosensitive epilepsy (WCAG 2.3.1). Rainbow, Spin and Breathe can run inside the controllers and are slower than that by design, but this was not measured.
 - **The phone page** exists only while its window is open, for ten minutes at most, on your own network, at an address with a random key.
-- **Reports** hold no names, games, serial numbers or addresses. You see the text before you send it.
+- **Reports** hold no names, games, serial numbers or addresses. You see the text before you send it, and nothing is sent by itself.
 - **Kid Mode** in Steamy Legion locks this app too, with the same PIN.
 
 It runs as root, because Linux lets nobody else change lights, vibration and buttons. It talks to the controllers partly through commands that are not official. Use it at your own risk.
 
 ## Something does not work?
 
-Open **Advanced**, then **Help and feedback**. Scan the code with a phone, copy the report, and paste it into [the form](https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml). Without a phone, the same report is a file on the desktop.
+Do the short check first: **Advanced**, then **Check what works**. It finds out what works on yours, and the report then says so.
+
+For a report open **Advanced**, then **Help and feedback**. Scan the code with a phone, copy the report, and paste it into [the form](https://github.com/BryanPuckettGH/glowy-legion/issues/new?template=handheld-report.yml). Without a phone, the same report is a file on the desktop.
 
 ## Say thanks
 

@@ -4,7 +4,7 @@ import copy
 import json
 import os
 
-from . import options
+from . import check, options
 from .colors import parse
 from .looks import LOOKS, MUSIC_STYLES, REACTS
 from .pad import BACK, JOBS
@@ -33,8 +33,10 @@ DEFAULTS = {
     # touched, originals: what has to go back one day. pad: the controller settings chosen here.
     "covers": {}, "touched": [], "originals": {}, "pad": {}, "movie": "steam",
     "held": False,           # did InputPlumber ever have the controllers here? See reconnect.py
+    "check": {},             # what works on this handheld, see check.py
+    "welcomed": None,        # the handheld on which the welcome window was read
 }
-THIS_DEVICE = ("touched", "originals", "held")      # never part of a backup
+THIS_DEVICE = ("touched", "originals", "held", "check", "welcomed")      # never part of a backup
 MICS = ("steam", "headset", "built_in")     # who chooses the microphone, see headset.py
 IDLE = (0, 1, 3, 5, 10, 15, 30)
 KEEP_COVERS = 200
@@ -125,7 +127,9 @@ def clean(raw):
     for k, v in EVERYWHERE.items():
         if isinstance(v, bool) and isinstance(raw.get(k), bool):
             s[k] = raw[k]
-    s["held"] = raw.get("held") is True
+    s["held"], s["check"] = raw.get("held") is True, check.clean(raw.get("check"))
+    if isinstance(raw.get("welcomed"), str):
+        s["welcomed"] = raw["welcomed"]
     if raw.get("idle_min") in IDLE and not isinstance(raw["idle_min"], bool):
         s["idle_min"] = raw["idle_min"]
     if raw.get("mic") in MICS:

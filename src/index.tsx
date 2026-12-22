@@ -10,6 +10,7 @@ import { BackButtons, PadSettings } from "./buttons";
 import { CoffeeCard } from "./coffee";
 import { sendCover } from "./covers";
 import { Favorites, Star } from "./favorites";
+import { openPick, openWelcome } from "./handheld";
 import { FirstOne, Unknown } from "./help";
 import { Hero } from "./hero";
 import { KidBanner, openPin } from "./kid";
@@ -20,6 +21,8 @@ import { T } from "./strings";
 import { ACCENT, Styles } from "./styles";
 import { Note, Row, Section, Tap, type Act } from "./ui";
 import { isOldPage, justUpdated, replaceOldPage, RestartPage, SafePage, useUpdate } from "./update";
+
+let greeting = false;       // the panel can be closed and opened again behind the welcome window
 
 function Content() {
   const [state, setState] = useState<State | null>(null);
@@ -33,8 +36,10 @@ function Content() {
     try {
       const s = await api.getState(shown.current);
       setState(s);
+      return s;
     } catch (e) {
       console.error("Glowy Legion: no state", e);
+      return null;
     }
   }, []);
   useEffect(() => {
@@ -42,6 +47,13 @@ function Content() {
     const timer = setInterval(() => void refresh(), 3000);
     return () => clearInterval(timer);
   }, [refresh, scope]);
+
+  const greet = state?.welcome && !state.kid.locked && !isOldPage(state.version);
+  useEffect(() => {
+    if (!greet || greeting) return;
+    greeting = true;
+    openWelcome(state, refresh);
+  }, [greet]);
 
   if (!state) return <PanelSection><Note>{T.loading}</Note></PanelSection>;
   if (isOldPage(state.version)) return <PanelSection><RestartPage text={T.update.oldPage} /></PanelSection>;
@@ -80,7 +92,7 @@ function Content() {
         <Row>
           <Hero state={state} />
         </Row>
-        {state.supported ? <FirstOne state={state} /> : <Unknown />}
+        {state.supported && device.fits ? <FirstOne state={state} /> : <Unknown picked={device.by_hand ? device.name : null} pick={() => void act(async () => openPick(state, again))} />}
         <div className={locked}>
           {(can.lights || can.remap) && <ScopeChoice state={state} show={setWantGame} act={act} />}
           {can.lights && <Favorites state={state} act={act} />}
@@ -116,7 +128,7 @@ function Content() {
             <MovieList state={state} act={act} />
           </Section>}
           <Section id="advanced" icon={<FaSlidersH />} title={T.advanced.title}>
-            <Advanced state={state} act={act} refresh={again} />
+            <Advanced state={state} act={act} refresh={refresh} />
           </Section>
         </div>
         {!update.available && update.ui}

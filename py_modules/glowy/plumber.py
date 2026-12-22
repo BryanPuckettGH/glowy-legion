@@ -21,6 +21,8 @@ from .reconnect import BUS, HOLDS, NAME
 FACE = "org.shadowblip.Input.CompositeDevice"
 # A gamepad that is plugged in can be in InputPlumber's hands too. Its buttons are not ours.
 HANDHELD = re.compile(r"legion go|\brog\b|msi claw|onexplayer|aokzoe|ayaneo|konkr|zotac|\bgpd\b|\bayn\b", re.I)
+SHAKES = "org.shadowblip.Output.ForceFeedback"
+SHAKE_S, STRENGTH = 0.8, "0.8"
 WAIT_S = 2             # Decky allows five seconds for giving everything back
 
 # How InputPlumber calls the buttons. Its x is North and its y is West, whatever they look like.
@@ -161,6 +163,19 @@ class Plumber:
                 out += self.before.pop(b, [])
         return out + [block(b, self.offers[b], jobs[b]) for b in self.offers if jobs.get(b)]
 
+    def shake(self):
+        """The handheld shakes once, by the same road that a game's vibration takes. False if it cannot be asked to."""
+        def say(*what):
+            return bool(self.path) and hw.run(*BUS, "call", NAME, self.path, SHAKES, *what, timeout=WAIT_S)
+        if not self.path:
+            self.look()
+        try:
+            ok = say("Rumble", "d", STRENGTH)
+            time.sleep(SHAKE_S if ok else 0)
+            return ok
+        finally:
+            say("Stop")
+
     @staticmethod
     def jobs(entries):
         return {m[1]: m[2] for m in map(OURS.match, entries) if m}
@@ -168,5 +183,6 @@ class Plumber:
     def describe(self):
         """For the report."""
         parts = split(self._profile() or "")
+        shakes = self.path and hw.ask(*BUS, "get-property", NAME, self.path, SHAKES, "Enabled", timeout=WAIT_S)
         return {"back buttons through it": bool(self.path), "device": self.name, "buttons": self.offers,
-                "jobs there": self.jobs(parts[1]) if parts else None}
+                "jobs there": self.jobs(parts[1]) if parts else None, "vibration there": shakes and shakes.strip()}

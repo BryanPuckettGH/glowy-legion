@@ -14,7 +14,7 @@ import time
 from collections import deque
 
 import decky
-from glowy import colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
+from glowy import check, colors, devices, gear, goodbye, hw, options, pages, report, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.cells import Cells
 from glowy.controls import OTHER, UNSURE, Controls
@@ -43,9 +43,7 @@ CELLS_S, PANEL_S = 60, 10      # how often the controllers' batteries are read w
 AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
 ASK_S = 1               # after InputPlumber was started again
 LATE_S = 7              # those of a ROG Ally come back at any time and give no sign, so once more
-SIDE_TEST = {"mode": "look", "look": "solid", "color": "#ff0000", "color_right": "#0000ff", "right_allowed": True,
-             "brightness": 100, "also_vibration": False, "also_battery": False, "also_hot": False,
-             "also_charger": False, "charge_glow": False, "idle_min": 0, "save_battery": False}
+SIDE_TEST = {**check.shown("#ff0000"), "color_right": "#0000ff", "right_allowed": True}
 
 
 def parents_only(refused):
@@ -65,14 +63,21 @@ def parents_only(refused):
 class Plugin:
     # ------------------------------------------------------------ start / stop
     async def _main(self):
-        self.events = deque(maxlen=200)
+        self.starting_over, self.events = asyncio.Lock(), deque(maxlen=200)
+        await self._start()
+
+    async def _start(self):
         self.s = hw.Sys(log=decky.logger.warning)
         self.info = system.device(self.s)
-        self.device = devices.detect(self.s.read)
-        self.gear = gear.of(self.device)
+        self.picked = devices.Picked(os.path.join(decky.DECKY_HOME, "settings"), self.s.read)
+        self.device = devices.detect(self.s.read, self.picked.get())
+        self.gear, self.fits = gear.of(self.device), True
+        if self.device["by_hand"]:
+            self.gear, self.fits = gear.for_picked(self.gear, self.s)
         self.supported = self.device["id"] is not None      # False: nobody has described it, so only what every handheld has
         self.controls = Controls(self.s, self.gear.controls, self.gear.usb)
         self.settings = cfg.load(SETTINGS)
+        self.model = self.info["model"] or "?"
         self.game = {"appid": None, "name": None}
         self.update = {"latest": None, "at": None}
         self.plugins, self.rivals = {}, []
@@ -83,6 +88,7 @@ class Plugin:
         self.backups = Backups(update.OURS, self.info["model"], HOME)
         self.phone = Phone(self.movies.incoming, self._from_phone, decky.logger.info)
         self.rings = gear.make_rings(self.gear, self.s, os.path.join(RUNTIME, "lights-before.json"), self.sender.send, decky.logger.warning)
+        self.rings.go(self._way("lights"))
         rumble = Rumble(self.s, decky.logger.info, *(self.gear.rumble or ()))
         reads = {"lenovo": Pad, "gamepad": Gamepad}.get(self.gear.reads)
         self.engine = Engine(self.s, self.rings, Listener(HOME, decky.logger.warning), rumble,
@@ -98,6 +104,8 @@ class Plugin:
         self.pad = {}                 # the controllers' own settings, as last read
         self.applied = {}             # back button jobs as last stored in the controllers
         self.buttons_ok = True
+        self.button_way = self._way("buttons")
+        self.trying = self.listening = None        # the jobs of the back buttons while they are being checked
         self.stopping = False
         self.buttons_lock, self.pad_lock = asyncio.Lock(), asyncio.Lock()
         self._event("started", version=VERSION, handheld=self.device["name"], **self.info)
@@ -120,8 +128,11 @@ class Plugin:
     async def _unload(self):
         """Decky allows five seconds. Lights and buttons go back to how they were, the
         choices stay saved. The startup movie stays too: it has to survive a restart."""
-        if not hasattr(self, "task"):          # it never started
-            return
+        if hasattr(self, "task"):              # or it never started
+            async with self.starting_over:
+                await self._stop()
+
+    async def _stop(self):
         self.stopping = True
         if self.task:
             self.task.cancel()
@@ -142,6 +153,41 @@ class Plugin:
         if hasattr(self, "task"):
             await self._pad_back()
             await asyncio.to_thread(self.movies.use, "steam")
+
+    async def _start_over(self):
+        """Another handheld was picked, here or in Steamy Legion: everything goes back, and starts
+        again for that one."""
+        async with self.starting_over:
+            if self.stopping or not self._other_choice():
+                return
+            game = self.game
+            await self._pad_back()
+            await self._stop()
+            await self._start()
+            self.game = game
+            self._configure()
+            await self._apply_buttons()
+
+    def _other_choice(self):
+        """Is it another handheld than at the start? Also when controllers turned up that a pick was waiting for."""
+        return self.picked.get() != (self.device["id"] if self.device["by_hand"] else None) or \
+            not self.fits and gear.for_picked(gear.of(self.device), self.s)[1]
+
+    @parents_only(False)
+    async def pick_handheld(self, id_=None):
+        """By hand, for one that is not recognized. None: the app finds out by itself again."""
+        if not await asyncio.to_thread(self.picked.put, id_):
+            return False
+        self._event("picked", handheld=id_)
+        self.settings["check"] = {}
+        self._save()
+        if self._other_choice():
+            await self._start_over()
+        return True
+
+    async def get_makers(self):
+        """Every handheld there is to pick from."""
+        return devices.makers()
 
     def _kid_mode(self):
         """Steamy Legion switches Kid Mode on and off. Without it nobody could, so then
@@ -196,7 +242,7 @@ class Plugin:
         return g[what]
 
     def _can(self):
-        return gear.can(self.gear, self.rings.effects, self.rings.met, self.plumber.sides())
+        return gear.can(self.gear, self.rings.effects, self.rings.met, None if self.button_way == "stored" else self.plumber.sides())
 
     def _sides(self):
         """Can the two sticks differ? The original has to be asked, see side_test."""
@@ -228,6 +274,9 @@ class Plugin:
                     self.reconnect.stir(time.monotonic())
                     if now:
                         await self._remind_controllers()
+                if self._other_choice():
+                    self.changing = asyncio.get_running_loop().create_task(self._start_over())      # which ends this one
+                    return
                 await self._microphone()
                 await self._cells()
                 await self._look_for_controllers()
@@ -306,16 +355,18 @@ class Plugin:
         if not self.gear.back:
             return
         async with self.buttons_lock:
-            wanted = self._in_use("buttons") if wanted is None else wanted
+            if wanted is None:
+                wanted = self._in_use("buttons") if self.trying is None else self.trying
             there = self.plumber.path is not None or await asyncio.to_thread(self.plumber.look)
+            stored = self.gear.remap and (there is False or bool(there) and self.button_way == "stored")
             if there:
-                self.buttons_ok = await asyncio.to_thread(self.plumber.give, wanted)
-                if self.settings["touched"] and await self._store_jobs({}):       # from an older version
+                self.buttons_ok = await asyncio.to_thread(self.plumber.give, {} if stored else wanted)
+                if not stored and self.settings["touched"] and await self._store_jobs({}):       # from an older version, or the check
                     self.settings["touched"] = []
                     self._save()
-            elif there is False and self.gear.remap:
+            if stored:
                 self.buttons_ok = await self._store_jobs(wanted)
-            else:
+            elif not there:
                 self.buttons_ok = not wanted
 
     async def _store_jobs(self, wanted):
@@ -371,7 +422,7 @@ class Plugin:
         can, shown = self._can(), self._shown_lights(scope)
         return {
             "version": VERSION, "supported": self.supported, "model": self.info["model"],
-            "device": self.device, "can": can,
+            "device": {**self.device, "fits": self.fits}, "can": can,
             "game": self.game, "scope": "game" if game else "all",
             "lights": gear.fit(shown, can), "favorite": self._favorite(shown),
             "favorites": [{"id": f["id"], "lights": gear.fit(f["lights"], can)} for f in s["favorites"]],
@@ -386,6 +437,9 @@ class Plugin:
             "has_cover": self._appid() in s["covers"],
             "pad": self.pad, "buttons_ok": self.buttons_ok, "rivals": self.rivals,
             "sister": self.plugins.get(update.SISTER), "frame": self._frame(),
+            "check": {part: done["ok"] for part, done in self._checked().items() if part in check.PARTS},
+            "ways": {"lights": list(self.rings.ways), "buttons": self._button_ways()},
+            "welcome": s["welcomed"] != self.model, "asked": s["welcomed"] != self.model and self.model == system.noted(decky.DECKY_HOME, update.SISTER, "welcomed"),
             "kid": self.kid.view() if self._kid_mode() else {"on": False, "locked": False, "open_s": 0, "wait_s": 0, "forgot": False},
         }
 
@@ -547,6 +601,87 @@ class Plugin:
     async def stop_side_test(self):
         self.engine.end_trial()
         self.engine.redo()
+        return True
+
+    # ------------------------------------------------------------ the short check, see check.py
+    def _checked(self):
+        """What was found out on this handheld."""
+        return self.settings["check"] if self.settings["check"].get("on") == self.model else {}
+
+    def _way(self, part):
+        """The one that worked, or None for the usual one."""
+        return self._checked().get(part, {}).get("way")
+
+    def _button_ways(self):
+        return (["plumber"] if self.plumber.offers else []) + (["stored"] if self.gear.remap else [])
+
+    @parents_only(False)
+    async def check_lights(self, color: str, way: str):
+        """The panel shows the same color, and asks again before it ends."""
+        show = check.shown(color)
+        if not show or not self._can()["lights"]:
+            return False
+        if way != self.rings.way:
+            self.rings.go(way)
+            self.engine.redo()
+        self.engine.try_out(show, check.SHOW_S)
+        return True
+
+    @parents_only(False)
+    async def check_buttons(self, way: str):
+        """Every back button gets the same job for a moment. False if that cannot be done."""
+        self.listening, self.button_way = None, way
+        self.trying = {b: check.JOB for some in self._can()["back"].values() for b in some}
+        await self._apply_buttons()
+        if not self.trying or not self.buttons_ok:
+            await self.check_end()
+            return False
+        self.listening = check.Listening(self.s)
+        asyncio.get_running_loop().create_task(self._listen(self.listening))
+        return True
+
+    async def _listen(self, ears):
+        while self.listening is ears and not self.stopping and await asyncio.to_thread(ears.look):
+            await asyncio.sleep(check.LISTEN_S)
+        ears.close()
+        if self.listening is ears and not self.stopping:       # nobody asks any more
+            await self.check_end()
+
+    async def check_heard(self):
+        """Did the job of a back button arrive?"""
+        return bool(self.listening and self.listening.asked())
+
+    @parents_only(False)
+    async def check_shake(self):
+        """False if it cannot be asked to from here. Then the panel asks Steam."""
+        async with self.buttons_lock:
+            return await asyncio.to_thread(self.plumber.shake)
+
+    @parents_only(False)
+    async def check_answer(self, part: str, ok: bool, way=None):
+        if part not in check.PARTS:
+            return False
+        self.settings["check"] = {**self._checked(), "on": self.model, part: {"ok": ok is True, "way": way if ok is True and isinstance(way, str) else None}}
+        self._save()
+        self._event("check", part=part, ok=ok, way=way)
+        await self.check_end()
+        return True
+
+    async def check_end(self):
+        """Everything as it was, in the way that is known to work."""
+        self.rings.go(self._way("lights"))
+        self.engine.end_trial()
+        self.engine.redo()
+        self.listening = None
+        if self.trying is not None or self.button_way != self._way("buttons"):
+            self.trying, self.button_way = None, self._way("buttons")
+            await self._apply_buttons()
+        return True
+
+    async def welcomed(self):
+        """The welcome window was read. It comes back on another handheld only."""
+        self.settings["welcomed"] = self.model
+        self._save()
         return True
 
     async def read_pad(self):
@@ -758,10 +893,12 @@ class Plugin:
 
     async def _report(self):
         s = self.settings
-        data = {"device": {**self.info, "app": VERSION, "taken for": self.device["name"] or "unknown", "code": self.device["code"]},
+        data = {"device": {**self.info, "app": VERSION, "taken for": self.device["name"] or "unknown", "code": self.device["code"],
+                           **({"picked by hand": True, "found by itself": self.device["found"], "controllers found": self.fits} if self.device["by_hand"] else {})},
                 "what it offers": self._can(),
                 "now": {**self._frame(), "sides_differ": s["sides"], "buttons_ok": self.buttons_ok,
                         "temperature": self.engine.temp, "battery": self.engine.pct, "plugged_in": self.engine.plugged},
+                "the check": {k: v if k == "on" else f"{'works' if v['ok'] else 'does not work'}, {v['way']}" for k, v in self._checked().items()},
                 "choices": self._in_use("lights"), "back buttons": self._in_use("buttons"),
                 "always": {k: s[k] for k in cfg.EVERYWHERE}, "controller settings": await self.read_pad(),
                 "startup movie": {"choice": "own" if s["movie"].startswith(MINE) else s["movie"], "own movies": len(self.movies.own())},
