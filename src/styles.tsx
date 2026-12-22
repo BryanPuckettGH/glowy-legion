@@ -205,9 +205,9 @@ const CSS = `
 .gl-clip { display: inline-block; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .gl-favorites { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 4px; }
 .gl-favorite { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 10px; background: ${CARD_BG}; border: 1px solid ${CARD_BORDER}; }
-.gl-favorite > span { display: inline-flex; }
-.gl-favorite .gl-ring { width: 26px; height: 26px; }
-.gl-favorite-icon { font-size: 18px; }
+.gl-preview { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; }
+.gl-preview .gl-ring { width: 26px; height: 26px; }
+.gl-preview-icon { display: inline-flex; font-size: 18px; }
 .gl-favorite.on { background: var(--accent-soft); border-color: var(--accent); }
 .gl-favorite.gpfocus, .gl-favorite:hover { outline: 2px solid #fff; }
 .gl-links { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }

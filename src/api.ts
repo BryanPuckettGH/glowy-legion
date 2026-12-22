@@ -82,6 +82,8 @@ export type Can = {
   controls: (keyof Pad)[];
   detach: boolean;
 };
+/** A game with lights or buttons of its own. */
+export type OwnGame = { appid: string; name: string; lights: Lights | null; buttons: boolean };
 export type State = {
   version: string;
   supported: boolean;
@@ -97,6 +99,7 @@ export type State = {
   favorite: string | null;
   buttons: Record<string, string>;
   own: { lights: boolean; buttons: boolean };
+  games: OwnGame[];
   extras: Extras;
   home: string;
   headset: { state: "off" | "ready" | "other" | "none" | "failed" | "no_sound"; name: string | null };
@@ -125,6 +128,7 @@ export const api = {
   keepFavorite: callable<[scope: Scope], boolean>("keep_favorite"),
   useFavorite: callable<[id: string, scope: Scope], boolean>("use_favorite"),
   dropFavorite: callable<[id: string], boolean>("drop_favorite"),
+  forgetGame: callable<[appid: string], boolean>("forget_game"),
   setButton: callable<[button: string, job: string | null, scope: Scope], boolean>("set_button"),
   likeEveryGame: callable<[what: "lights" | "buttons"], boolean>("like_every_game"),
   setExtra: callable<[name: keyof Extras, value: boolean | number | string], boolean>("set_extra"),

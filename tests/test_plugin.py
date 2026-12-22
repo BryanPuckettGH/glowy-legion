@@ -137,6 +137,10 @@ def test_games_have_their_own(app):
         assert await until(lambda: s.color() == (100, 0, 0))
         await p.like_every_game("buttons")
         assert p.settings["games"] == {}
+        await p.set_light({"color": "#00ff00"}, "game")
+        await p.set_running_game(None, None)
+        assert [(g["appid"], g["name"], g["lights"]["color"], g["buttons"]) for g in (await p.get_state())["games"]] == [("42", "Hades", "#00ff00", False)]
+        assert not await p.forget_game("43") and await p.forget_game("42") and (await p.get_state())["games"] == []
     run(app, job)
     jobs = [(c[4], c[5], c[6]) for c in commands(s.root)]
     assert jobs[0] == (3, 0x1C, 0x12) and jobs[-1] == (3, 0x1C, 0)

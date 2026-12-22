@@ -325,6 +325,8 @@ class Plugin:
             "favorites": [{"id": f["id"], "lights": gear.fit(f["lights"], can)} for f in s["favorites"]],
             "options": {k: options.of((s if own["lights"] is None else own)["lights"]["opts"], k) for k in options.OPTIONS},
             "buttons": s["buttons"] if own["buttons"] is None else own["buttons"],
+            "games": [{"appid": k, "name": g["name"], "lights": g["lights"] and gear.fit(g["lights"], can), "buttons": g["buttons"] is not None}
+                      for k, g in sorted(s["games"].items(), key=lambda x: x[1]["name"].lower())],
             "own": {k: self._own(k) is not None for k in ("lights", "buttons")},
             "extras": {**{k: s[k] for k in cfg.EVERYWHERE}, "headset_mic": s["mic"] == "headset"},      # older pages read the last one
             "home": HOME, "headset": self.headset.now,
@@ -423,10 +425,22 @@ class Plugin:
         if g and what in ("lights", "buttons"):
             g[what] = None
             if g["lights"] is None and g["buttons"] is None:
-                del self.settings["games"][self._appid()]
+                return await self._forget(self._appid())
             self._save()
             self._configure()
             await self._apply_buttons()
+        return True
+
+    @parents_only(False)
+    async def forget_game(self, appid: str):
+        return str(appid) in self.settings["games"] and await self._forget(str(appid))
+
+    async def _forget(self, appid):
+        """That game does what every other one does."""
+        del self.settings["games"][appid]
+        self._save()
+        self._configure()
+        await self._apply_buttons()
         return True
 
     @parents_only(False)

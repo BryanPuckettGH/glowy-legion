@@ -4,6 +4,7 @@ import { FaMicrophone, FaSave, FaUndo } from "react-icons/fa";
 import { api, type State } from "./api";
 import { openBackups } from "./backup";
 import { usePad } from "./buttons";
+import { OwnGames } from "./games";
 import { HelpRow } from "./help";
 import { openSideTest } from "./lights";
 import { openMicTest } from "./mic";
@@ -81,6 +82,7 @@ export function Advanced({ state, act, refresh }: { state: State; act: Act; refr
         </Row>
       </Group>
       <Group title={A.groups.yours}>
+        <OwnGames games={state.games} act={act} />
         <Row>
           <Item opens icon={<FaSave size={14} color={ACCENT} />} title={T.backup.open} text={T.backup.openHelp} press={() => openBackups(state.kid.locked, refresh)} />
           <Item icon={<FaUndo size={13} color={ACCENT} />} title={sure ? A.putBackSure : A.putBack} text={A.putBackHelp(can.lights, can.remap || can.controls.length > 0)} press={back} />

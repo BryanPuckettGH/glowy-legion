@@ -42,6 +42,14 @@ export const T = {
     like: "Same as every game again",
   },
 
+  games: {
+    title: "Games with their own settings",
+    count: (n: number) => (n === 1 ? "1 game" : `${n} games`),
+    help: "Pick one to let it follow every other game again.",
+    none: "No game has its own settings now.",
+    nameless: "A game without a name",
+  },
+
   main: {
     title: "What should the lights do?",
     list: [["look", "Pick a look"], ["react", "React"], ["dark", "Off"]] as ["look" | "react" | "dark", string][],

@@ -14,7 +14,7 @@ export const ICONS: Record<string, ReactNode> = {
   battery: <FaBatteryThreeQuarters />, temperature: <FaThermometerHalf />,
 };
 const NAMES: Record<string, string> = Object.fromEntries([...T.looks, ...T.reacts]);
-export const nameOf = (l: Lights) => NAMES[l.mode === "react" ? l.react : l.look] ?? "";
+export const nameOf = (l: Lights) => (l.mode === "dark" ? T.status.dark[0] : l.mode ? NAMES[l.mode === "react" ? l.react : l.look] : T.main.leave) ?? "";
 const ONE = ["solid", "breathe", "duo", "heartbeat", "stars"];      // looks in a color of one's own
 const TWO = ["duo", "stars"];
 
