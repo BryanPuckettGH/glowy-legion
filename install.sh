@@ -3,13 +3,15 @@
 #   bash install.sh                 downloads the latest zip
 #   bash install.sh GlowyLights.zip   uses a zip you already have
 set -euo pipefail
-URL="https://github.com/BryanPuckettGH/glowy-lights/raw/main/download/GlowyLights.zip"
+# The file of the latest release, because GitHub counts those downloads. The same zip is on main, in case that one is not there.
+URL="https://github.com/BryanPuckettGH/glowy-lights/releases/latest/download/GlowyLights.zip"
+SPARE="https://github.com/BryanPuckettGH/glowy-lights/raw/main/download/GlowyLights.zip"
 PLUGINS="$HOME/homebrew/plugins"
 [ "$EUID" -ne 0 ] || { echo "Run this without sudo. It asks for your password itself."; exit 1; }
 [ -d "$PLUGINS" ] || { echo "Decky Loader is not installed: $PLUGINS is missing."; exit 1; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-if [ $# -gt 0 ]; then cp "$1" "$TMP/p.zip"; else curl -fL "$URL" -o "$TMP/p.zip"; fi
+if [ $# -gt 0 ]; then cp "$1" "$TMP/p.zip"; else curl -fL "$URL" -o "$TMP/p.zip" || curl -fL "$SPARE" -o "$TMP/p.zip"; fi
 python3 -m zipfile -e "$TMP/p.zip" "$TMP/x"
 [ -f "$TMP/x/Glowy Lights/main.py" ] || { echo "That zip is not Glowy Lights."; exit 1; }
 sudo -v

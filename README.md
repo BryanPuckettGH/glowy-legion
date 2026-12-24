@@ -40,7 +40,7 @@ You need Decky Loader. Turn off other apps for lights in Decky first, for exampl
 
 **From the zip**
 
-1. Download `GlowyLights.zip` on the handheld: open [download/GlowyLights.zip](download/GlowyLights.zip) and press the download button.
+1. On the handheld, download [GlowyLights.zip](https://github.com/BryanPuckettGH/glowy-lights/releases/latest/download/GlowyLights.zip). Do not unzip it.
 2. In Game Mode open Decky, go to its settings, General, and turn on Developer mode.
 3. In the new Developer tab choose **Install Plugin from ZIP File** and pick the file.
 
