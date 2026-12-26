@@ -14,7 +14,7 @@ import time
 from collections import deque
 
 import decky
-from glowy import check, colors, devices, gear, goodbye, handover, hw, options, pages, rename, report, settings as cfg, system, update
+from glowy import check, colors, counter, devices, gear, goodbye, handover, hw, options, pages, rename, report, settings as cfg, system, update
 from glowy.backups import Backups
 from glowy.cells import Cells
 from glowy.controls import OTHER, UNSURE, Controls
@@ -38,6 +38,7 @@ HOME = decky.DECKY_USER_HOME
 VERSION = getattr(decky, "DECKY_PLUGIN_VERSION", "?")
 UPDATE_EVERY_S = 6 * 3600
 WATCH_S = 5
+COUNT_AGAIN_S = 3600    # how often it is tried to count the model, without internet
 LOOK_AGAIN = 12         # times that, until the back buttons are looked at again
 CELLS_S, PANEL_S = 60, 10      # how often the controllers' batteries are read while the panel is closed; how long it counts as open
 AGAIN_S = (1.5, 4)      # after waking the controllers can go and come back twice within four seconds
@@ -107,6 +108,7 @@ class Plugin:
         self.cells = Cells(self.s, decky.logger.info)
         self.engine.cells_low = self.cells.low
         self.cells_at = self.seen_at = -1e9
+        self._ask_steamy()
         self._controllers()
         self.headset = Headset(HOME, os.path.join(self.runtime, "headset-before.json"), decky.logger.info)
         self.ears = Listener(HOME, decky.logger.warning)      # only for the microphone test
@@ -341,13 +343,27 @@ class Plugin:
                     await self._look_after_buttons()
                 if n % 6 == 0:
                     self.plugins = await asyncio.to_thread(rename.installed, decky.DECKY_HOME)
+                    self._ask_steamy()
                     self.rivals = await asyncio.to_thread(system.rivals, self.s, self.plugins)
+                if n % (COUNT_AGAIN_S // WATCH_S) == LOOK_AGAIN:
+                    self.counting = asyncio.get_running_loop().create_task(self._count())      # not awaited: the internet can be slow
                 n += 1
             except asyncio.CancelledError:
                 raise
             except Exception:
                 decky.logger.exception("watch error")
             await asyncio.sleep(WATCH_S)
+
+    def _ask_steamy(self):
+        """Does Steamy Power warn of an empty battery? Then the lights go with its window, see alarm.py."""
+        self.engine.alarm.steamy = self._there(STEAMY) is True and system.says(decky.DECKY_HOME, STEAMY.name, "battery_warning") is True
+
+    async def _count(self):
+        """Tells how many handhelds of each model have this app, see counter.py. Once, ever."""
+        if self.settings["counted"] or not await asyncio.to_thread(counter.count, self.device["id"]):
+            return
+        self.settings["counted"] = True
+        self._save()
 
     async def _cells(self):
         """The controllers' own batteries, while somebody looks or wants to be told."""

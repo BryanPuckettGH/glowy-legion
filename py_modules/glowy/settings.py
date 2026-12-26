@@ -22,7 +22,7 @@ LIGHTS = {
 }
 RANGES = {"speed": (1, 100), "brightness": (5, 100), "sense": (0, 100)}
 EVERYWHERE = {
-    "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "also_cells": False, "charge_glow": False,
+    "also_vibration": False, "also_battery": False, "also_hot": False, "also_charger": False, "also_cells": False, "charge_glow": False, "flash_empty": True,
     "save_battery": False, "idle_min": 0, "mic": "steam", "reconnect": True,
 }
 MOST_FAVORITES = 6
@@ -33,11 +33,12 @@ DEFAULTS = {
     # touched, originals: what has to go back one day. pad: the controller settings chosen here.
     "covers": {}, "touched": [], "originals": {}, "pad": {}, "movie": "steam",
     "held": False,           # did InputPlumber ever have the controllers here? See reconnect.py
+    "counted": False,        # see counter.py
     "check": {},             # what works on this handheld, see check.py
     "welcomed": None,        # the handheld on which the welcome window was read
     "moved": None,           # what Remappy Buttons took over, see handover.py
 }
-THIS_DEVICE = ("touched", "originals", "held", "check", "welcomed", "moved")      # never part of a backup
+THIS_DEVICE = ("touched", "originals", "held", "check", "welcomed", "moved", "counted")      # never part of a backup
 MICS = ("steam", "headset", "built_in")     # who chooses the microphone, see headset.py
 IDLE = (0, 1, 3, 5, 10, 15, 30)
 KEEP_COVERS = 200
@@ -128,6 +129,7 @@ def clean(raw):
     for k, v in EVERYWHERE.items():
         if isinstance(v, bool) and isinstance(raw.get(k), bool):
             s[k] = raw[k]
+    s["counted"] = raw.get("counted") is True
     s["held"], s["check"] = raw.get("held") is True, check.clean(raw.get("check"))
     if isinstance(raw.get("welcomed"), str):
         s["welcomed"] = raw["welcomed"]

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.12.0",
+    "date": "2026-12-26",
+    "changes": [
+      "Happy holidays, everyone! My kids' handhelds kept dying without them noticing, so now the lights tell them.",
+      "At 5%, your controller lights flash red. You can turn it off under Light messages.",
+      "Have Steamy Power too? Update both, and you also get a big warning on the screen.",
+      "Based on feedback, AI will continue to be used at a bare minimum, and since my time is limited, I'm focusing on the devices people use the most. To help with that, once per installation, your device model will be sent to GitHub so I can optimize compatibility for those devices. Only the device model is sent and nothing else, so no name, no account, and no serial number.",
+      "Thank you for trying out my app, I really appreciate it. Want a feature? My email is in About: bryan@southflmedia.com. I'll be more than happy to look into it."
+    ]
+  },
+  {
     "version": "1.11.1",
     "date": "2026-12-22",
     "changes": [

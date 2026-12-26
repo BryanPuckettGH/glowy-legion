@@ -134,9 +134,9 @@ def extras(gear):
     if not gear or not gear.lights:
         return []
     if gear.calm:
-        return ["charge_glow", "save_battery"]
+        return ["flash_empty", "charge_glow", "save_battery"]
     return (["also_vibration"] if gear.rumble else []) + (["idle_min"] if gear.reads else []) + (["also_cells"] if gear.detach else []) + [
-        "charge_glow", "also_battery", "also_charger", "also_hot", "save_battery"]
+        "flash_empty", "charge_glow", "also_battery", "also_charger", "also_hot", "save_battery"]
 
 
 def can(gear, effects, found=True, back=None):

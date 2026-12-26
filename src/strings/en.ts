@@ -173,12 +173,13 @@ export const en = {
     list: [
       ["also_vibration", "Glow with the vibration", "Brighter when the game shakes"],
       ["charge_glow", "Show charging", "The color shows how full it is, also when the lights are off"],
+      ["flash_empty", "Flash red at 5%", "The battery is about to run out. With Steamy Power, together with its warning on the screen"],
       ["also_battery", "Battery almost empty", "Two slow red pulses from 15%, every 20 seconds"],
       ["also_cells", "Controller almost empty", "Two slow red pulses and a message on the screen, from 15%"],
       ["also_charger", "Charger plugged in", "Two green pulses"],
       ["also_hot", "Very hot", "Two orange pulses from 90°C"],
     ] as [keyof import("../api").Extras, string, string][],
-    needsLights: "These need the lights to be on. \"Show charging\" also works when they are off.",
+    needsLights: "These need the lights to be on. \"Flash red at 5%\" and \"Show charging\" also work when they are off.",
   },
 
   buttons: {
@@ -435,10 +436,12 @@ export const en = {
       mic: ["Heard in every game", "Pick the headset's microphone, or always the built-in one."],
     } as Record<string, [string, string]>,
     sister: "Made to go together",
+    contact: "Is there a feature you would like? Write to me:",
+    count: "Based on feedback, AI will continue to be used at a bare minimum, and since my time is limited, I'm focusing on the devices people use the most. To help with that, once per installation, your device model will be sent to GitHub so I can optimize compatibility for those devices. Only the device model is sent and nothing else, so no name, no account, and no serial number.",
     translated: "",
     thanks: "Free and open source, BSD 3-Clause license. Built on ideas and code from LegionGoRemapper by Aarron Lee and Legion of Fans by marcodifatta. Not made by Valve or by the maker of your handheld.",
   },
-  credit: { by: "Created by Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  credit: { by: "Created by Bryan Puckett", link: "github.com/BryanPuckettGH", mail: "bryan@southflmedia.com" },
   coffee: {
     title: "Buy me a coffee",
     text: "This app is free. To say thanks, point your phone's camera at the code.",

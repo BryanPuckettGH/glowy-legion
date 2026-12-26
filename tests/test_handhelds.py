@@ -367,7 +367,7 @@ def test_claw_offers_only_what_it_may(on):
     async def job(p):
         st = await p.get_state()
         assert st["can"]["looks"] == ["solid", "breathe", "cycle", "spin"] and st["can"]["reacts"] == ["battery", "cover", "daytime"]
-        assert st["can"]["extras"] == ["charge_glow", "save_battery"] and not st["can"]["drawn"]
+        assert st["can"]["extras"] == ["flash_empty", "charge_glow", "save_battery"] and not st["can"]["drawn"]
         assert not await p.set_light({"mode": "look", "look": "fire"}) and not await p.set_light({"mode": "react", "react": "music"})
         assert await p.set_light({"mode": "react"})         # then it is something the Claw can do
         assert (await p.get_state())["lights"]["react"] == "battery"

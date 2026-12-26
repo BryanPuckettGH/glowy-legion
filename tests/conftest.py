@@ -22,3 +22,10 @@ sys.modules["decky"] = decky
 from glowy import hw, rings  # noqa: E402
 
 hw.SETTLE_S = rings.FADE_S = 0          # nothing has to start up here; some tests set them
+
+from glowy import counter  # noqa: E402
+
+
+def no_internet(*args, **kw):
+    raise OSError("no test asks the internet")
+counter.count.__defaults__ = (no_internet,)

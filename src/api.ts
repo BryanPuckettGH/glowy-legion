@@ -45,6 +45,7 @@ export type Extras = {
   also_cells: boolean;
   also_charger: boolean;
   charge_glow: boolean;
+  flash_empty: boolean;
   save_battery: boolean;
   idle_min: number;
   mic: "steam" | "headset" | "built_in";

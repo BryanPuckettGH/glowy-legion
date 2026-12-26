@@ -19,7 +19,7 @@ SHOW_S = 8                 # a color, unless the next one comes first
 ASKING_S = 5               # the panel asks far more often than that
 LISTEN_S = 0.05
 QUIET = {"right_allowed": False, "color_right": None, "also_vibration": False, "also_battery": False, "also_hot": False, "also_cells": False,
-         "also_charger": False, "charge_glow": False, "idle_min": 0, "save_battery": False}
+         "also_charger": False, "charge_glow": False, "flash_empty": False, "idle_min": 0, "save_battery": False}
 
 
 def shown(color):

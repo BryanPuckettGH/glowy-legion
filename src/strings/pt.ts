@@ -172,12 +172,13 @@ export const pt: Strings = {
     list: [
       ["also_vibration", "Brilhar com a vibração", "Mais forte quando o jogo treme"],
       ["charge_glow", "Mostrar a carga", "A cor mostra quanto tem, também com as luzes apagadas"],
+      ["flash_empty", "Piscar em vermelho a 5%", "A bateria está prestes a acabar. Com o Steamy Power, junto com o aviso dele na tela"],
       ["also_battery", "Bateria quase vazia", "Dois pulsos vermelhos lentos a partir de 15%, a cada 20 segundos"],
       ["also_cells", "Controle quase sem bateria", "Dois pulsos vermelhos lentos e um aviso na tela, a partir de 15%"],
       ["also_charger", "Carregador ligado", "Dois pulsos verdes"],
       ["also_hot", "Muito quente", "Dois pulsos laranja a partir de 90 °C"],
     ],
-    needsLights: "Para isso, as luzes precisam estar acesas. \"Mostrar a carga\" funciona também com elas apagadas.",
+    needsLights: "Para isso, as luzes precisam estar acesas. \"Piscar em vermelho a 5%\" e \"Mostrar a carga\" funcionam também com elas apagadas.",
   },
 
   buttons: {
@@ -433,10 +434,12 @@ export const pt: Strings = {
       mic: ["Ouvido em todos os jogos", "Escolha o microfone do fone, ou sempre o embutido."],
     },
     sister: "Feitos um para o outro",
+    contact: "Gostaria de alguma função? Escreva para mim:",
+    count: "Com base nos comentários de vocês, a IA vai continuar sendo usada o mínimo possível e, como meu tempo é limitado, estou focando nos aparelhos mais usados. Para ajudar nisso, uma vez por instalação, o modelo do seu aparelho será enviado ao GitHub, para eu melhorar a compatibilidade com esses aparelhos. Só o modelo é enviado e mais nada: nem nome, nem conta, nem número de série.",
     translated: "Traduzido por computador. Algo soa estranho? Conte no GitHub.",
     thanks: "Grátis e de código aberto, licença BSD de 3 cláusulas. Baseado em ideias e código do LegionGoRemapper, de Aarron Lee, e do Legion of Fans, de marcodifatta. Não é feito pela Valve nem pelo fabricante do seu console.",
   },
-  credit: { by: "Criado por Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  credit: { by: "Criado por Bryan Puckett", link: "github.com/BryanPuckettGH", mail: "bryan@southflmedia.com" },
   coffee: {
     title: "Me pague um café",
     text: "Este app é grátis. Para agradecer, aponte a câmera do celular para o código.",

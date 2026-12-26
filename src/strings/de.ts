@@ -172,12 +172,13 @@ export const de: Strings = {
     list: [
       ["also_vibration", "Mit der Vibration leuchten", "Heller, wenn das Spiel rüttelt"],
       ["charge_glow", "Laden anzeigen", "Die Farbe zeigt, wie voll er ist, auch wenn die Lichter aus sind"],
+      ["flash_empty", "Rot blinken bei 5%", "Der Akku ist gleich leer. Mit Steamy Power zusammen mit der Warnung auf dem Bildschirm"],
       ["also_battery", "Akku fast leer", "Alle 20 Sekunden zweimal langsam rot, ab 15%"],
       ["also_cells", "Controller fast leer", "Zweimal langsam rot und eine Meldung auf dem Bildschirm, ab 15%"],
       ["also_charger", "Ladegerät angesteckt", "Zweimal grün"],
       ["also_hot", "Sehr heiß", "Zweimal orange, ab 90 °C"],
     ],
-    needsLights: "Dafür müssen die Lichter an sein. „Laden anzeigen“ geht auch, wenn sie aus sind.",
+    needsLights: "Dafür müssen die Lichter an sein. „Rot blinken bei 5%“ und „Laden anzeigen“ gehen auch, wenn sie aus sind.",
   },
 
   buttons: {
@@ -433,10 +434,12 @@ export const de: Strings = {
       mic: ["In jedem Spiel zu hören", "Wähle das Mikrofon des Headsets oder immer das eingebaute."],
     },
     sister: "Füreinander gemacht",
+    contact: "Du wünschst dir eine Funktion? Schreib mir:",
+    count: "Nach euren Rückmeldungen wird KI weiter nur so wenig wie möglich benutzt, und weil meine Zeit knapp ist, kümmere ich mich um die Geräte, die am meisten benutzt werden. Dafür wird einmal pro Installation dein Gerätemodell an GitHub gesendet, damit ich die App an diese Geräte besser anpassen kann. Gesendet wird nur das Gerätemodell und sonst nichts, also kein Name, kein Konto und keine Seriennummer.",
     translated: "Von einem Computer übersetzt. Klingt etwas komisch? Sag es uns auf GitHub.",
     thanks: "Kostenlos und quelloffen, BSD-3-Clause-Lizenz. Baut auf Ideen und Code von LegionGoRemapper von Aarron Lee und Legion of Fans von marcodifatta auf. Nicht von Valve oder vom Hersteller deines Handhelds.",
   },
-  credit: { by: "Erstellt von Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  credit: { by: "Erstellt von Bryan Puckett", link: "github.com/BryanPuckettGH", mail: "bryan@southflmedia.com" },
   coffee: {
     title: "Spendier mir einen Kaffee",
     text: "Diese App ist kostenlos. Wenn du Danke sagen willst, halte die Kamera deines Handys auf den Code.",

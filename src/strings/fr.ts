@@ -175,12 +175,13 @@ export const fr: Strings = {
     list: [
       ["also_vibration", "Briller avec la vibration", "Plus vif quand le jeu secoue"],
       ["charge_glow", "Montrer la charge", "La couleur montre le niveau, même quand les lumières sont éteintes"],
+      ["flash_empty", "Clignoter en rouge à 5 %", "La batterie est sur le point d'être vide. Avec Steamy Power, en même temps que son avertissement à l'écran"],
       ["also_battery", "Batterie presque vide", "Deux lentes pulsations rouges dès 15 %, toutes les 20 secondes"],
       ["also_cells", "Manette presque vide", "Deux lentes pulsations rouges et un message à l'écran, dès 15 %"],
       ["also_charger", "Chargeur branché", "Deux pulsations vertes"],
       ["also_hot", "Très chaud", "Deux pulsations orange dès 90 °C"],
     ],
-    needsLights: "Pour cela, les lumières doivent être allumées. « Montrer la charge » marche aussi quand elles sont éteintes.",
+    needsLights: "Pour cela, les lumières doivent être allumées. « Clignoter en rouge à 5 % » et « Montrer la charge » marchent aussi quand elles sont éteintes.",
   },
 
   buttons: {
@@ -436,10 +437,12 @@ export const fr: Strings = {
       mic: ["Entendu dans chaque jeu", "Choisis le micro du casque, ou toujours celui de la console."],
     },
     sister: "Faites pour aller ensemble",
+    contact: "Tu aimerais une fonction ? Écris-moi :",
+    count: "D'après vos retours, l'IA continuera d'être utilisée le moins possible et, comme mon temps est limité, je me concentre sur les appareils les plus utilisés. Pour m'y aider, le modèle de ton appareil sera envoyé à GitHub une fois par installation, afin que je puisse améliorer la compatibilité avec ces appareils. Seul le modèle est envoyé et rien d'autre : ni nom, ni compte, ni numéro de série.",
     translated: "Traduit par un ordinateur. Quelque chose sonne bizarre ? Dis-le-nous sur GitHub.",
     thanks: "Gratuit et open source, licence BSD à 3 clauses. S'appuie sur des idées et du code de LegionGoRemapper d'Aarron Lee et de Legion of Fans de marcodifatta. N'est pas faite par Valve ni par le fabricant de ta console.",
   },
-  credit: { by: "Créé par Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  credit: { by: "Créé par Bryan Puckett", link: "github.com/BryanPuckettGH", mail: "bryan@southflmedia.com" },
   coffee: {
     title: "Offre-moi un café",
     text: "Cette application est gratuite. Pour dire merci, vise le code avec l'appareil photo de ton téléphone.",

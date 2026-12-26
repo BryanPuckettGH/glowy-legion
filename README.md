@@ -74,6 +74,8 @@ The back buttons, the vibration and the touchpad have an app of their own now, [
 
 **Or let the lights react** to the sound of the game, the microphone, vibration, button presses, the direction of the sticks, the colors of the game's cover, the battery, the heat, or the time of day. Every look and reaction has its own settings, for example which color at which temperature.
 
+**A nearly empty battery you cannot miss:** at 5% the controller lights flash red, until the charger is in or half a minute has passed, and again with every percent less. With [Steamy Power](https://github.com/BryanPuckettGH/steamy-power) they flash together with its big warning on the screen. You can turn it off under Light messages.
+
 **Light messages** go on top: a glow with the vibration, the charge level while charging, a nearly empty battery, a nearly empty controller of the Legion Go or Legion Go 2, a plugged in charger, or a very hot device.
 
 **Startup movie.** Three come with it, or add your own from a GIF, a picture or a short video.
@@ -111,6 +113,7 @@ The movie plays by itself at the next start. If you once picked another one in S
 - **The microphone is off** until you pick it or open its test. The sound is turned into four numbers on the device and dropped at once. Nothing is recorded or sent.
 - **No fast flashing.** The lights never flash more than three times a second, the limit considered safe for people with photosensitive epilepsy (WCAG 2.3.1). Rainbow, Spin and Breathe can run inside the controllers and are slower than that by design, but this was not measured.
 - **The phone page** exists only while its window is open, for ten minutes at most, on your own network, at an address with a random key.
+- **One thing is sent, once per installation:** the model of your handheld, for example "Legion Go". That shows which handhelds to work on first. The app fetches a tiny file from GitHub that is named after the model, and GitHub counts how often. Updates are not counted. No name, no account and no serial number is sent. The code is in [counter.py](py_modules/glowy/counter.py).
 - **Reports** hold no names, games, serial numbers or addresses. You see the text before you send it, and nothing is sent by itself.
 - **Kid Mode** in Steamy Power locks this app too, with the same PIN.
 

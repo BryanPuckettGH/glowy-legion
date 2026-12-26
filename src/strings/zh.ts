@@ -172,12 +172,13 @@ export const zh: Strings = {
     list: [
       ["also_vibration", "随震动发光", "游戏震动时更亮"],
       ["charge_glow", "显示充电", "用颜色表示电量，灯光关闭时也会显示"],
+      ["flash_empty", "5% 时闪红光", "电池马上就没电了。装有 Steamy Power 时，会和屏幕上的警告一起出现"],
       ["also_battery", "电量不足", "低于 15% 时，每 20 秒慢慢闪两下红光"],
       ["also_cells", "手柄电量不足", "低于 15% 时，慢慢闪两下红光，屏幕上也会提示"],
       ["also_charger", "接上充电器", "闪两下绿光"],
       ["also_hot", "温度很高", "达到 90°C 时，闪两下橙光"],
     ],
-    needsLights: "这些需要灯光是打开的。“显示充电”在灯光关闭时也有效。",
+    needsLights: "这些需要灯光是打开的。“5% 时闪红光”和“显示充电”在灯光关闭时也有效。",
   },
 
   buttons: {
@@ -433,10 +434,12 @@ export const zh: Strings = {
       mic: ["每个游戏里都能听到你", "用耳机的麦克风，或者总是用内置的。"],
     },
     sister: "天生一对",
+    contact: "想要什么新功能？写信给我：",
+    count: "根据大家的反馈，AI 会继续尽量少用；而我的时间有限，所以会专注于大家用得最多的设备。为此，每次安装时会把你的设备型号发送给 GitHub 一次，方便我改进对这些设备的兼容性。只发送设备型号，别的都不发送：没有姓名，没有账号，也没有序列号。",
     translated: "由电脑翻译。哪里读着奇怪？请在 GitHub 上告诉我们。",
     thanks: "免费开源，BSD 三条款许可证。参考了 Aarron Lee 的 LegionGoRemapper 和 marcodifatta 的 Legion of Fans 的想法和代码。不是 Valve 或掌机厂商的产品。",
   },
-  credit: { by: "作者：Bryan Puckett", link: "github.com/BryanPuckettGH" },
+  credit: { by: "作者：Bryan Puckett", link: "github.com/BryanPuckettGH", mail: "bryan@southflmedia.com" },
   coffee: {
     title: "请我喝杯咖啡",
     text: "这个应用是免费的。想说声谢谢，就用手机相机对准二维码。",

@@ -74,6 +74,10 @@ function AboutModal({ state, closeModal, close }: { state: State; closeModal?: (
         <div className="gl-metric-label" style={{ marginBottom: 6 }}>{A.sister}</div>
         <AppCard app="steamy" installed={sister} before={leave} />
         {(heir !== null || state.heir_out) && <AppCard app="remappy" installed={heir} before={leave} />}
+        <div className="gl-note" style={{ margin: "10px 0" }}>
+          <div>{A.contact} <b style={{ color: "#fff" }}>{T.credit.mail}</b></div>
+          <div style={{ marginTop: 8 }}>{A.count}</div>
+        </div>
         <CoffeeCard wide before={leave} />
         <Tap className="gl-credit gl-credit-card" press={visit}>
           <FaGithub size={22} />

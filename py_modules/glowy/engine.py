@@ -9,7 +9,9 @@ import threading
 import time
 
 from . import colors as C, hw, looks, options
+from .alarm import Alarm
 
+ALARM_S = 1                    # an empty battery is noticed at least this quickly
 SLOW = 0.4                     # seconds between two looks at the world, when nothing moves
 CHECK_S = 2                    # is somebody else changing the lights?
 ASK_S, ASK_LATER_S = 8, 300     # do the controllers still know what they should show?
@@ -31,7 +33,7 @@ class Engine:
         self.log, self.clock = log or (lambda msg: None), clock
         self.wall = wall             # the time of day
         self.slept, self.asleep = slept, slept()
-        self.cfg = None
+        self.cfg, self.alarm = None, Alarm(s)
         self.trial, self.trial_until = None, 0.0
         self.wake = threading.Event()
         self.stopping = False
@@ -102,12 +104,31 @@ class Engine:
             except Exception as e:   # the lights are never worth a crash
                 self.log(f"lights: {type(e).__name__}: {e}")
                 self.problem, pause = "error", 2
-            self.wake.wait(pause)
+            end = self.clock() + pause
+            while (left := end - self.clock()) > 0 and not self.wake.wait(min(left, ALARM_S)):
+                if self._alarm(self.clock()):
+                    break
             self.wake.clear()
 
     def _rest(self):
         self.listener.listen(None)
         self.rumble.close()
+
+    def _alarm(self, now):
+        return bool(self.cfg and self.cfg["flash_empty"]) and self.alarm.on(now, self.rings.calm)
+
+    def _show_alarm(self, now):
+        """Red, on and off once a second: easy to notice, and far from what is dangerous (see
+        looks.FlashGuard). Lights that remember every change just stay red."""
+        self._rest()
+        if not self.rings.find() or not self.rings.borrow():
+            return hw.SETTLE_S if self.rings.early else 1
+        lit = self.rings.calm or now % 1 < 0.5
+        ok = self.rings.color((255, 0, 0) if lit else (0, 0, 0))
+        color = "#ff0000" if lit else "#000000"
+        self.shown = {"left": color, "right": color, "spin": False, "why": "on"}
+        self.problem, self.key = None if ok else self.rings.trouble, None        # what was there before begins anew
+        return self.rings.fast
 
     def tick(self, now):
         cfg = self.cfg
@@ -118,6 +139,8 @@ class Engine:
         trying = bool(cfg and self.trial and now < self.trial_until)
         if trying:
             cfg = {**cfg, **self.trial}
+        if not trying and self._alarm(now):
+            return self._show_alarm(now)
         if not cfg or cfg["mode"] is None:
             self._rest()
             self.rings.find()                 # only looks, so the panel knows what is there
